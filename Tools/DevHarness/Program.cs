@@ -30212,6 +30212,7 @@ namespace Emberfall.DevHarness
                     CostlyTalent known = CostlyTalentFor(pair);
                     if (loses && known == null) unlisted.Add(pair);
                     if (!loses && known != null && known.Kind != "UTILITY") left.Add(pair);
+                    if (loses && known != null && known.Kind == "UTILITY") unlisted.Add(pair + " (listed UTILITY but loses output, reclassify)");
 
                     string reading = string.Join("; ", parts.ToArray());
                     Line("  " + def.Name + " " + RomanOf(t) + "  " + reading

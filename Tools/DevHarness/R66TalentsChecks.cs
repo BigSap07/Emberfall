@@ -69,7 +69,7 @@ namespace Emberfall.DevHarness
             for (int i = 0; i < TalentAudit.Costly.Length; i++)
             {
                 string n = TalentAudit.Costly[i].Note ?? "";
-                if (n.IndexOf('–') >= 0 || n.IndexOf('—') >= 0) dashes.Add(TalentAudit.Costly[i].HeroId);
+                if (n.IndexOf('\u2013') >= 0 || n.IndexOf('\u2014') >= 0) dashes.Add(TalentAudit.Costly[i].HeroId);
             }
             Check(dashes.Count == 0, "TALENTS LABELS: no note carries an em or en dash" + (dashes.Count > 0 ? " (" + string.Join(", ", dashes.ToArray()) + ")" : ""));
         }
