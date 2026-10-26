@@ -31,6 +31,7 @@ Every screen was being re-argued. These rules are the default for every screen. 
 - Tap a tile: it lights, and a detail panel shows name, role, the three or four stats that matter, and the action.
 - The detail panel carries the one Primary button for the selection.
 - Compare before commit: placing or equipping shows the change (+ or -) before the button is pressed.
+- Exception, browse screens (the Heroes roster, R58B): when a real detail screen exists, a tile tap opens it directly. No select step, no detail card, and so no Primary on the browse screen.
 
 ## 5. Buttons (R53)
 

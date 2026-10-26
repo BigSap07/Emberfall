@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 using Emberfall.Core.Data;
@@ -13,15 +12,19 @@ namespace Emberfall.UI.Screens
     /// <summary>
     /// THE A2 HEROES SCREEN (R57): the collection drawn to the A2 boards. A round back disc and the word HEROES
     /// on the left, the shared top bar slimmed to Gold and Shards on the right, one cream panel under them with
-    /// a filter row, a tan well of tiles and a detail card carrying the one OPEN HERO. Built only while
-    /// HeroesA2Switch is on; the pre R57 screen is the other half of this partial class and is left untouched.
+    /// a filter row and a tan well of tiles that takes the whole panel. Built only while HeroesA2Switch is on;
+    /// the pre R57 screen is the other half of this partial class and is left untouched.
+    ///
+    /// A BROWSE SCREEN (R58B): one tap on a tile opens Hero Detail for that hero (an owned hero opens the normal
+    /// screen, a hero not yet summoned opens the locked preview). There is no selected tile, no detail card and
+    /// so no Primary button here; the real detail is the Hero Detail screen.
     ///
     /// NOTHING HERE DECIDES A RULE. Who the player owns, a hero's level and its power come from PlayerProfile and
     /// StatMath exactly as the old screen read them, and the order, the count and the words come from the pure
     /// HeroesPick helpers. The tile and the crop are the Formation ones (FormationScreen.BuildCrop, RoleGlyph).
     ///
     /// THE SAME NODE NAMES. The onboarding coach finds "Header/Back" and the first owned hero as "Card0"; the
-    /// A2 build keeps both, and adds "OpenHero", which the coach prefers once it exists.
+    /// A2 build keeps both.
     /// </summary>
     public sealed partial class HeroesScreen
     {
@@ -34,8 +37,6 @@ namespace Emberfall.UI.Screens
         private const float A2FilterRowHeight = 84f;
         private const float A2SortWidth = 270f;
         private const float A2SortHeight = 64f;
-        private const float A2CardWidth = 560f;
-        private const float A2ColumnGap = 16f;
         private const float A2MinTile = 190f;
         /// <summary>R58: the tile stars are 22 (they were 16, about 1.4 times larger); the band is tall enough to keep them clear of the level label.</summary>
         private const float A2TileStar = 22f;
@@ -44,8 +45,6 @@ namespace Emberfall.UI.Screens
         private static readonly Color A2LockedFace = new Color(0.78f, 0.74f, 0.72f, 0.9f);
         private const float A2TileGap = 10f;
         private const float A2TileAspect = 148f / 118f;     // tile height over width, as in Formation
-        private const float A2OpenHeight = 96f;             // twice the 48 touch floor; the card must also fit a wide screen, where the canvas scales up and the card is short
-        private const string A2LockedPrefix = "L:";
 
         // ------------------------------------------------------------------ state
 
@@ -58,25 +57,19 @@ namespace Emberfall.UI.Screens
         /// <summary>One of the HeroesPick sort modes.</summary>
         private int _a2Sort = HeroesPick.SortPower;
 
-        /// <summary>The selected tile: an owned hero's uid, or "L:" and a locked hero's definition id. Empty for none.</summary>
-        private string _a2Selected = "";
-
         private RectTransform _a2FilterRow;
         private Text _a2Count;
         private UIButton _a2SortButton;
         private ScrollRect _a2Scroll;
         private RectTransform _a2Grid;
-        private RectTransform _a2Detail;
         private readonly Image[] _a2FilterFace = new Image[7];
         private readonly List<A2HeroTile> _a2Tiles = new List<A2HeroTile>();
 
         private sealed class A2HeroTile
         {
-            public string Key;
             public HeroInstance Hero;
             public HeroDef Def;
-            public RectTransform Body;
-            public GameObject Ring;
+            public Button Button;
         }
 
         private sealed class A2Entry
@@ -200,7 +193,7 @@ namespace Emberfall.UI.Screens
             handle.OnClick(delegate { OnFilterA2(captured); });
         }
 
-        /// <summary>The tan well of tiles on the left, the detail card on the right, both under the top row.</summary>
+        /// <summary>The tan well of tiles, the full width of the panel, under the top row.</summary>
         private void BuildA2Body(RectTransform inner)
         {
             RectTransform body = UIBuilder.Node("Body", inner);
@@ -213,7 +206,7 @@ namespace Emberfall.UI.Screens
             wellHost.anchorMin = Vector2.zero;
             wellHost.anchorMax = Vector2.one;
             wellHost.offsetMin = Vector2.zero;
-            wellHost.offsetMax = new Vector2(-(A2CardWidth + A2ColumnGap), 0f);
+            wellHost.offsetMax = Vector2.zero;
             Image well = A2Kit.Well("Well", wellHost, 22);
             UIBuilder.FillParent(well.rectTransform, 0f);
 
@@ -224,13 +217,6 @@ namespace Emberfall.UI.Screens
             UIBuilder.FillParent(scrollRect, 10f);
             A2GridFit fit = _a2Grid.gameObject.AddComponent<A2GridFit>();
             fit.Bind(_a2Grid.GetComponent<GridLayoutGroup>(), _a2Scroll.viewport, A2MinTile, A2TileGap, A2TileAspect, 20f);
-
-            _a2Detail = UIBuilder.Node("Detail", body);
-            _a2Detail.anchorMin = new Vector2(1f, 0f);
-            _a2Detail.anchorMax = new Vector2(1f, 1f);
-            _a2Detail.pivot = new Vector2(1f, 0.5f);
-            _a2Detail.offsetMin = new Vector2(-A2CardWidth, 0f);
-            _a2Detail.offsetMax = new Vector2(0f, 0f);
         }
 
         // ------------------------------------------------------------------ refresh
@@ -285,20 +271,7 @@ namespace Emberfall.UI.Screens
             _a2SortButton.Label.text = "SORT: " + HeroesPick.SortLabel(_a2Sort);
             _a2Scroll.verticalNormalizedPosition = 1f;
 
-            if (FindA2Tile(_a2Selected) == null)
-                _a2Selected = _a2Tiles.Count > 0 ? _a2Tiles[0].Key : "";
-
             RefreshA2Filters();
-            RefreshA2Tiles();
-            RefreshA2Detail();
-        }
-
-        private A2HeroTile FindA2Tile(string key)
-        {
-            if (string.IsNullOrEmpty(key)) return null;
-            for (int i = 0; i < _a2Tiles.Count; i++)
-                if (_a2Tiles[i].Key == key) return _a2Tiles[i];
-            return null;
         }
 
         private void RefreshA2Filters()
@@ -313,7 +286,6 @@ namespace Emberfall.UI.Screens
             A2HeroTile view = new A2HeroTile();
             view.Hero = hero;
             view.Def = def;
-            view.Key = locked ? A2LockedPrefix + def.Id : hero.Uid;
 
             RectTransform cell = UIBuilder.Node(cellName, _a2Grid);
             Image hit = UIBuilder.Panel("Hit", cell, new Color(0f, 0f, 0f, 0f), 0);
@@ -322,24 +294,14 @@ namespace Emberfall.UI.Screens
             Button button = cell.gameObject.AddComponent<Button>();
             button.targetGraphic = hit;
             button.transition = Selectable.Transition.None;
+            view.Button = button;
             UIButton handle = new UIButton();
             handle.Root = cell;
             handle.Button = button;
-            string key = view.Key;
-            handle.OnClick(delegate { OnTileTappedA2(key); });
+            handle.OnClick(delegate { OnTileTappedA2(hero, def); });
 
             RectTransform body = UIBuilder.Node("Body", cell);
             UIBuilder.FillParent(body, 0f);
-            view.Body = body;
-
-            // The selected ring: a cream band against the dark edge, then a teal ring outside it.
-            RectTransform ringNode = UIBuilder.Node("Ring", body);
-            UIBuilder.FillParent(ringNode, 0f);
-            Image ringOuter = UIBuilder.Frame("Teal", ringNode, A2Kit.Teal, 18, 6);
-            UIBuilder.FillParent(ringOuter.rectTransform, -9f);
-            Image ringInner = UIBuilder.Frame("Cream", ringNode, A2Kit.Cream, 15, 5);
-            UIBuilder.FillParent(ringInner.rectTransform, -3f);
-            view.Ring = ringNode.gameObject;
 
             Color fill = locked ? A2Kit.CreamWellInset : A2Kit.AspectFill(def.Aspect);
             Image tile = UIBuilder.Panel("Tile", body, fill, 12);
@@ -409,166 +371,14 @@ namespace Emberfall.UI.Screens
             _a2Tiles.Add(view);
         }
 
-        /// <summary>Repaints each tile's selected ring (and lifts it a little).</summary>
-        private void RefreshA2Tiles()
-        {
-            for (int i = 0; i < _a2Tiles.Count; i++)
-            {
-                A2HeroTile t = _a2Tiles[i];
-                bool selected = t.Key == _a2Selected;
-                t.Ring.SetActive(selected);
-                t.Body.anchoredPosition = new Vector2(0f, selected ? 6f : 0f);
-            }
-        }
-
-        // ------------------------------------------------------------------ detail card
-
-        private void RefreshA2Detail()
-        {
-            for (int i = _a2Detail.childCount - 1; i >= 0; i--) Destroy(_a2Detail.GetChild(i).gameObject);
-
-            A2HeroTile pick = FindA2Tile(_a2Selected);
-            _a2Detail.gameObject.SetActive(pick != null);
-            if (pick == null) return;
-
-            HeroDef def = pick.Def;
-            HeroInstance hero = pick.Hero;
-            bool locked = hero == null;
-
-            Image panel = UIBuilder.Panel("Card", _a2Detail, A2Kit.Card, 22);
-            panel.raycastTarget = false;
-            UIBuilder.FillParent(panel.rectTransform, 0f);
-            UIBuilder.Frame("Edge", panel.rectTransform, A2Kit.Ink, 22, 4);
-
-            // Portrait, framed in the aspect colour.
-            RectTransform faceBox = UIBuilder.Node("Face", panel.rectTransform);
-            UIBuilder.Box(faceBox, 24f, -24f, 216f, 216f, new Vector2(0f, 1f));
-            Image faceOuter = A2Kit.CutPanel("Outer", faceBox, A2Kit.InkDeep, 20, 36);
-            UIBuilder.FillParent(faceOuter.rectTransform, 0f);
-            Image faceRim = A2Kit.CutPanel("Rim", faceBox, A2Kit.AspectFill(def.Aspect), 18, 32);
-            UIBuilder.FillParent(faceRim.rectTransform, 4f);
-            Image faceWindow = A2Kit.CutPanel("Window", faceBox, A2Kit.Ink, 14, 26);
-            UIBuilder.FillParent(faceWindow.rectTransform, 9f);
-            Mask mask = faceWindow.gameObject.AddComponent<Mask>();
-            mask.showMaskGraphic = true;
-            FormationScreen.BuildCrop(faceWindow.rectTransform, def, FormationScreen.A2SlotCrop, FormationScreen.A2SlotFocus, Color.white);
-            if (!locked) SkinArt.Dress(faceWindow.rectTransform, App.Session, hero);
-            else
-            {
-                Transform art = faceWindow.rectTransform.Find("Badge");
-                if (art != null) art.GetComponent<Image>().color = A2LockedFace;
-            }
-
-            // Name, role, aspect, stars and level.
-            const float textX = 264f;
-            const float textW = A2CardWidth - textX - 24f;
-            Text name = A2Kit.Label("Name", panel.rectTransform, def.Name, 44, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.Display);
-            UIBuilder.BestFit(name, 28, 44);
-            UIBuilder.Box(name.rectTransform, textX, -24f, textW, 56f, new Vector2(0f, 1f));
-
-            Image roleGlyph = FormationScreen.RoleImage("RoleGlyph", panel.rectTransform, def.Role, A2Kit.InkSoft);
-            UIBuilder.Box(roleGlyph.rectTransform, textX, -96f, 30f, 30f, new Vector2(0f, 1f));
-            Text role = A2Kit.Label("Role", panel.rectTransform, def.Role.ToString(), 26, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
-            UIBuilder.Box(role.rectTransform, textX + 40f, -92f, textW - 40f, 36f, new Vector2(0f, 1f));
-
-            RectTransform aspectEmblem = A2Kit.Emblem("AspectEmblem", panel.rectTransform, def.Aspect, 30f);
-            UIBuilder.Box(aspectEmblem, textX, -138f, 30f, 30f, new Vector2(0f, 1f));
-            Text aspect = A2Kit.Label("Aspect", panel.rectTransform, AspectChart.DisplayName(def.Aspect), 26, A2Kit.Ink,
-                                      TextAnchor.MiddleLeft, A2Kit.BodyBold);
-            UIBuilder.Box(aspect.rectTransform, textX + 40f, -134f, textW - 40f, 36f, new Vector2(0f, 1f));
-
-            RectTransform plate = UIBuilder.Node("Plate", panel.rectTransform);
-            UIBuilder.Box(plate, textX, -190f, textW, 50f, new Vector2(0f, 1f));
-            Image plateFill = UIBuilder.Panel("Fill", plate, A2Kit.Ink, 12);
-            plateFill.raycastTarget = false;
-            UIBuilder.FillParent(plateFill.rectTransform, 0f);
-            RectTransform plateStars = A2Kit.Stars("Stars", plate, def.Stars, 24f, 2f);
-            UIBuilder.Box(plateStars, 12f, 0f, 24f * 5 + 8f, 24f, new Vector2(0f, 0.5f));
-            if (!locked)
-            {
-                Text level = A2Kit.Label("Level", plate, "LV " + hero.Level, 26, A2Kit.TextOnDark, TextAnchor.MiddleRight, A2Kit.BodyBold);
-                UIBuilder.Box(level.rectTransform, -12f, 0f, 90f, 40f, new Vector2(1f, 0.5f));
-            }
-
-            if (locked) BuildA2LockedBody(panel.rectTransform);
-            else BuildA2OwnedBody(panel.rectTransform, hero);
-
-            // The one Primary. A hero not yet summoned shows it as PREVIEW, which opens the locked preview.
-            UIButton open = A2Kit.Button("OpenHero", panel.rectTransform, HeroesPick.OpenLabel(locked), 38, A2ButtonKind.Primary);
-            UIBuilder.Box(open.Root, 0f, 20f, A2CardWidth - 48f, A2OpenHeight, new Vector2(0.5f, 0f));
-            if (locked)
-            {
-                HeroDef preview = def;
-                open.OnClick(delegate { OpenPreviewA2(preview); });
-            }
-            else
-            {
-                HeroInstance captured = hero;
-                open.OnClick(delegate { OpenDetailA2(captured); });
-            }
-        }
-
-        private void BuildA2OwnedBody(RectTransform panel, HeroInstance hero)
-        {
-            UnitStats stats = hero.Stats;
-
-            Text powerLabel = A2Kit.Label("PowerLabel", panel, "Power", 26, A2Kit.InkSoft, TextAnchor.LowerLeft, A2Kit.BodyBold);
-            UIBuilder.Box(powerLabel.rectTransform, 28f, -250f, 240f, 30f, new Vector2(0f, 1f));
-            Text power = A2Kit.Label("Power", panel, hero.Power.ToString("N0", CultureInfo.InvariantCulture), 64, A2Kit.Ink,
-                                     TextAnchor.UpperLeft, A2Kit.Display);
-            UIBuilder.Box(power.rectTransform, 28f, -280f, A2CardWidth - 56f, 72f, new Vector2(0f, 1f));
-
-            // At most four stat rows: what a fight reads first.
-            BuildA2StatRow(panel, 0, "Health", stats.MaxHp);
-            BuildA2StatRow(panel, 1, "Attack", stats.Attack);
-            BuildA2StatRow(panel, 2, "Defense", stats.Defense);
-            BuildA2StatRow(panel, 3, "Speed", stats.Speed);
-        }
-
-        private static void BuildA2StatRow(RectTransform panel, int row, string label, float value)
-        {
-            float y = -360f - row * 42f;
-            Image rule = UIBuilder.Panel("Rule" + row, panel, A2Kit.WithAlpha(A2Kit.Ink, 0.18f), 0);
-            rule.raycastTarget = false;
-            UIBuilder.Box(rule.rectTransform, 0f, y + 2f, A2CardWidth - 56f, 2f, new Vector2(0.5f, 1f));
-            Text name = A2Kit.Label("StatName" + row, panel, label, 26, A2Kit.InkSoft, TextAnchor.MiddleLeft, A2Kit.BodyBold);
-            UIBuilder.Box(name.rectTransform, 28f, y - 2f, 240f, 38f, new Vector2(0f, 1f));
-            Text figure = A2Kit.Label("StatValue" + row, panel, Mathf.RoundToInt(value).ToString("N0", CultureInfo.InvariantCulture), 30,
-                                      A2Kit.Ink, TextAnchor.MiddleRight, A2Kit.Display);
-            UIBuilder.Box(figure.rectTransform, -28f, y - 2f, 220f, 38f, new Vector2(1f, 1f));
-        }
-
-        private static void BuildA2LockedBody(RectTransform panel)
-        {
-            Text line = A2Kit.Label("LockedLine", panel, HeroesPick.LockedLine, 28, A2Kit.Ink, TextAnchor.UpperLeft, A2Kit.BodyBold);
-            line.horizontalOverflow = HorizontalWrapMode.Wrap;
-            line.verticalOverflow = VerticalWrapMode.Truncate;
-            UIBuilder.Box(line.rectTransform, 28f, -276f, A2CardWidth - 56f, 120f, new Vector2(0f, 1f));
-        }
-
         // ------------------------------------------------------------------ interactions
 
-        /// <summary>The first tap selects. A second tap on the same tile does nothing: only OPEN HERO opens a hero.</summary>
-        private void OnTileTappedA2(string key)
+        /// <summary>One tap opens Hero Detail: the normal screen for an owned hero, the locked preview for one not yet summoned.</summary>
+        private void OnTileTappedA2(HeroInstance hero, HeroDef def)
         {
             App.Audio.Tap();
-            if (key == _a2Selected) return;
-            _a2Selected = key;
-            RefreshA2Tiles();
-            RefreshA2Detail();
-        }
-
-        private void OpenDetailA2(HeroInstance hero)
-        {
-            App.Audio.Tap();
-            Router.HeroDetail.SetHero(hero);
-            Router.Show(ScreenId.HeroDetail);
-        }
-
-        private void OpenPreviewA2(HeroDef def)
-        {
-            App.Audio.Tap();
-            Router.HeroDetail.SetLockedHero(def);
+            if (hero == null) Router.HeroDetail.SetLockedHero(def);
+            else Router.HeroDetail.SetHero(hero);
             Router.Show(ScreenId.HeroDetail);
         }
 
@@ -589,39 +399,43 @@ namespace Emberfall.UI.Screens
         // ------------------------------------------------------------------ capture hook
 
         /// <summary>
-        /// For the capture tooling only: sets the aspect filter (-1 for ALL) and the selection, then redraws.
-        /// <paramref name="select"/> is "" for the default (the first tile), "locked" for the first hero not yet
-        /// summoned among the tiles shown, or an owned hero's uid. Not called by anything at run time.
+        /// For the capture tooling only: sets the aspect filter (-1 for ALL) and the sort, then redraws.
+        /// <paramref name="select"/> is "locked" to scroll the first hero not yet summoned into view (nothing is
+        /// selected, there is no selection on this screen); anything else leaves the roster at the top.
+        /// Not called by anything at run time.
         /// </summary>
         public void ApplyCaptureState(int filterAspect, string select)
         {
             if (!_a2) return;
             _a2Filter = filterAspect;
             _a2Sort = HeroesPick.SortPower;
-            _a2Selected = "";
             RebuildA2Grid();
-            if (select == "locked")
-            {
-                for (int i = 0; i < _a2Tiles.Count; i++)
-                    if (_a2Tiles[i].Hero == null) { _a2Selected = _a2Tiles[i].Key; break; }
-            }
-            else if (!string.IsNullOrEmpty(select) && FindA2Tile(select) != null)
-            {
-                _a2Selected = select;
-            }
-            RefreshA2Tiles();
-            RefreshA2Detail();
-            if (select == "locked") ScrollToSelectedA2();
+            if (select == "locked") ScrollToFirstLockedA2();
         }
 
-        /// <summary>For the capture tooling only: brings the selected tile into the viewport, one row below the top.</summary>
-        private void ScrollToSelectedA2()
+        /// <summary>
+        /// For the capture tooling only: presses the first tile of the wanted kind through its Button, the same
+        /// click a finger makes, so the capture proves a tap reaches Hero Detail. False when there is no such tile.
+        /// </summary>
+        public bool TapFirstForCapture(bool locked)
+        {
+            for (int i = 0; i < _a2Tiles.Count; i++)
+            {
+                if ((_a2Tiles[i].Hero == null) != locked) continue;
+                _a2Tiles[i].Button.onClick.Invoke();
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>For the capture tooling only: brings the first hero not yet summoned into the viewport, one row below the top.</summary>
+        private void ScrollToFirstLockedA2()
         {
             Canvas.ForceUpdateCanvases();
             GridLayoutGroup grid = _a2Grid.GetComponent<GridLayoutGroup>();
             int at = -1;
             for (int i = 0; i < _a2Tiles.Count; i++)
-                if (_a2Tiles[i].Key == _a2Selected) { at = i; break; }
+                if (_a2Tiles[i].Hero == null) { at = i; break; }
             if (at < 0 || grid == null) return;
             int row = at / Mathf.Max(1, grid.constraintCount);
             float pitch = grid.cellSize.y + grid.spacing.y;

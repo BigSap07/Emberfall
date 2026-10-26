@@ -66,7 +66,7 @@ namespace Emberfall.DevHarness
             Check(!dashes, "no em or en dashes in the R57 files");
         }
 
-        /// <summary>The A2 Heroes screen: the switch, the order, the words, the node names, the one Primary and the size floors.</summary>
+        /// <summary>The A2 Heroes screen: the switch, the order, the words, the node names, no Primary (R58B) and the size floors.</summary>
         private static void CheckR57HeroesScreen(string root)
         {
             // The switch: on by default, off through the one define, and writable for the capture targets.
@@ -99,34 +99,38 @@ namespace Emberfall.DevHarness
             Check(HeroesPick.CountText(4, 94) == "4 of 94", "HEROES: the count reads '4 of 94'");
             Check(HeroesPick.Mark(true, false) == HeroesPick.MarkLocked && HeroesPick.Mark(true, true) == HeroesPick.MarkLocked, "HEROES: a hero not yet summoned wears the padlock");
             Check(HeroesPick.Mark(false, true) == HeroesPick.MarkInSquad && HeroesPick.Mark(false, false) == HeroesPick.MarkNone, "HEROES: a hero in the squad wears the check, any other owned hero nothing");
-            Check(HeroesPick.LockedLine.Contains("Summon") && !HeroesPick.LockedLine.Contains("team"), "HEROES: the locked line says to Summon, and says squad words only");
 
             // Columns: six at 1920x1080 (the panel leaves about 1.2k for the well), more on a wider screen, never under four.
             Check(HeroesPick.ColumnsFor(1190f, 190f, 10f) == 6, "HEROES: six columns fit the 1920 wide well");
             Check(HeroesPick.ColumnsFor(1700f, 190f, 10f) > HeroesPick.ColumnsFor(1190f, 190f, 10f), "HEROES: a wider screen fits more columns");
             Check(HeroesPick.ColumnsFor(300f, 190f, 10f) == 4, "HEROES: never fewer than four columns");
+            // R58B: the detail card is gone, so the well takes the whole panel (about 1766 wide at 1920): eight columns, tiles still over 190.
+            int wideColumns = HeroesPick.ColumnsFor(1766f, 190f, 10f);
+            float wideTile = (float)Math.Floor((1766f - (wideColumns - 1) * 10f) / wideColumns);
+            Check(wideColumns == 8 && wideTile >= 190f, "HEROES R58B: the full width well fits " + wideColumns + " columns of " + wideTile + " wide tiles (at least 190)");
+            Check(HeroesPick.ColumnsFor(1766f + 560f, 190f, 10f) > wideColumns, "HEROES R58B: a wider screen still fits more columns");
 
-            // The screen source: the A2 half exists, keeps the node names the coach and the router rely on, and has one Primary.
+            // The screen source: the A2 half exists, keeps the node names the coach and the router rely on, and has no Primary (R58B: a browse screen).
             string src = Read(root, "Assets/Scripts/UI/Screens/HeroesScreenA2.cs");
             string old = Read(root, "Assets/Scripts/UI/Screens/HeroesScreen.cs");
             Check(old.Contains("if (HeroesA2Switch.Enabled) { BuildA2(); return; }"), "WIRING: Build takes the A2 half only while the switch is on, the old build stays below it");
             Check(old.Contains("ScreenChrome.ForgedHeader(Root, \"YOUR ALLIES\"") && old.Contains("Widgets.HeroCard(\"Card\""), "WIRING: the old screen is still there for EMBERFALL_HEROES_A2_OFF");
             Check(src.Contains("\"Header\"") && src.Contains("\"Back\"") && src.Contains("Router.Back()"), "WIRING: Header/Back goes where it went (Router.Back)");
             Check(src.Contains("\"Card\" + index++"), "WIRING: the tiles keep the Card0, Card1 names");
-            Check(src.Contains("\"OpenHero\""), "WIRING: the one action is named OpenHero");
+            // R58B: a browse screen. One tap on a tile opens Hero Detail, so there is no OpenHero node, no card, no selection and no Primary.
+            Check(!src.Contains("\"OpenHero\""), "WIRING R58B: the OpenHero node is gone");
             string coach = Read(root, "Assets/Scripts/UI/OnboardingCoach.cs");
-            Check(coach.Contains("FindDeep(root, \"OpenHero\") ?? FindDeep(root, \"Card0\")"), "WIRING: the coach points at OpenHero, and at Card0 when there is no card yet");
-            Check(src.Contains("Router.HeroDetail.SetHero(hero)") && src.Contains("Router.Show(ScreenId.HeroDetail)"), "WIRING: OPEN HERO opens Hero Detail");
-            Check(CountR57(src, "A2ButtonKind.Primary") == 1, "WIRING: exactly one Primary in the A2 Heroes screen (" + CountR57(src, "A2ButtonKind.Primary") + ")");
+            Check(coach.Contains("FindDeep(root, \"Card0\")") && !coach.Contains("\"OpenHero\""), "WIRING R58B: the coach points at Card0 (the first owned tile) only");
+            Check(src.Contains("Router.HeroDetail.SetHero(hero)") && src.Contains("Router.Show(ScreenId.HeroDetail)"), "WIRING R58B: a tile tap on an owned hero opens Hero Detail");
+            Check(src.Contains("Router.HeroDetail.SetLockedHero(def)"), "WIRING R58B: a tile tap on a hero not yet summoned opens the locked preview in Hero Detail");
+            Check(src.Contains("handle.OnClick(delegate { OnTileTappedA2(hero, def); });"), "WIRING R58B: the tile button opens Hero Detail on one tap");
+            Check(!src.Contains("_a2Selected") && !src.Contains("_a2Detail") && !src.Contains("RefreshA2Detail") && !src.Contains("\"Ring\""), "WIRING R58B: no selected state, no detail card and no selection ring are left");
+            Check(CountR57(src, "A2ButtonKind.Primary") == 0, "WIRING R58B: no Primary in the A2 Heroes screen, as a browse screen should (" + CountR57(src, "A2ButtonKind.Primary") + ")");
             Check(CountR57(src, "A2ButtonKind.Secondary") == 0, "WIRING: no Secondary button on the A2 Heroes screen");
-            // R58 step 0: a hero not yet summoned is PREVIEW, still the one Primary, and opens the locked preview.
-            Check(HeroesPick.OpenLabel(true) == "PREVIEW" && HeroesPick.OpenLabel(false) == "OPEN HERO", "HEROES R58: the Primary reads PREVIEW for a locked hero, OPEN HERO for an owned one");
-            Check(!src.Contains("open.Interactable = false"), "WIRING R58: the Primary is no longer disabled for a locked hero");
-            Check(src.Contains("Router.HeroDetail.SetLockedHero(def)"), "WIRING R58: PREVIEW opens the locked hero preview in Hero Detail");
+            Check(!sw.Contains("OpenLabel") && !sw.Contains("LockedLine"), "WIRING R58B: the PREVIEW and OPEN HERO label logic is removed with the card");
             Check(ConstAtLeast(src, "A2TileStar", 22f), "SIZE R58: the tile stars are about 1.4 times the old 16 (" + ConstOf(src, "A2TileStar") + ")");
             Check(ConstAtLeast(src, "A2BandHeight", 64f), "SIZE R58: the tile band is tall enough to keep the stars clear of the level label (" + ConstOf(src, "A2BandHeight") + ")");
             Check(src.Contains("A2LockedFace") && !src.Contains("new Color(0.45f, 0.4f, 0.38f, 0.55f)"), "WIRING R58: the locked face tint is lifted from the R57 value");
-            Check(src.Contains("if (key == _a2Selected) return;"), "WIRING: a second tap on the selected tile does nothing (no double tap open)");
             Check(src.Contains("_a2Filter = aspect == _a2Filter ? -1 : aspect;"), "WIRING: an emblem filters, tapping it again clears, ALL clears");
             Check(src.Contains("HeroesPick.NextSort(_a2Sort)"), "WIRING: the sort control cycles");
             Check(!src.ToLowerInvariant().Contains("team"), "WIRING: the screen says squad, never team, in its words");
@@ -135,7 +139,6 @@ namespace Emberfall.DevHarness
             Check(router.Contains("virtual bool SlimTopBar") && router.Contains("SetTopBarSlim(next.SlimTopBar)"), "WIRING: the router resets the slim top bar on every screen change");
 
             // Touch targets and text, from the constants in the source (48 is the floor, the Formation text floor is 22).
-            Check(ConstAtLeast(src, "A2OpenHeight", 48f), "SIZE: OPEN HERO is at least 48 tall (" + ConstOf(src, "A2OpenHeight") + ")");
             Check(ConstAtLeast(src, "A2SortHeight", 48f), "SIZE: the Sort control is at least 48 tall (" + ConstOf(src, "A2SortHeight") + ")");
             Check(ConstAtLeast(src, "A2FilterRowHeight", 48f), "SIZE: each aspect emblem hit is 80 wide and the row is at least 48 tall (" + ConstOf(src, "A2FilterRowHeight") + ")");
             Check(src.Contains("UIBuilder.Box(node, index * 84f, 0f, 80f, 80f"), "SIZE: an aspect emblem's hit box is 80 by 80");

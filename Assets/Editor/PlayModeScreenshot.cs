@@ -2036,7 +2036,9 @@ namespace Emberfall.EditorTools
         //
         //   Screen:HeroesDefault   all heroes, the strongest owned hero selected
         //   Screen:HeroesFilter    the aspect filter on Tide (the old screen has no filter, so its twin is the top of the list)
-        //   Screen:HeroesLocked    a hero not yet summoned selected (the twin scrolls to the locked cards)
+        //   Screen:HeroesLocked    a hero not yet summoned scrolled into view (R58B: nothing is selected; the twin scrolls to the locked cards)
+        //   Screen:HeroesTapOwned  R58B: the first owned tile is pressed through its Button, the shot is the Hero Detail it opens
+        //   Screen:HeroesTapLocked R58B: the first hero not yet summoned is pressed, the shot is the locked preview it opens
         //
         // They seed the scratch identity only, with the R55 roster, and nothing is saved. Each A2 shot logs the font of every
         // Text on the screen: the proof that it draws in Lilita One and Nunito.
@@ -2044,7 +2046,8 @@ namespace Emberfall.EditorTools
         private static bool IsR57Target(string name)
         {
             return name == "HeroesDefault" || name == "HeroesFilter" || name == "HeroesLocked"
-                   || name == "HeroesDefaultLegacy" || name == "HeroesFilterLegacy" || name == "HeroesLockedLegacy";
+                   || name == "HeroesDefaultLegacy" || name == "HeroesFilterLegacy" || name == "HeroesLockedLegacy"
+                   || name == "HeroesTapOwned" || name == "HeroesTapLocked";
         }
 
         /// <summary>1 forces the switch on, 2 off, 0 leaves it (every target but the six above).</summary>
@@ -2059,10 +2062,12 @@ namespace Emberfall.EditorTools
         {
             const int ShowAt = 10;
             const int SelectAt = ShowAt + 70;
+            const int TapAt = ShowAt + 100;
             const int ShotAt = ShowAt + 150;
             if (frame < ShowAt) return;
             bool legacy = name.EndsWith("Legacy");
             string state = name.Replace("Legacy", "").Replace("Heroes", "");
+            bool tap = state.StartsWith("Tap");
 
             if (frame == ShowAt)
             {
@@ -2099,8 +2104,27 @@ namespace Emberfall.EditorTools
                 return;
             }
 
+            if (tap && frame == TapAt)
+            {
+                // R58B: the real click on the first tile of the wanted kind. HEROES TAP says whether it found one and where the router went.
+                bool pressed = app.Router.Heroes.TapFirstForCapture(state == "TapLocked");
+                Debug.Log("PlayModeScreenshot: HEROES TAP " + name + " pressed=" + pressed + ", router shows "
+                          + (app.Router.Current != null ? app.Router.Current.Id.ToString() : "nothing"));
+                return;
+            }
+
             if (frame == ShotAt - 20) Canvas.ForceUpdateCanvases();
             if (frame < ShotAt) KeepGameViewFresh(frame);
+            if (frame == ShotAt && tap)
+            {
+                UnityEngine.UI.Graphic[] detailGraphics = app.Router.HeroDetail.GetComponentsInChildren<UnityEngine.UI.Graphic>(false);
+                int detailLive = 0;
+                for (int i = 0; i < detailGraphics.Length; i++) if (detailGraphics[i].gameObject.activeInHierarchy && detailGraphics[i].color.a > 0.01f) detailLive++;
+                Debug.Log("PlayModeScreenshot: HEROES TAP " + name + " Hero Detail graphics " + detailLive + ", shot of " + name + ", router shows "
+                          + (app.Router.Current != null ? app.Router.Current.Id.ToString() : "nothing"));
+                Shoot(name, frame, slot);
+                return;
+            }
             if (frame == ShotAt)
             {
                 if (!legacy)
@@ -2120,8 +2144,31 @@ namespace Emberfall.EditorTools
                     }
                     string summary = "";
                     foreach (KeyValuePair<string, int> pair in byFont) summary += pair.Key + "=" + pair.Value + " ";
-                    Debug.Log("PlayModeScreenshot: HEROES FONTS on screen (" + texts.Length + " Text components): " + summary.Trim());
+                    int smallestText = int.MaxValue;
+                    for (int i = 0; i < texts.Length; i++)
+                    {
+                        if (!texts[i].gameObject.activeInHierarchy || texts[i].text.Length == 0) continue;
+                        int size = texts[i].resizeTextForBestFit ? texts[i].resizeTextMinSize : texts[i].fontSize;
+                        if (size < smallestText) smallestText = size;
+                    }
+                    Debug.Log("PlayModeScreenshot: HEROES FONTS on screen (" + texts.Length + " Text components): " + summary.Trim() + ", smallest active size " + smallestText);
                 }
+                // R58B: a measurement of what is on screen, in total and outside the tile grid (the chrome), for both halves.
+                UnityEngine.UI.Graphic[] heroGraphics = app.Router.Heroes.GetComponentsInChildren<UnityEngine.UI.Graphic>(false);
+                int heroLive = 0, heroChrome = 0;
+                for (int i = 0; i < heroGraphics.Length; i++)
+                {
+                    if (!heroGraphics[i].gameObject.activeInHierarchy || heroGraphics[i].color.a <= 0.01f) continue;
+                    heroLive++;
+                    bool inGrid = false;
+                    for (Transform up = heroGraphics[i].transform; up != null && up != app.Router.Heroes.transform; up = up.parent)
+                        if (up.name == "Grid") { inGrid = true; break; }
+                    if (!inGrid) heroChrome++;
+                }
+                UnityEngine.UI.Button[] heroButtons = app.Router.Heroes.GetComponentsInChildren<UnityEngine.UI.Button>(false);
+                int heroLiveButtons = 0;
+                for (int i = 0; i < heroButtons.Length; i++) if (heroButtons[i].gameObject.activeInHierarchy && heroButtons[i].interactable) heroLiveButtons++;
+                Debug.Log("PlayModeScreenshot: HEROES GRAPHICS " + name + " active visible " + heroLive + ", outside the grid " + heroChrome + ", live buttons " + heroLiveButtons);
                 Debug.Log("PlayModeScreenshot: shot of " + name + ", router shows "
                           + (app.Router.Current != null ? app.Router.Current.Id.ToString() : "nothing"));
                 Shoot(name, frame, slot);

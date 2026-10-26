@@ -4,7 +4,7 @@ namespace Emberfall.Core.Session
 {
     /// <summary>
     /// THE HEROES A2 SWITCH (R57): the Heroes screen drawn to the A2 boards (a cream panel, a tan well of
-    /// tiles, a detail card with one OPEN HERO). ON by default; define EMBERFALL_HEROES_A2_OFF to build the
+    /// tiles, one tap on a tile opens Hero Detail). ON by default; define EMBERFALL_HEROES_A2_OFF to build the
     /// screen as it was before R57 (the same opt-out shape as FormationA2Switch). The field is writable so
     /// the harness and the capture targets can force it; whatever sets it puts it back.
     ///
@@ -53,15 +53,6 @@ namespace Emberfall.Core.Session
 
         /// <summary>The columns the roster aims for at 1920 wide; wider screens fit more.</summary>
         public const int GridColumns = 6;
-
-        /// <summary>The one line a locked hero's card says, in place of an action.</summary>
-        public const string LockedLine = "Summon this hero in the Rift to get them.";
-
-        /// <summary>R58: the label of the one Primary. A hero not yet summoned is previewed, an owned one is opened.</summary>
-        public static string OpenLabel(bool locked)
-        {
-            return locked ? "PREVIEW" : "OPEN HERO";
-        }
 
         /// <summary>The next sort in the cycle: Power, Level, Stars, Aspect, then Power again.</summary>
         public static int NextSort(int mode)

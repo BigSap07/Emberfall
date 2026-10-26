@@ -62,8 +62,8 @@ namespace Emberfall.DevHarness
             string detail = Read(root, "Assets/Scripts/UI/Screens/HeroDetailScreenA2.cs");
             Check(formation.Contains("A2Icons.Img(name, parent, IconsPick.RoleKey(role), RoleGlyph(role, 48), oldTint)"), "WIRING: the role mark goes through A2Icons with the old code glyph as the fallback");
             Check(formation.Contains("TextureLab.Shield(size)") && formation.Contains("TextureLab.Arrow(size)") && formation.Contains("TextureLab.HourglassIcon(size)"), "ROLLBACK: the old role glyph code is still in the file");
-            Check(CountR57(formation, "RoleImage(\"") == 2 && CountR57(heroes, "FormationScreen.RoleImage(\"") == 2 && CountR57(detail, "FormationScreen.RoleImage(\"") == 1,
-                  "WIRING: Formation (tile, card), Heroes (tile, card) and Hero Detail (role line) all draw the role through RoleImage");
+            Check(CountR57(formation, "RoleImage(\"") == 2 && CountR57(heroes, "FormationScreen.RoleImage(\"") == 1 && CountR57(detail, "FormationScreen.RoleImage(\"") == 1,
+                  "WIRING: Formation (tile, card), Heroes (tile only, R58B removed the card) and Hero Detail (role line) all draw the role through RoleImage");
             Check(!formation.Contains("UIBuilder.Img(\"Glyph\", role, RoleGlyph") && !heroes.Contains("UIBuilder.Img(\"Glyph\", role, FormationScreen.RoleGlyph") && !detail.Contains("UIBuilder.Img(\"RoleGlyph\""),
                   "WIRING: no screen draws a role glyph around the painted table any more");
             Check(heroes.Contains("A2Icons.Size(IconsPick.RoleKey(def.Role), 6f, 2f)") && formation.Contains("A2Icons.Size(IconsPick.RoleKey(def.Role), 6f, 2f)"),
