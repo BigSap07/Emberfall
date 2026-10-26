@@ -707,6 +707,17 @@ the totals against a straight sum over the events (`CheckBattleStatsClearedWave`
   stat ladder, for callers that are not this screen, and `FusionScreen` leaves them unread: printed
   beside the cap, Level `9 -> 10` read as "10 of 18". The preview does not carry the absolute Level
   cap (`StatMath.CapLevel`) at all.
+- **A conversion plays as a ceremony, and the game decides before it plays.** With
+  `FusionCeremonySwitch` on (the default; `EMBERFALL_FUSION_CEREMONY_OFF` builds it off), CONVERT is a
+  hold (`HoldToCommit`, 0.6 s, letting go early costs nothing). A completed hold runs
+  `FusionScreen.DoConvertCeremony`: the same seed and the same `GameSession.Convert` as the old tap, then
+  `App.SaveNow`, and only then `CeremonyPlayer.Play`, so the result is on disk before the first frame.
+  `CeremonyPlayer` (in `Assets/Scripts/UI/Ceremony`) is a presenter over the A2 chrome for a decided
+  result: the spent bodies gather, the backdrop takes the aspect tint, the music ducks, a hush, a flash,
+  then the hero, name, aspect and stars, and a NEW or DUPLICATE tag with one CONTINUE that rebuilds the
+  convert tab. Its clock is `CeremonyTiming` in Core, and a tap skips to the end after 0.8 s. With the
+  switch off, `DoConvert` is the old one tap path, unchanged. `CheckF1Ceremony` is the guard. Ascension
+  still uses a plain tap; the ceremony is shared code waiting for it.
 
 **The chapter 1 ladder is shorter than chapter 2's, deliberately.** It was 12 waves everywhere,
 which is 144 battles, which at a 40-battle sitting costs four sittings before difficulty has been

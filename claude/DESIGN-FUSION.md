@@ -1,6 +1,8 @@
 # DESIGN-FUSION.md
 
-Fusion and ascension. Design only, nothing built. Numbers are deliberately absent, see section 8.
+Fusion and ascension. A decision record from its date; it was written before anything was built, and both systems are
+now built (`FusionScreen`, `GameSession.Convert`, `GameSession.Ascend`). `DESIGN-BUILD-ORDER.md` says what the files show.
+Numbers are deliberately absent, see section 8.
 
 ## 1. Scope
 
