@@ -38,7 +38,7 @@ namespace Emberfall.UI.Screens
     /// was, including the roster-sized modal, the per-hero power pricing and the displaced-item
     /// line. That machinery is the good part of this screen and none of it is visual.
     /// </summary>
-    public sealed class InventoryScreen : UIScreen
+    public sealed partial class InventoryScreen : UIScreen
     {
         public override ScreenId Id { get { return ScreenId.Inventory; } }
 
@@ -100,6 +100,9 @@ namespace Emberfall.UI.Screens
 
         protected override void Build()
         {
+            // R64: the A2 Bag is the other half of this partial class; the switch off builds the screen below as it was.
+            if (BagA2Switch.Enabled) { BuildA2(); return; }
+
             // R51: the Hub plate instead of the kit brown, a plain gold title instead of the red
             // ribbon, so the rarity plates in the grid are the loudest colour on the page and the
             // one orange thing is EQUIP.
@@ -608,6 +611,7 @@ namespace Emberfall.UI.Screens
 
         public override void OnShow()
         {
+            if (_a2) { OnShowA2(); return; }
             ClosePicker();
             if (_filter == RelicFilter && !FeatureGates.Allows(App, "inventory.tab.RELIC")) _filter = 0;
             App.RefreshHud();
@@ -623,6 +627,7 @@ namespace Emberfall.UI.Screens
             _selected = "";
             App.Audio.Tap();
             RebuildAll();
+            if (_a2) _a2Scroll.verticalNormalizedPosition = 1f;
         }
 
         private void Select(string key)
@@ -630,6 +635,7 @@ namespace Emberfall.UI.Screens
             if (_selected == key) return;
             _selected = key;
             App.Audio.Tap();
+            if (_a2) { MarkSelectedA2(); RebuildA2Detail(); return; }
             RebuildAll();
         }
 
@@ -641,6 +647,7 @@ namespace Emberfall.UI.Screens
 
         private void RebuildAll()
         {
+            if (_a2) { RebuildA2(); return; }
             PlayerProfile profile = App.Session.Profile;
 
             for (int i = 0; i < _railButtons.Count; i++)

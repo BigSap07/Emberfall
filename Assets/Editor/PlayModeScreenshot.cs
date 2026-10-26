@@ -113,6 +113,7 @@ namespace Emberfall.EditorTools
         private const string EventsA2ForceKey = "PlayModeScreenshot.EventsA2Force";
         private const string TalentsA2ForceKey = "PlayModeScreenshot.TalentsA2Force";
         private const string SocialForceKey = "PlayModeScreenshot.SocialForce";
+        private const string BagA2ForceKey = "PlayModeScreenshot.BagA2Force";
         private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
         private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
         private const string PassPageKey = "PlayModeScreenshot.PassPage";
@@ -184,6 +185,7 @@ namespace Emberfall.EditorTools
             ApplyEventsA2Force();
             ApplyTalentsA2Force();
             ApplySocialForce();
+            ApplyBagA2Force();
             ApplyIconsForce();
             ApplyHeroIdleForce();
             EditorApplication.update += Pump;
@@ -283,6 +285,14 @@ namespace Emberfall.EditorTools
             if (force == 0) return;
             SocialSwitch.HideOffline = force == 1 && SocialSwitch.HideOfflineShippedDefault;
             SocialSwitch.A2Enabled = force == 1 && SocialSwitch.A2ShippedDefault;
+        }
+
+        /// <summary>R64: the same for the Bag A2 switch (1 on, 2 off), set only by the R64 state targets. Read when the Bag is built.</summary>
+        private static void ApplyBagA2Force()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(BagA2ForceKey, 0);
+            if (force != 0) BagA2Switch.Enabled = force == 1;
         }
 
         /// <summary>R60: the same for the Store A2 switch (1 on, 2 off), set only by the R60 state targets.</summary>
@@ -985,6 +995,8 @@ namespace Emberfall.EditorTools
             ApplyTalentsA2Force();
             SessionState.SetInt(SocialForceKey, R63Force(target));
             ApplySocialForce();
+            SessionState.SetInt(BagA2ForceKey, R64Force(target));
+            ApplyBagA2Force();
             SessionState.SetInt(IconsForceKey, iconsForce);
             ApplyIconsForce();
             SessionState.SetInt(HeroIdleForceKey, heroIdleForce);
@@ -1750,6 +1762,11 @@ namespace Emberfall.EditorTools
                 SocialSwitch.HideOffline = SocialSwitch.HideOfflineShippedDefault;
                 SocialSwitch.A2Enabled = SocialSwitch.A2ShippedDefault;
                 SessionState.SetInt(SocialForceKey, 0);
+            }
+            if (SessionState.GetInt(BagA2ForceKey, 0) != 0)
+            {
+                BagA2Switch.Enabled = BagA2Switch.ShippedDefault;
+                SessionState.SetInt(BagA2ForceKey, 0);
             }
             if (SessionState.GetInt(IconsForceKey, 0) != 0)
             {
@@ -3295,7 +3312,15 @@ namespace Emberfall.EditorTools
                     case "Formation": id = ScreenId.Formation; break;
                     case "Summon": id = ScreenId.Summon; break;
                     case "Forge": id = ScreenId.Forge; break;
-                    case "Inventory": id = ScreenId.Inventory; break;
+                    case "Inventory":
+                    case "BagDefault":
+                    case "BagRelic":
+                    case "BagWorn":
+                    case "BagFew":
+                    case "BagDefaultLegacy":
+                    case "BagRelicLegacy":
+                    case "BagWornLegacy":
+                    case "BagFewLegacy": id = ScreenId.Inventory; break;
                     // R47: the Inventory page with the one-tile-per-tier sheet drawn over it.
                     case "ItemTiers": id = ScreenId.Inventory; break;
                     case "RelicShop": id = ScreenId.RelicShop; break;
@@ -3551,7 +3576,7 @@ namespace Emberfall.EditorTools
                 // and the shop call, exactly as PopulateEvents drives real Summon and BuyRelic
                 // calls rather than poking the profile: a screenshot of state no code path
                 // produces is evidence of nothing.
-                if (name == "Inventory" || name == "Forge") PopulateItems(app);
+                if (name == "Inventory" || name == "Forge" || IsR64Target(name)) PopulateItems(app);
                 if (name == "MarketplaceLocked") SeedMarketplaceLocks(app);
 
                 // THE DAILY LOOP'S STATES are seeded through DailyLoop's own calls, on the same
@@ -3887,6 +3912,8 @@ namespace Emberfall.EditorTools
             if (IsStoreScreen(name)) PumpStore(app, name, frame, showAt);
             if (IsR61Target(name) && frame == showAt + 70) LogR61(app, name);
             if (IsR62Target(name) && frame == showAt + 30) app.Router.Talents.SelectForCapture(R62Selection(R62Core(name)));
+            if (IsR64Target(name) && frame == showAt + 30 && !R64Apply(app, R64Core(name)))
+                Debug.LogWarning("PlayModeScreenshot: BAG the wanted item for " + name + " is not in the seeded profile, the shot shows the default.");
 
             // R46: a plain screen target must be photographing its own screen. A batch of 45 once came back with the
             // Hub where Settings, Account or Inventory had been shown ("showing X" was logged and nothing threw), so
@@ -4275,6 +4302,135 @@ namespace Emberfall.EditorTools
                           + ", Guild nav nodes " + CountActiveNamed(screen.transform, "NavGuild"));
             if (core == "AlliesFriends") Debug.Log("PlayModeScreenshot: ALLIES FACE " + name + " offline face " + app.Router.Friends.IsOfflineFace);
             if (core == "AlliesGuild") Debug.Log("PlayModeScreenshot: ALLIES FACE " + name + " offline face " + app.Router.Guild.IsOfflineFace);
+        }
+
+        // ================================================================== R64: the A2 Bag screen
+        //
+        // Four states, each with a Legacy twin that forces BagA2Switch off and shows the Bag as it was before R64 on the same
+        // seeded profile (PopulateItems: hero one wears one piece of every slot, half the relics are owned and unworn):
+        //
+        //   Screen:BagDefault   EVERYTHING, the first item selected (what the screen lands on)
+        //   Screen:BagRelic     RELICS, the first relic selected
+        //   Screen:BagWorn      EVERYTHING, the first item somebody wears selected (UNEQUIP and CHANGE HERO)
+        //   Screen:BagFew       the first slot tab (a category with few items), an unworn piece selected
+        //
+        // Each shot logs the fonts, the smallest size, the visible graphics, the buttons and the smallest touch target.
+
+        private static string R64Core(string name)
+        {
+            string core = name.EndsWith("Legacy") ? name.Substring(0, name.Length - 6) : name;
+            switch (core)
+            {
+                case "BagDefault":
+                case "BagRelic":
+                case "BagWorn":
+                case "BagFew": return core;
+            }
+            return null;
+        }
+
+        private static bool IsR64Target(string name)
+        {
+            return R64Core(name) != null;
+        }
+
+        private static int R64Force(string target)
+        {
+            string name = target.StartsWith("Screen:") ? target.Substring(7) : target;
+            if (!IsR64Target(name)) return 0;
+            return name.EndsWith("Legacy") ? 2 : 1;
+        }
+
+        /// <summary>Puts the Bag on the state this target names. Returns false when the wanted item is not in the seeded profile.</summary>
+        private static bool R64Apply(GameApp app, string core)
+        {
+            InventoryScreen bag = app.Router.Inventory;
+            if (bag == null) return false;
+            switch (core)
+            {
+                case "BagRelic": return bag.ApplyCaptureState(1, "relic");
+                case "BagWorn": return bag.ApplyCaptureState(0, "worn");
+                case "BagFew": return bag.ApplyCaptureState(2, "armor");
+            }
+            return bag.ApplyCaptureState(0, "first");
+        }
+
+        /// <summary>The size the best-fit actually used, read through the text generator by reflection (the harness shim has no such member). 0 when it cannot be read.</summary>
+        private static int R64UsedFit(UnityEngine.UI.Text text)
+        {
+            System.Reflection.PropertyInfo prop = typeof(UnityEngine.UI.Text).GetProperty("cachedTextGenerator");
+            if (prop == null) return 0;
+            object generator = prop.GetValue(text, null);
+            if (generator == null) return 0;
+            System.Reflection.PropertyInfo used = generator.GetType().GetProperty("fontSizeUsedForBestFit");
+            return used == null ? 0 : (int)used.GetValue(generator, null);
+        }
+
+        private static void LogR64(GameApp app, string name)
+        {
+            bool legacy = name.EndsWith("Legacy");
+            InventoryScreen screen = app.Router.Inventory;
+            if (screen == null) { Debug.LogWarning("PlayModeScreenshot: BAG no Bag page for " + name); return; }
+            UnityEngine.UI.Text[] texts = screen.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            Dictionary<string, int> byFont = new Dictionary<string, int>();
+            int smallest = int.MaxValue;
+            int shown = 0;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (!texts[i].gameObject.activeInHierarchy || texts[i].text.Length == 0) continue;
+                string fontName = texts[i].font != null ? texts[i].font.name : "none";
+                int n;
+                byFont.TryGetValue(fontName, out n);
+                byFont[fontName] = n + 1;
+                shown++;
+                int size = texts[i].fontSize;
+                if (texts[i].resizeTextForBestFit)
+                {
+                    int used = R64UsedFit(texts[i]);   // what the fit really chose, not its floor
+                    size = used > 0 ? used : texts[i].resizeTextMinSize;
+                }
+                if (size < smallest) smallest = size;
+                if (!legacy && !fontName.StartsWith("Nunito") && !fontName.StartsWith("LilitaOne"))
+                    Debug.Log("PlayModeScreenshot: BAG FONTS other font '" + fontName + "' on " + texts[i].transform.parent.name + "/" + texts[i].name + " text '" + texts[i].text + "'");
+                if (!legacy && size < 22)
+                    Debug.Log("PlayModeScreenshot: BAG SMALL TEXT " + size + " on " + texts[i].transform.parent.name + "/" + texts[i].name + " '" + texts[i].text + "'");
+            }
+            string summary = "";
+            foreach (KeyValuePair<string, int> pair in byFont) summary += pair.Key + "=" + pair.Value + " ";
+            Debug.Log("PlayModeScreenshot: " + A2Kit.FontReport() + ", FontsLoaded=" + A2Kit.FontsLoaded);
+            Debug.Log("PlayModeScreenshot: BAG FONTS " + name + " on screen (" + shown + " active Text with words): " + summary.Trim() + ", smallest active size " + smallest);
+            UnityEngine.UI.Graphic[] graphics = screen.GetComponentsInChildren<UnityEngine.UI.Graphic>(false);
+            int live = 0;
+            for (int i = 0; i < graphics.Length; i++) if (graphics[i].gameObject.activeInHierarchy && graphics[i].color.a > 0.01f) live++;
+            UnityEngine.UI.Button[] buttons = screen.GetComponentsInChildren<UnityEngine.UI.Button>(false);
+            int liveButtons = 0;
+            int smallestHit = int.MaxValue;
+            string names = "";
+            Canvas canvas = screen.GetComponentInParent<Canvas>();
+            float scale = canvas != null && canvas.rootCanvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+            if (scale <= 0f) scale = 1f;
+            Vector3[] corners = new Vector3[4];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (!buttons[i].gameObject.activeInHierarchy || !buttons[i].interactable) continue;
+                liveButtons++;
+                names += buttons[i].name + " ";
+                RectTransform rt = buttons[i].transform as RectTransform;
+                if (rt == null) continue;
+                rt.GetWorldCorners(corners);
+                float small = Mathf.Min(Mathf.Abs(corners[2].x - corners[0].x), Mathf.Abs(corners[2].y - corners[0].y)) / scale;
+                if (small < smallestHit) smallestHit = Mathf.RoundToInt(small);
+                if (!legacy && small < 48f)
+                    Debug.Log("PlayModeScreenshot: BAG SMALL TARGET " + Mathf.RoundToInt(small) + " on " + buttons[i].name);
+            }
+            Debug.Log("PlayModeScreenshot: BAG GRAPHICS " + name + " active visible " + live + ", text with words " + shown + ", live buttons " + liveButtons
+                      + ", smallest touch target " + smallestHit);
+            Debug.Log("PlayModeScreenshot: BAG BUTTONS " + name + ": " + names.Trim());
+            Debug.Log("PlayModeScreenshot: BAG FLAGS " + name + " BagA2Switch.Enabled=" + BagA2Switch.Enabled + ", IsA2=" + screen.IsA2
+                      + ", slim top bar " + screen.SlimTopBar + ", selected '" + screen.SelectedKeyForCapture + "'"
+                      + (screen.IsA2 ? ", cells " + screen.CellCountForCapture + ", primary " + (screen.PrimaryForCapture != null)
+                                       + ", secondary " + ((screen.SecondaryAForCapture != null ? 1 : 0) + (screen.SecondaryBForCapture != null ? 1 : 0))
+                                       + ", picker open " + screen.PickerOpenForCapture : ""));
         }
 
         // ================================================================== R62: the A2 Talents screen
@@ -5435,6 +5591,7 @@ namespace Emberfall.EditorTools
             if ((name == "Talents" || IsR62Target(name)) && GameApp.Instance != null) GameApp.Instance.Router.Talents.FinishTrialForCapture();
             if (IsR62Target(name) && GameApp.Instance != null) LogR62(GameApp.Instance, name);
             if (IsR63Target(name) && GameApp.Instance != null) LogR63(GameApp.Instance, name);
+            if (IsR64Target(name) && GameApp.Instance != null) LogR64(GameApp.Instance, name);
             if (name == "SettingsCredits" && GameApp.Instance != null) GameApp.Instance.Router.Settings.ScrollToEndForCapture();
             ButtonHierarchyCheck.Report(file);   // R53: one BUTTONCHECK line per capture, read by Tools/button-check-table.ps1
             ScreenCapture.CaptureScreenshot(OutputPath(file), 1);
