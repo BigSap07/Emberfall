@@ -121,6 +121,20 @@ about reasoning.
   changed. Capture targets are `StoreA2Packs`, `StoreA2PacksPick`, `StoreA2Pass`, `StoreA2Skins` and `StoreA2Shops`,
   each with a `Legacy` twin. `R60StoreChecks.cs` pins the switch, the one Primary, the node names and the size
   floors.
+- **The A2 Events screen** (`LiveEventsScreenA2.cs`, the A2 half of the partial `LiveEventsScreen`; the old `Build`
+  and `Rebuild` stay beside it and route to the A2 half through two one-line checks). The switch is `EventsA2Switch` in
+  Core, on by default, and `EMBERFALL_EVENTS_A2_OFF` gives the old screen back. The frame is the Heroes frame (back
+  disc, EVENTS, Gold and Shards pills through `SlimTopBar`) over one cream panel. The left column is the running events
+  as plain rows (name, time left, progress and a READY mark); an event that is not running has no row. The right
+  column is the selected event: its points, one next-up card, the quests still open (claimed ones are one count) and
+  the two Sealed offers, the Event Track and the event pack, each with its full fixed contents, its price and a
+  Secondary BUY. The next-up card holds the one orange CLAIM for the first thing that is ready (a quest, then each
+  tier, the free reward before the paid one) and, when nothing is ready, the next reward to reach as plain text with
+  no button. `EventsPick` holds the words, the order and the size constants. Claims still go through `OnClaimQuest`,
+  `OnClaimFree` and `OnClaimPaid`, and purchases through `Buy` and the purchase flow, so the Sealed rule is untouched;
+  nothing about rules, rewards, prices, contents, saves or art changed. Capture targets are `EventsA2Default`,
+  `EventsA2Idle` and `EventsA2Track`, each with a `Legacy` twin. `R61EventsChecks.cs` pins the switch, the one
+  Primary, the node names and the size floors.
 
 - **Painted icons on the A2 screens.** The Orders, Hero Detail, Heroes, Formation and Store A2 screens draw the painted
   pieces the game already owns (gold, shards, chest, check, lock, the order and offer marks and the six aspect badges)

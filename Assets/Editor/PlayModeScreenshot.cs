@@ -110,6 +110,7 @@ namespace Emberfall.EditorTools
         private const string HeroDetailForceKey = "PlayModeScreenshot.HeroDetailForce";
         private const string OrdersForceKey = "PlayModeScreenshot.OrdersForce";
         private const string StoreA2ForceKey = "PlayModeScreenshot.StoreA2Force";
+        private const string EventsA2ForceKey = "PlayModeScreenshot.EventsA2Force";
         private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
         private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
         private const string PassPageKey = "PlayModeScreenshot.PassPage";
@@ -178,6 +179,7 @@ namespace Emberfall.EditorTools
             ApplyHeroDetailForce();
             ApplyOrdersForce();
             ApplyStoreA2Force();
+            ApplyEventsA2Force();
             ApplyIconsForce();
             ApplyHeroIdleForce();
             EditorApplication.update += Pump;
@@ -250,6 +252,14 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(OrdersForceKey, 0);
             if (force != 0) OrdersA2Switch.Enabled = force == 1;
+        }
+
+        /// <summary>R61: the same for the Events A2 switch (1 on, 2 off), set only by the R61 state targets.</summary>
+        private static void ApplyEventsA2Force()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(EventsA2ForceKey, 0);
+            if (force != 0) EventsA2Switch.Enabled = force == 1;
         }
 
         /// <summary>R60: the same for the Store A2 switch (1 on, 2 off), set only by the R60 state targets.</summary>
@@ -946,6 +956,8 @@ namespace Emberfall.EditorTools
             ApplyOrdersForce();
             SessionState.SetInt(StoreA2ForceKey, R60Force(target));
             ApplyStoreA2Force();
+            SessionState.SetInt(EventsA2ForceKey, R61Force(target));
+            ApplyEventsA2Force();
             SessionState.SetInt(IconsForceKey, iconsForce);
             ApplyIconsForce();
             SessionState.SetInt(HeroIdleForceKey, heroIdleForce);
@@ -1695,6 +1707,11 @@ namespace Emberfall.EditorTools
             {
                 StoreA2Switch.Enabled = StoreA2Switch.ShippedDefault;
                 SessionState.SetInt(StoreA2ForceKey, 0);
+            }
+            if (SessionState.GetInt(EventsA2ForceKey, 0) != 0)
+            {
+                EventsA2Switch.Enabled = EventsA2Switch.ShippedDefault;
+                SessionState.SetInt(EventsA2ForceKey, 0);
             }
             if (SessionState.GetInt(IconsForceKey, 0) != 0)
             {
@@ -3277,7 +3294,13 @@ namespace Emberfall.EditorTools
                     case "WayfarersRoadPicker": id = ScreenId.WayfarersRoad; break;
                     case "LiveEventsWeekly":
                     case "LiveEventsMonthly":
-                    case "LiveEventsTrack": id = ScreenId.LiveEvents; break;
+                    case "LiveEventsTrack":
+                    case "EventsA2Default":
+                    case "EventsA2Idle":
+                    case "EventsA2Track":
+                    case "EventsA2DefaultLegacy":
+                    case "EventsA2IdleLegacy":
+                    case "EventsA2TrackLegacy": id = ScreenId.LiveEvents; break;
                     case "HubEvents": id = ScreenId.MainMenu; break;
                     case "ProvingSinksOn":
                     case "ProvingSinksOff": id = ScreenId.Proving; break;
@@ -3575,8 +3598,9 @@ namespace Emberfall.EditorTools
                 if (name == "ItemTiers" && app.Router.Inventory != null)
                     ItemTileGallery.Build(app.Router.Inventory.Root, app.Session.Content.Relics);
                 if (IsStoreScreen(name)) OpenStoreView(app, name);
-                if (name == "LiveEventsWeekly" || name == "LiveEventsTrack") ShowLiveSlot(app, LiveEventSlot.Weekly);
-                if (name == "LiveEventsMonthly") ShowLiveSlot(app, LiveEventSlot.Monthly);
+                string liveCore = IsR61Target(name) ? R61Core(name) : name;
+                if (liveCore == "LiveEventsWeekly" || liveCore == "LiveEventsIdle" || liveCore == "LiveEventsTrack") ShowLiveSlot(app, LiveEventSlot.Weekly);
+                if (liveCore == "LiveEventsMonthly") ShowLiveSlot(app, LiveEventSlot.Monthly);
                 Debug.Log("PlayModeScreenshot: showing " + name);
             }
 
@@ -3807,6 +3831,7 @@ namespace Emberfall.EditorTools
             if ((name == "Toast" || name == "ToastLong") && frame == shotAt - 30) app.Notify(ToastSample(name));
 
             if (IsStoreScreen(name)) PumpStore(app, name, frame, showAt);
+            if (IsR61Target(name) && frame == showAt + 70) LogR61(app, name);
 
             // R46: a plain screen target must be photographing its own screen. A batch of 45 once came back with the
             // Hub where Settings, Account or Inventory had been shown ("showing X" was logged and nothing threw), so
@@ -4099,6 +4124,101 @@ namespace Emberfall.EditorTools
             Debug.Log("PlayModeScreenshot: STORE FLAGS " + name + " StoreA2Switch.Enabled=" + StoreA2Switch.Enabled + ", IsA2=" + store.IsA2);
         }
 
+        // ================================================================== R61: the A2 Events screen
+        //
+        // Three states, each with a Legacy twin that forces EventsA2Switch off and shows the page as it was before R61 on the same
+        // seeded profile (they ride on SeedLiveEvents and ShowLiveSlot, through R61Core):
+        //
+        //   Screen:EventsA2Default    the weekly event, one quest ready to claim, the monthly event running beside it
+        //   Screen:EventsA2Idle       the weekly event with every quest half done: nothing to claim
+        //   Screen:EventsA2Track      the weekly event with the Event Track bought and the tiers claimed
+        //
+        // Each shot logs the fonts, the smallest size, the visible graphics, the buttons and the smallest touch target.
+
+        private static string R61Core(string name)
+        {
+            string core = name.EndsWith("Legacy") ? name.Substring(0, name.Length - 6) : name;
+            switch (core)
+            {
+                case "EventsA2Default": return "LiveEventsWeekly";
+                case "EventsA2Idle": return "LiveEventsIdle";
+                case "EventsA2Track": return "LiveEventsTrack";
+            }
+            return null;
+        }
+
+        private static bool IsR61Target(string name)
+        {
+            return R61Core(name) != null;
+        }
+
+        private static int R61Force(string target)
+        {
+            string name = target.StartsWith("Screen:") ? target.Substring(7) : target;
+            if (!IsR61Target(name)) return 0;
+            return name.EndsWith("Legacy") ? 2 : 1;
+        }
+
+        private static void LogR61(GameApp app, string name)
+        {
+            bool legacy = name.EndsWith("Legacy");
+            LiveEventsScreen screen = app.Router.LiveEvents;
+            if (screen == null) { Debug.LogWarning("PlayModeScreenshot: EVENTS no Events page for " + name); return; }
+            UnityEngine.UI.Text[] texts = screen.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            Dictionary<string, int> byFont = new Dictionary<string, int>();
+            int smallest = int.MaxValue;
+            int shown = 0;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                string fontName = texts[i].font != null ? texts[i].font.name : "none";
+                int n;
+                byFont.TryGetValue(fontName, out n);
+                byFont[fontName] = n + 1;
+                if (!legacy && !fontName.StartsWith("Nunito") && !fontName.StartsWith("LilitaOne") && texts[i].gameObject.activeInHierarchy)
+                    Debug.Log("PlayModeScreenshot: EVENTS FONTS other font '" + fontName + "' on " + texts[i].transform.parent.name + "/"
+                              + texts[i].name + " text '" + texts[i].text + "'");
+                if (texts[i].gameObject.activeInHierarchy && texts[i].text.Length > 0)
+                {
+                    shown++;
+                    int size = texts[i].resizeTextForBestFit ? texts[i].resizeTextMinSize : texts[i].fontSize;
+                    if (size < smallest) smallest = size;
+                    if (!legacy && size < 22)
+                        Debug.Log("PlayModeScreenshot: EVENTS SMALL TEXT " + size + " on " + texts[i].transform.parent.name + "/"
+                                  + texts[i].name + " '" + texts[i].text + "'");
+                }
+            }
+            string summary = "";
+            foreach (KeyValuePair<string, int> pair in byFont) summary += pair.Key + "=" + pair.Value + " ";
+            Debug.Log("PlayModeScreenshot: " + A2Kit.FontReport() + ", FontsLoaded=" + A2Kit.FontsLoaded);
+            Debug.Log("PlayModeScreenshot: EVENTS FONTS " + name + " on screen (" + texts.Length + " Text components, " + shown + " with text): "
+                      + summary.Trim() + ", smallest active size " + smallest);
+            UnityEngine.UI.Graphic[] graphics = screen.GetComponentsInChildren<UnityEngine.UI.Graphic>(false);
+            int live = 0;
+            for (int i = 0; i < graphics.Length; i++) if (graphics[i].gameObject.activeInHierarchy && graphics[i].color.a > 0.01f) live++;
+            UnityEngine.UI.Button[] buttons = screen.GetComponentsInChildren<UnityEngine.UI.Button>(false);
+            int liveButtons = 0;
+            int smallestHit = int.MaxValue;
+            Canvas canvas = screen.GetComponentInParent<Canvas>();
+            float scale = canvas != null && canvas.rootCanvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+            if (scale <= 0f) scale = 1f;
+            Vector3[] corners = new Vector3[4];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (!buttons[i].gameObject.activeInHierarchy || !buttons[i].interactable) continue;
+                liveButtons++;
+                RectTransform rt = buttons[i].transform as RectTransform;
+                if (rt == null) continue;
+                rt.GetWorldCorners(corners);
+                float small = Mathf.Min(Mathf.Abs(corners[2].x - corners[0].x), Mathf.Abs(corners[2].y - corners[0].y)) / scale;
+                if (small < smallestHit) smallestHit = Mathf.RoundToInt(small);
+                if (!legacy && small < 48f)
+                    Debug.Log("PlayModeScreenshot: EVENTS SMALL TARGET " + Mathf.RoundToInt(small) + " on " + buttons[i].name);
+            }
+            Debug.Log("PlayModeScreenshot: EVENTS GRAPHICS " + name + " active visible " + live + ", text with words " + shown + ", live buttons " + liveButtons
+                      + ", smallest touch target " + smallestHit);
+            Debug.Log("PlayModeScreenshot: EVENTS FLAGS " + name + " EventsA2Switch.Enabled=" + EventsA2Switch.Enabled + ", IsA2=" + screen.IsA2);
+        }
+
         // R19 STORE targets (Docs/DESIGN-STORE.md). Builder A's block. Every target seeds the scratch identity
         // through the rules (StoreOffers.Fulfil is internal to Core, so purchases here go through the debug
         // store and the purchase flow, exactly as a tap does) and shows a tab. Nothing runs on a real identity.
@@ -4109,7 +4229,7 @@ namespace Emberfall.EditorTools
 
         private static bool IsLiveEventScreen(string name)
         {
-            return name == "LiveEventsWeekly" || name == "LiveEventsMonthly" || name == "LiveEventsTrack" || name == "HubEvents";
+            return name == "LiveEventsWeekly" || name == "LiveEventsMonthly" || name == "LiveEventsTrack" || name == "HubEvents" || IsR61Target(name);
         }
 
         private static void ShowLiveSlot(GameApp app, LiveEventSlot slot)
@@ -4130,6 +4250,7 @@ namespace Emberfall.EditorTools
                 Debug.LogError("PlayModeScreenshot: refusing to seed the live events on a real identity.");
                 return;
             }
+            if (IsR61Target(name)) name = R61Core(name);
             SeedStore(app, name);
             GameSession session = app.Session;
             long now = TimeUtil.NowUnix();
@@ -4149,15 +4270,17 @@ namespace Emberfall.EditorTools
             for (int i = 0; i < ev.Quests.Count; i++)
             {
                 EventQuestDef q = ev.Quests[i];
-                bool full = name == "LiveEventsTrack" || i < 3;
-                int amount = full ? q.Target : Mathf.Max(1, q.Target / 2);
+                bool idle = name == "LiveEventsIdle";
+                bool full = name == "LiveEventsTrack" || (!idle && i < 3);
+                int amount = full ? q.Target : idle ? Mathf.Max(0, q.Target / 2) : Mathf.Max(1, q.Target / 2);
+                if (amount <= 0) continue;
                 if (q.Kind == EventQuestKind.AspectWin) { for (int k = 0; k < amount; k++) LiveEvents.RecordStageWin(session, now); }
                 else LiveEvents.Record(session, q.Kind, amount, now);
             }
             // The first two quests claimed (the rest wait, so the page shows both states and the Hub's dot is lit);
             // the Track target claims every quest.
             for (int i = 0; i < ev.Quests.Count; i++)
-                if (name == "LiveEventsTrack" || i < 2) LiveEvents.ClaimQuest(session, slot, ev.Quests[i].Id, now);
+                if (name == "LiveEventsTrack" || (name != "LiveEventsIdle" && i < 2)) LiveEvents.ClaimQuest(session, slot, ev.Quests[i].Id, now);
 
             if (name == "LiveEventsTrack")
             {

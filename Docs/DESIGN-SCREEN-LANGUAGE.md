@@ -32,6 +32,7 @@ Every screen was being re-argued. These rules are the default for every screen. 
 - The detail panel carries the one Primary button for the selection.
 - Compare before commit: placing or equipping shows the change (+ or -) before the button is pressed.
 - Exception, browse screens (the Heroes roster, R58B): when a real detail screen exists, a tile tap opens it directly. No select step, no detail card, and so no Primary on the browse screen.
+- Exception, claim screens (the Events screen, R61): the selected event shows one next-up card, and the one Primary sits on the first thing that is ready to claim. Anything else that is ready shows a READY mark and takes its turn after that claim. When nothing is ready there is no Primary and the card says what comes next. A purchase on the screen is a Secondary.
 
 ## 5. Buttons (R53)
 

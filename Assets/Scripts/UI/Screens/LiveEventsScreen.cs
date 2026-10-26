@@ -21,8 +21,10 @@ namespace Emberfall.UI.Screens
     /// (PurchaseService), exactly as the Store's Packs tab does. Every figure and every sentence is a field of
     /// what View returned. In a release build the flow has no backend, so every price is shown and no buy
     /// button is live.
+    ///
+    /// The A2 look (R61, EventsA2Switch) is the other half of this partial class, LiveEventsScreenA2.cs; this half is left as it was.
     /// </summary>
-    public sealed class LiveEventsScreen : UIScreen
+    public sealed partial class LiveEventsScreen : UIScreen
     {
         public override ScreenId Id { get { return ScreenId.LiveEvents; } }
 
@@ -56,6 +58,7 @@ namespace Emberfall.UI.Screens
 
         protected override void Build()
         {
+            if (EventsA2Switch.Enabled) { BuildA2(); return; }
             EmberforgeUI.Ground(Root);
             ScreenChrome.ForgedHeader(Root, "EVENTS", Router, out _headerSubtitle);
 
@@ -164,6 +167,7 @@ namespace Emberfall.UI.Screens
 
         private void Rebuild()
         {
+            if (_a2) { RebuildA2(); return; }
             long now = TimeUtil.NowUnix();
             _primaryGiven = false;
             Clear(_body);
