@@ -391,6 +391,8 @@ namespace Emberfall.DevHarness
             CheckR58HeroDetail(contentDir);
             // R59: the A2 Daily Orders screen (R59OrdersChecks.cs).
             CheckR59Orders(contentDir);
+            // R60: the A2 Store screen (R60StoreChecks.cs).
+            CheckR60Store(contentDir);
             // R28 UI: the Leaderboards screen and the REMINDERS card, read and run (R28UiChecks.cs).
             CheckR28Ui(content, contentDir);
             // R28 builder b: the guild dungeon ladder screen and the rewarded ad block, as built (R28AdsLadderUiChecks.cs).

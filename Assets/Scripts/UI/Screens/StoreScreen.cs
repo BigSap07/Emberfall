@@ -24,7 +24,7 @@ namespace Emberfall.UI.Screens
     ///
     /// Every icon here is a placeholder drawn by TextureLab (listed for Pinoy in Docs/DESIGN-STORE.md).
     /// </summary>
-    public sealed class StoreScreen : UIScreen
+    public sealed partial class StoreScreen : UIScreen
     {
         public override ScreenId Id { get { return ScreenId.Store; } }
 
@@ -84,6 +84,7 @@ namespace Emberfall.UI.Screens
 
         protected override void Build()
         {
+            if (StoreA2Switch.Enabled) { BuildA2(); return; }
             EmberforgeUI.Ground(Root);
             ScreenChrome.ForgedHeader(Root, "THE STORE", Router, out _headerSubtitle);
 
@@ -265,6 +266,7 @@ namespace Emberfall.UI.Screens
 
         private void Rebuild()
         {
+            if (_a2) { RebuildA2(); return; }
             long now = TimeUtil.NowUnix();
             Clear(_body);
             for (int i = 0; i < _tabs.Length; i++) EmberforgeUI.SetTabSelected(_tabs[i], (int)_tab == i);

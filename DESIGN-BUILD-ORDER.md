@@ -104,6 +104,21 @@ about reasoning.
   content. The claims still go through the handlers in `OrdersScreen.cs`; nothing about rules, rewards, saves or art
   changed. Capture targets are `OrdersMixed`, `OrdersNothing`, `OrdersChest` and `OrdersLogin`, each with a `Legacy`
   twin. `R59OrdersChecks.cs` pins the switch, the one Primary, the node names and the size floors.
+- **The A2 Store screen** (`StoreScreenA2.cs`, the A2 half of the partial `StoreScreen`; the old `Build` and
+  `Rebuild` stay beside it and route to the A2 half through two one-line checks). The switch is `StoreA2Switch` in
+  Core, on by default, and `EMBERFALL_STORE_A2_OFF` gives the old screen back. The frame is the Heroes frame (back
+  disc, STORE, Gold and Shards pills through `SlimTopBar`) with four text tabs PASS, PACKS, SHOPS and SKINS, one lit
+  teal, opening on PACKS. PACKS is a left list of plain rows (name and price) and a right detail card with the art,
+  the full fixed contents, the price and one Primary BUY whose label reads the price. A pack that needs a hero shows
+  CHOOSE A HERO as a Secondary step inside the card; BUY on such a pack without a pick opens the pick. The test
+  store says it is free in one small line, RESTORE PURCHASES is a Quiet link at the bottom and the pager is Quiet
+  arrows. PASS, SHOPS, SKINS and the pickers keep their old builders and are raised to the 22 point and 48 px floors
+  by `A2Polish` plus the `A2FixPass`, `A2FixSkins` and `A2FixPicker` fits. `StorePick` holds the words, the roles and
+  the size constants. Purchases, restore and claims still go through the handlers the old page used, so
+  `PurchaseGrants.Apply` and the Sealed rule are untouched; nothing about rules, prices, contents, saves or art
+  changed. Capture targets are `StoreA2Packs`, `StoreA2PacksPick`, `StoreA2Pass`, `StoreA2Skins` and `StoreA2Shops`,
+  each with a `Legacy` twin. `R60StoreChecks.cs` pins the switch, the one Primary, the node names and the size
+  floors.
 
 ## The instruments
 

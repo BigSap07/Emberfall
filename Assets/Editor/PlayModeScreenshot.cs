@@ -109,6 +109,7 @@ namespace Emberfall.EditorTools
         private const string HeroesForceKey = "PlayModeScreenshot.HeroesForce";
         private const string HeroDetailForceKey = "PlayModeScreenshot.HeroDetailForce";
         private const string OrdersForceKey = "PlayModeScreenshot.OrdersForce";
+        private const string StoreA2ForceKey = "PlayModeScreenshot.StoreA2Force";
         private const string KitForceKey ="PlayModeScreenshot.UiKitForce";
         private const string KitWasKey = "PlayModeScreenshot.UiKitWas";
 
@@ -173,6 +174,7 @@ namespace Emberfall.EditorTools
             ApplyHeroesForce();
             ApplyHeroDetailForce();
             ApplyOrdersForce();
+            ApplyStoreA2Force();
             EditorApplication.update += Pump;
             EditorApplication.update += PollTriggerFile;
             EditorApplication.update += WatchdogTick;
@@ -243,6 +245,14 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(OrdersForceKey, 0);
             if (force != 0) OrdersA2Switch.Enabled = force == 1;
+        }
+
+        /// <summary>R60: the same for the Store A2 switch (1 on, 2 off), set only by the R60 state targets.</summary>
+        private static void ApplyStoreA2Force()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(StoreA2ForceKey, 0);
+            if (force != 0) StoreA2Switch.Enabled = force == 1;
         }
 
         private static void PollTriggerFile()
@@ -891,6 +901,8 @@ namespace Emberfall.EditorTools
             ApplyHeroDetailForce();
             SessionState.SetInt(OrdersForceKey, R59Force(target));
             ApplyOrdersForce();
+            SessionState.SetInt(StoreA2ForceKey, R60Force(target));
+            ApplyStoreA2Force();
             SessionState.SetBool(VerifiedKey, false);
             SessionState.SetString(TargetKey, target);
             SessionState.SetInt(WidthKey, width);
@@ -983,7 +995,7 @@ namespace Emberfall.EditorTools
         {
             if (!target.StartsWith("Screen:")) return 0;
             string name = target.Substring(7);
-            if (IsLoopScreen(name) || IsStorePassScreen(name) || IsR59Target(name)) return 1;
+            if (IsLoopScreen(name) || IsStorePassScreen(name) || IsR59Target(name) || IsR60Target(name)) return 1;
             return name == "HubLoopOff" ? 2 : 0;
         }
 
@@ -1630,6 +1642,11 @@ namespace Emberfall.EditorTools
             {
                 OrdersA2Switch.Enabled = OrdersA2Switch.ShippedDefault;
                 SessionState.SetInt(OrdersForceKey, 0);
+            }
+            if (SessionState.GetInt(StoreA2ForceKey, 0) != 0)
+            {
+                StoreA2Switch.Enabled = StoreA2Switch.ShippedDefault;
+                SessionState.SetInt(StoreA2ForceKey, 0);
             }
             R46Restore();
             R28bRestore();
@@ -2954,6 +2971,16 @@ namespace Emberfall.EditorTools
                     case "StorePurchase":
                     case "StoreComingSoon":
                     case "StorePickWaiting":
+                    case "StoreA2Packs":
+                    case "StoreA2PacksPick":
+                    case "StoreA2Pass":
+                    case "StoreA2Skins":
+                    case "StoreA2Shops":
+                    case "StoreA2PacksLegacy":
+                    case "StoreA2PacksPickLegacy":
+                    case "StoreA2PassLegacy":
+                    case "StoreA2SkinsLegacy":
+                    case "StoreA2ShopsLegacy":
                     case "StoreShops": id = ScreenId.Store; break;
                     case "HubStore": id = ScreenId.MainMenu; break;
                     case "StoreRelicPacks":
@@ -3670,6 +3697,87 @@ namespace Emberfall.EditorTools
             Debug.Log("PlayModeScreenshot: seeded the sinks for " + name);
         }
 
+        // ================================================================== R60: the A2 Store screen
+        //
+        // Five states, each with a Legacy twin that forces StoreA2Switch off and shows the screen as it was before R60 on the same
+        // seeded profile (they ride on the existing Store seeds, SeedStore and OpenStoreView, through R60Core):
+        //
+        //   Screen:StoreA2Packs       PACKS, the first pack selected (the Starter Pact, which needs a hero)
+        //   Screen:StoreA2PacksPick   PACKS, the Starter Pact with the hero pick opened and a hero chosen
+        //   Screen:StoreA2Pass        PASS, mid season
+        //   Screen:StoreA2Skins       SKINS, one test skin owned
+        //   Screen:StoreA2Shops       SHOPS
+        //
+        // Each shot logs the fonts, the smallest size, the visible graphics and the buttons.
+
+        private static string R60Core(string name)
+        {
+            string core = name.EndsWith("Legacy") ? name.Substring(0, name.Length - 6) : name;
+            switch (core)
+            {
+                case "StoreA2Packs": return "StorePacks";
+                case "StoreA2PacksPick": return "StorePacksPicker";
+                case "StoreA2Pass": return "StorePass";
+                case "StoreA2Skins": return "StoreSkins";
+                case "StoreA2Shops": return "StoreShops";
+            }
+            return null;
+        }
+
+        private static bool IsR60Target(string name)
+        {
+            return R60Core(name) != null;
+        }
+
+        private static int R60Force(string target)
+        {
+            string name = target.StartsWith("Screen:") ? target.Substring(7) : target;
+            if (!IsR60Target(name)) return 0;
+            return name.EndsWith("Legacy") ? 2 : 1;
+        }
+
+        private static void LogR60(GameApp app, string name)
+        {
+            bool legacy = name.EndsWith("Legacy");
+            StoreScreen store = app.Router.Store;
+            UnityEngine.UI.Text[] texts = store.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            Dictionary<string, int> byFont = new Dictionary<string, int>();
+            int smallest = int.MaxValue;
+            int shown = 0;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                string fontName = texts[i].font != null ? texts[i].font.name : "none";
+                int n;
+                byFont.TryGetValue(fontName, out n);
+                byFont[fontName] = n + 1;
+                if (!legacy && !fontName.StartsWith("Nunito") && !fontName.StartsWith("LilitaOne") && texts[i].gameObject.activeInHierarchy)
+                    Debug.Log("PlayModeScreenshot: STORE FONTS other font '" + fontName + "' on " + texts[i].transform.parent.name + "/"
+                              + texts[i].name + " text '" + texts[i].text + "'");
+                if (texts[i].gameObject.activeInHierarchy && texts[i].text.Length > 0)
+                {
+                    shown++;
+                    int size = texts[i].resizeTextForBestFit ? texts[i].resizeTextMinSize : texts[i].fontSize;
+                    if (size < smallest) smallest = size;
+                    if (!legacy && size < 22)
+                        Debug.Log("PlayModeScreenshot: STORE SMALL TEXT " + size + " on " + texts[i].transform.parent.name + "/"
+                                  + texts[i].name + " '" + texts[i].text + "'");
+                }
+            }
+            string summary = "";
+            foreach (KeyValuePair<string, int> pair in byFont) summary += pair.Key + "=" + pair.Value + " ";
+            Debug.Log("PlayModeScreenshot: " + A2Kit.FontReport() + ", FontsLoaded=" + A2Kit.FontsLoaded);
+            Debug.Log("PlayModeScreenshot: STORE FONTS " + name + " on screen (" + texts.Length + " Text components, " + shown + " with text): "
+                      + summary.Trim() + ", smallest active size " + smallest);
+            UnityEngine.UI.Graphic[] graphics = store.GetComponentsInChildren<UnityEngine.UI.Graphic>(false);
+            int live = 0;
+            for (int i = 0; i < graphics.Length; i++) if (graphics[i].gameObject.activeInHierarchy && graphics[i].color.a > 0.01f) live++;
+            UnityEngine.UI.Button[] buttons = store.GetComponentsInChildren<UnityEngine.UI.Button>(false);
+            int liveButtons = 0;
+            for (int i = 0; i < buttons.Length; i++) if (buttons[i].gameObject.activeInHierarchy && buttons[i].interactable) liveButtons++;
+            Debug.Log("PlayModeScreenshot: STORE GRAPHICS " + name + " active visible " + live + ", text with words " + shown + ", live buttons " + liveButtons);
+            Debug.Log("PlayModeScreenshot: STORE FLAGS " + name + " StoreA2Switch.Enabled=" + StoreA2Switch.Enabled + ", IsA2=" + store.IsA2);
+        }
+
         // R19 STORE targets (Docs/DESIGN-STORE.md). Builder A's block. Every target seeds the scratch identity
         // through the rules (StoreOffers.Fulfil is internal to Core, so purchases here go through the debug
         // store and the purchase flow, exactly as a tap does) and shows a tab. Nothing runs on a real identity.
@@ -3742,6 +3850,7 @@ namespace Emberfall.EditorTools
 
         private static bool IsStoreScreen(string name)
         {
+            if (IsR60Target(name)) return true;
             switch (name)
             {
                 case "StorePass":
@@ -3777,6 +3886,7 @@ namespace Emberfall.EditorTools
 
         private static void SeedStore(GameApp app, string name)
         {
+            if (IsR60Target(name)) name = R60Core(name);
             if (!EditorScratchIdentity.IsScratch)
             {
                 Debug.LogError("PlayModeScreenshot: refusing to seed the Store on a real identity.");
@@ -3929,6 +4039,11 @@ namespace Emberfall.EditorTools
             if (!EditorScratchIdentity.IsScratch) return;   // never buy on a real profile: SeedStore refuses one, and so does this pump
             StoreScreen store = app.Router.Store;
             if (store == null) return;
+            if (IsR60Target(name))
+            {
+                if (frame == showAt + 70) LogR60(app, name);
+                name = R60Core(name);
+            }
             if (frame == showAt + 15)
             {
                 UIScreen current = app.Router.Current;
@@ -3954,6 +4069,7 @@ namespace Emberfall.EditorTools
         /// <summary>Opens the tab a target photographs, after the Show.</summary>
         private static void OpenStoreView(GameApp app, string name)
         {
+            if (IsR60Target(name)) name = R60Core(name);
             StoreScreen store = app.Router.Store;
             if (store == null) return;
             switch (name)
@@ -3973,7 +4089,8 @@ namespace Emberfall.EditorTools
                     store.SelectForCapture("weekly_pack");   // the buy itself runs later, on a frame (PumpStore)
                     break;
                 case "StorePacksPicker":
-                    store.PickForCapture("starter_pact", "brenna_the_remaining_wall");
+                    if (store.IsA2) store.ChooseForCapture("starter_pact", "brenna_the_remaining_wall");
+                    else store.PickForCapture("starter_pact", "brenna_the_remaining_wall");
                     break;
             }
             if (name == "StorePass" || name == "StorePassPremium") store.OpenTab(StoreScreen.Tab.Pass);
