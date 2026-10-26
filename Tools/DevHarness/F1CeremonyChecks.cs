@@ -58,8 +58,11 @@ namespace Emberfall.DevHarness
 
             Check(sw.Contains("#if EMBERFALL_FUSION_CEREMONY_OFF") && sw.Contains("ShippedDefault = false;") && sw.Contains("ShippedDefault = true;"),
                   "SWITCH: EMBERFALL_FUSION_CEREMONY_OFF builds the switch off");
-            Check(fusion.Contains("if (FusionCeremonySwitch.Enabled)") && fusion.Contains("_hold = HoldToCommit.Attach(_actButton,"),
-                  "PAGE: the hold ring goes on the Primary only with the switch on");
+            // F2 shares the one ring, so it is attached when either switch is on and is live on the convert tab only
+            // through ConvertHolds, which is false with this switch off whatever the ascension switch says.
+            Check(fusion.Contains("if (FusionCeremonySwitch.Enabled || AscensionCeremonySwitch.Enabled)") && fusion.Contains("_hold = HoldToCommit.Attach(_actButton,")
+                  && fusion.Contains("private bool ConvertHolds { get { return _hold != null && FusionCeremonySwitch.Enabled; } }"),
+                  "PAGE: the convert tab holds only with the switch on");
 
             string cer = Between(fusion, "private void DoConvertCeremony()", "private List<CeremonyInput> CeremonyInputs()");
             int convertAt = cer.IndexOf("App.Session.Convert(_target, _bodies, seed, TimeUtil.NowUnix());", StringComparison.Ordinal);
@@ -81,9 +84,11 @@ namespace Emberfall.DevHarness
                   && legacy.Contains("App.Session.PreviewAscension(result.Instance).Possible") && !legacy.Contains("Ceremony"),
                   "ROLLBACK: DoConvert is the old tap: toast, Reward, queued save and the jump to ascend on a ready duplicate, no ceremony");
             string act = Between(fusion, "private void Act()", "private void DoAscend()");
-            Check(act.Contains("if (_hold != null)") && act.Contains("_hold.ConsumeCommitted()") && act.Contains("DoConvert();") && act.Contains("else DoAscend();"),
-                  "ROLLBACK: with no hold (switch off) a tap on CONVERT runs DoConvert; with it, the click that ends a hold is swallowed");
-            Check(fusion.Contains("if (_hold != null) _hold.SetActive(_convertTab);"), "PAGE: the ring is live only on the convert tab; ascension keeps its tap");
+            Check(act.Contains("if (ConvertHolds)") && act.Contains("_hold.ConsumeCommitted()") && act.Contains("DoConvert();") && act.Contains("DoAscend();"),
+                  "ROLLBACK: with the switch off a tap on CONVERT runs DoConvert; with it, the click that ends a hold is swallowed");
+            Check(fusion.Contains("if (_hold != null) _hold.SetActive(_convertTab ? ConvertHolds : AscendHolds);")
+                  && fusion.Contains("_statusNote.text = blocker != null ? blocker : ConvertHolds ? HoldHint : \"\";"),
+                  "PAGE: on the convert tab the ring and its hint follow this switch alone");
             Check(fusion.Contains("public override void OnHide()") && fusion.Contains("_ceremony.Abort();"), "PAGE: leaving the page mid-ceremony hides it (the result is already saved)");
             Check(fusion.Contains("_ceremony.Play(inputs, reveal, _ceremonyAudio, Rebuild);"), "AFTERMATH: CONTINUE rebuilds the convert tab in place, so a second conversion is two taps away");
 

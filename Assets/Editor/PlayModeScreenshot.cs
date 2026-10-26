@@ -115,6 +115,8 @@ namespace Emberfall.EditorTools
         private const string SocialForceKey = "PlayModeScreenshot.SocialForce";
         private const string BagA2ForceKey = "PlayModeScreenshot.BagA2Force";
         private const string FusionCeremonyForceKey = "PlayModeScreenshot.FusionCeremonyForce";
+        private const string AscensionCeremonyForceKey = "PlayModeScreenshot.AscensionCeremonyForce";
+        private const string F2SubjectKey = "PlayModeScreenshot.F2Subject";
         private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
         private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
         private const string PassPageKey = "PlayModeScreenshot.PassPage";
@@ -183,6 +185,7 @@ namespace Emberfall.EditorTools
             ApplyHeroDetailForce();
             ApplyOrdersForce();
             ApplyFusionCeremonyForce();
+            ApplyAscensionCeremonyForce();
             ApplyStoreA2Force();
             ApplyEventsA2Force();
             ApplyTalentsA2Force();
@@ -268,6 +271,14 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(FusionCeremonyForceKey, 0);
             if (force != 0) FusionCeremonySwitch.Enabled = force == 1;
+        }
+
+        /// <summary>F2: the same for the ascension ceremony switch (1 on, 2 off), set only by the F2 ceremony targets.</summary>
+        private static void ApplyAscensionCeremonyForce()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(AscensionCeremonyForceKey, 0);
+            if (force != 0) AscensionCeremonySwitch.Enabled = force == 1;
         }
 
         /// <summary>R61: the same for the Events A2 switch (1 on, 2 off), set only by the R61 state targets.</summary>
@@ -999,6 +1010,8 @@ namespace Emberfall.EditorTools
             ApplyOrdersForce();
             SessionState.SetInt(FusionCeremonyForceKey, F1Force(target));
             ApplyFusionCeremonyForce();
+            SessionState.SetInt(AscensionCeremonyForceKey, F2Force(target));
+            ApplyAscensionCeremonyForce();
             SessionState.SetInt(StoreA2ForceKey, R60Force(target));
             ApplyStoreA2Force();
             SessionState.SetInt(EventsA2ForceKey, R61Force(target));
@@ -1758,6 +1771,11 @@ namespace Emberfall.EditorTools
             {
                 FusionCeremonySwitch.Enabled = FusionCeremonySwitch.ShippedDefault;
                 SessionState.SetInt(FusionCeremonyForceKey, 0);
+            }
+            if (SessionState.GetInt(AscensionCeremonyForceKey, 0) != 0)
+            {
+                AscensionCeremonySwitch.Enabled = AscensionCeremonySwitch.ShippedDefault;
+                SessionState.SetInt(AscensionCeremonyForceKey, 0);
             }
             if (SessionState.GetInt(StoreA2ForceKey, 0) != 0)
             {
@@ -2792,6 +2810,120 @@ namespace Emberfall.EditorTools
             }
         }
 
+        // ================================================================== F2: the ascension ceremony
+        //
+        // A filmstrip of the ceremony that plays an ascension on the Fusion page's ASCEND tab, on a fresh profile on the
+        // scratch identity with a tier 0 five-star at its cap and the copies its next tier costs (FusionAscendSubject):
+        //
+        //   Screen:AscendCeremonyLegacy   AscensionCeremonySwitch forced off: the old one tap ASCEND, shot with its toast
+        //   Screen:AscendCeremonyHold     the ring part way round the ASCEND Primary (the Commit phase, drawn without a finger)
+        //   Screen:AscendNNN              a real ascension, then the ceremony held at NNN hundredths of a second on its own clock
+        //
+        // Every ascension here is GameSession.Ascend through the page's own path. Each commit logs the hero's tier in memory
+        // and in the save on disk, read back in the same frame, so the log says whether the step was saved before the ceremony.
+
+        private static bool IsF2Target(string name)
+        {
+            if (name == "AscendCeremonyLegacy" || name == "AscendCeremonyHold") return true;
+            return name.Length == 9 && name.StartsWith("Ascend")
+                   && char.IsDigit(name[6]) && char.IsDigit(name[7]) && char.IsDigit(name[8]);
+        }
+
+        private static int F2Force(string target)
+        {
+            string name = target.StartsWith("Screen:") ? target.Substring(7) : target;
+            int at = name.IndexOf('@');
+            if (at >= 0) name = name.Substring(0, at);
+            if (!IsF2Target(name)) return 0;
+            return name == "AscendCeremonyLegacy" ? 2 : 1;
+        }
+
+        private static int F2DiskTier(GameApp app, string uid)
+        {
+            PlayerProfile disk = SaveService.Load(app.Session.Content);
+            if (disk == null) return -1;
+            for (int i = 0; i < disk.Heroes.Count; i++)
+                if (disk.Heroes[i].Uid == uid) return disk.Heroes[i].Ascension;
+            return -1;
+        }
+
+        private static void PumpF2(GameApp app, string name, int frame, int slot)
+        {
+            const int ShowAt = 10;
+            const int CommitAt = ShowAt + 60;
+            const int ShotAt = ShowAt + 130;
+            if (frame < ShowAt) return;
+
+            if (frame == ShowAt)
+            {
+                if (!EditorScratchIdentity.IsScratch)
+                {
+                    Debug.LogError("PlayModeScreenshot: " + name + " ascends a hero, so it only runs on the scratch identity. Skipping.");
+                    SessionState.SetInt(StageKey, slot + 1);
+                    return;
+                }
+                GameSession session = app.Session;
+                PlayerProfile fresh = GameSession.CreateNewProfile(session.Content, TimeUtil.NowUnix());
+                Onboarding.MarkComplete(fresh);
+                SaveService.Save(fresh);
+                app.AdoptSaveFromDisk();
+                HeroInstance subject = FusionAscendSubject(app);
+                if (subject == null)
+                {
+                    Debug.LogError("PlayModeScreenshot: no ascend subject for " + name + ". Skipping.");
+                    SessionState.SetInt(StageKey, slot + 1);
+                    return;
+                }
+                // The copies were granted after the last save, so the disk is brought level with memory first, the way any
+                // earlier action's queued save would have; the commit below then shows what the ascension itself wrote.
+                app.SaveNow();
+                SessionState.SetString(F2SubjectKey, subject.Uid);
+                app.Router.Fusion.ShowHero(subject);
+                app.Router.Show(ScreenId.Fusion);
+                Debug.Log("PlayModeScreenshot: showing " + name + ", AscensionCeremonySwitch.Enabled=" + AscensionCeremonySwitch.Enabled
+                          + ", subject " + subject.Def.Name + " tier " + subject.Ascension + " Level " + subject.Level
+                          + ", blocker " + (app.Session.AscensionBlocker(subject) ?? "none"));
+                return;
+            }
+
+            if (frame == CommitAt)
+            {
+                Canvas.ForceUpdateCanvases();
+                if (name == "AscendCeremonyHold")
+                {
+                    bool shown = app.Router.Fusion.CaptureAscendHold(0.6f);
+                    Debug.Log("PlayModeScreenshot: ASCEND " + name + " hold ring at 60 percent, shown=" + shown);
+                    return;
+                }
+                string uid = SessionState.GetString(F2SubjectKey, "");
+                HeroInstance hero = null;
+                for (int i = 0; i < app.Session.Profile.Heroes.Count; i++)
+                    if (app.Session.Profile.Heroes[i].Uid == uid) hero = app.Session.Profile.Heroes[i];
+                int memoryBefore = hero != null ? hero.Ascension : -1;
+                int diskBefore = F2DiskTier(app, uid);
+                float at = name == "AscendCeremonyLegacy" ? 0f : int.Parse(name.Substring(6)) / 100f;
+                Emberfall.UI.Ceremony.CeremonyPlayer ceremony = app.Router.Fusion.CaptureAscendCommit(at);
+                // The kill test without the kill: the save on disk is read back in the same frame the ascension ran.
+                int diskAfter = F2DiskTier(app, uid);
+                int memoryAfter = hero != null ? hero.Ascension : -1;
+                Debug.Log("PlayModeScreenshot: ASCEND " + name + " committed, playing=" + (ceremony != null)
+                          + (ceremony != null ? ", frozen at " + at.ToString("0.00") + " s, phase " + ceremony.Phase
+                             + ", inputs " + ceremony.InputCount + ", idle loop " + ceremony.HasIdleLoop + ", ascension " + ceremony.IsAscension : "")
+                          + ", tier in memory " + memoryBefore + " -> " + memoryAfter + ", tier in the save on disk " + diskBefore + " -> " + diskAfter
+                          + (ceremony != null ? (diskAfter == memoryAfter && memoryAfter > memoryBefore ? " (SAVED BEFORE THE CEREMONY)" : " (NOT YET SAVED)") : " (legacy: queued save)"));
+                return;
+            }
+
+            if (frame == ShotAt - 20) Canvas.ForceUpdateCanvases();
+            if (frame < ShotAt) KeepGameViewFresh(frame);
+            if (frame == ShotAt)
+            {
+                Debug.Log("PlayModeScreenshot: shot of " + name + ", router shows "
+                          + (app.Router.Current != null ? app.Router.Current.Id.ToString() : "nothing"));
+                Shoot(name, frame, slot);
+            }
+        }
+
         // ================================================================== R59: the Daily Orders screen
         //
         // Four states of the A2 Daily Orders screen, each with a Legacy twin that forces OrdersA2Switch off and shows the page
@@ -3399,6 +3531,7 @@ namespace Emberfall.EditorTools
             if (IsR71Target(name)) { PumpR71(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsR59Target(name)) { PumpR59(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsF1Target(name)) { PumpF1(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
+            if (IsF2Target(name)) { PumpF2(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (TapTests.IsTarget(name)) { TapTests.Pump(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             // R24: BattleSkin is Battle with Azure Kael, an owned test skin, worn by the line's first hero.
             bool skinBattle = name == "BattleSkin";

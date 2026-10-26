@@ -716,8 +716,20 @@ the totals against a straight sum over the events (`CheckBattleStatsClearedWave`
   result: the spent bodies gather, the backdrop takes the aspect tint, the music ducks, a hush, a flash,
   then the hero, name, aspect and stars, and a NEW or DUPLICATE tag with one CONTINUE that rebuilds the
   convert tab. Its clock is `CeremonyTiming` in Core, and a tap skips to the end after 0.8 s. With the
-  switch off, `DoConvert` is the old one tap path, unchanged. `CheckF1Ceremony` is the guard. Ascension
-  still uses a plain tap; the ceremony is shared code waiting for it.
+  switch off, `DoConvert` is the old one tap path, unchanged. `CheckF1Ceremony` is the guard.
+- **An ascension plays as the same ceremony, and the game decides before it plays.** With
+  `AscensionCeremonySwitch` on (the default; `EMBERFALL_ASCENSION_CEREMONY_OFF` builds it off), ASCEND
+  on the Fusion page is a hold on the same `HoldToCommit` ring. A completed hold runs
+  `FusionScreen.DoAscendCeremony`: it reads the before figures, calls the same `GameSession.Ascend` as
+  the old tap, then `App.SaveNow`, and only then plays `CeremonyPlayer` in its ascension mode
+  (`CeremonyAscension`): the hero is on stage from the first frame, the spent copies rise from its row
+  in the list and sink into it, a tier star ignites after the five rarity stars (one per tier up to
+  `StatMath.MaxAscensionTier`), a PROMOTION plate turns tier, tier level (back to 1), tier cap and
+  power from before to after, a NEW TALENT plate lights the talent the tier opens, and an ASCENDED,
+  TIER n REACHED tag with one CONTINUE rebuilds the ascend tab. Every figure is read from
+  `AscensionPreview`, `GameSession.TierLevelOf` and the hero; the extra beats are `AscensionTiming` in
+  Core, inside `CeremonyTiming`'s clock. With the switch off, `DoAscend` is the old one tap path,
+  unchanged. `CheckF2Ceremony` is the guard.
 
 **The chapter 1 ladder is shorter than chapter 2's, deliberately.** It was 12 waves everywhere,
 which is 144 battles, which at a 40-battle sitting costs four sittings before difficulty has been

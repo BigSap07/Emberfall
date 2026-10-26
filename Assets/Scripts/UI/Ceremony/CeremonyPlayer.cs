@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -32,6 +33,30 @@ namespace Emberfall.UI.Ceremony
         public string TagNote;
         /// <summary>The one Primary's label.</summary>
         public string ContinueLabel;
+        /// <summary>F2: set for an ascension, null for a fusion. With it the hero is on stage from the first frame and
+        /// the reveal is a promotion: a tier star, the before and after figures, and the talent the tier opens.</summary>
+        public CeremonyAscension Ascension;
+    }
+
+    /// <summary>
+    /// F2: what one ascension moved, every figure read by the page off the hero and the ascension preview, before and
+    /// after the game took the step. The player only draws these; it works none of them out.
+    /// </summary>
+    public sealed class CeremonyAscension
+    {
+        public int FromTier;
+        public int ToTier;
+        /// <summary>How many tier stars the row draws: the highest tier there is.</summary>
+        public int TierStars;
+        public int TierLevelBefore;
+        public int TierLevelAfter;
+        public int TierCapBefore;
+        public int TierCapAfter;
+        public int PowerBefore;
+        public int PowerAfter;
+        /// <summary>The talent slot the new tier opens, 1 to 3, or 0 when it opens none.</summary>
+        public int TalentSlot;
+        public string TalentName;
     }
 
     /// <summary>
@@ -45,7 +70,12 @@ namespace Emberfall.UI.Ceremony
     /// beat. A tap after CeremonyTiming.SkipAfter jumps to the aftermath; nothing a tap does changes what was granted.
     ///
     /// Sound goes through ISummonAudio (SfxSummonAudio over the game's Sfx), the summon's existing beats and cues; no
-    /// file is added. F2 Ascension reuses this with its own inputs and result.
+    /// file is added.
+    ///
+    /// F2 ASCENSION reuses it with CeremonyReveal.Ascension set: the inputs are the spent copies, which dissolve into the
+    /// hero; the hero is on stage from the first frame; at the flash a new tier star ignites in the star row with an
+    /// aspect pulse (AscensionTiming.IgniteAt); a moment later the tier, the tier level (back to 1), the tier cap and the
+    /// power turn from before to after and the talent the tier opens lights up (AscensionTiming.PromoteAt).
     /// </summary>
     public sealed class CeremonyPlayer : MonoBehaviour, IPointerClickHandler
     {
@@ -55,6 +85,15 @@ namespace Emberfall.UI.Ceremony
         private const float StarSize = 54f;
         private const float StarGapPx = 12f;
         private const int MaxInputs = 12;
+
+        // F2: the ascension's side plates, left and right of the tile, and its tier stars after the five gold ones.
+        private const int MaxTierStars = 3;
+        private const float TierStarGap = 26f;
+        private const float SideWidth = 460f;
+        private const float SideX = TileSize * 0.5f + 50f + SideWidth * 0.5f;
+        private const float SideHead = 70f;
+        private const float PromoRowHeight = 56f;
+        private static readonly string[] PromoLabels = { "TIER", "TIER LEVEL", "TIER CAP", "POWER" };
 
         private RectTransform _root;
         private CanvasGroup _group;
@@ -77,6 +116,24 @@ namespace Emberfall.UI.Ceremony
         private RectTransform _aspectEmblem;
         private Text _aspectLabel;
         private readonly Image[] _stars = new Image[5];
+        private RectTransform _starRow;
+
+        // F2, ascension only; hidden on a fusion.
+        private readonly Image[] _tierStars = new Image[MaxTierStars];
+        private Image _pulse;
+        private RectTransform _promo;
+        private readonly Text[] _promoBefore = new Text[4];
+        private readonly Text[] _promoArrow = new Text[4];
+        private readonly Text[] _promoAfter = new Text[4];
+        private RectTransform _talent;
+        private Image _talentGlow;
+        private Image _talentNode;
+        private Image _talentRing;
+        private Text _talentNumeral;
+        private Text _talentName;
+        private Text _talentState;
+        private CeremonyAscension _ascension;
+        private int _tierStarCount;
 
         private RectTransform _after;
         private CanvasGroup _afterGroup;
@@ -104,6 +161,8 @@ namespace Emberfall.UI.Ceremony
         public bool HasIdleLoop { get { return _idle != null; } }
         public int InputCount { get { return _inputs.Count; } }
         public UIButton ContinueButton { get { return _continue; } }
+        /// <summary>F2: whether the ceremony playing is an ascension.</summary>
+        public bool IsAscension { get { return _ascension != null; } }
 
         // ================================================================ build
 
@@ -187,6 +246,7 @@ namespace Emberfall.UI.Ceremony
             _aspectLabel.raycastTarget = false;
 
             RectTransform starRow = UIBuilder.Node("Stars", _reveal);
+            _starRow = starRow;
             float rowWidth = StarSize * 5f + StarGapPx * 4f;
             UIBuilder.Box(starRow, 0f, TileY - TileSize * 0.5f - 204f, rowWidth, StarSize, new Vector2(0.5f, 0.5f));
             int tex = TextureLab.StarTexSize(StarSize);
@@ -201,6 +261,121 @@ namespace Emberfall.UI.Ceremony
                 stroke.effectColor = A2Kit.InkDeep;
                 stroke.effectDistance = new Vector2(2f, -2f);
             }
+
+            // F2: the tier stars, in the aspect's colour after the five gold ones, and the pulse the new one ignites with.
+            _pulse = UIBuilder.Img("Pulse", starRow, TextureLab.Ring(256, 10), new Color(1f, 1f, 1f, 0f));
+            UIBuilder.Box(_pulse.rectTransform, 0f, 0f, StarSize * 2f, StarSize * 2f, new Vector2(0.5f, 0.5f));
+            _pulse.raycastTarget = false;
+            for (int j = 0; j < MaxTierStars; j++)
+            {
+                _tierStars[j] = UIBuilder.Img("TierStar" + j, starRow, star, Color.white);
+                UIBuilder.Box(_tierStars[j].rectTransform, 0f, 0f, StarSize, StarSize, new Vector2(0.5f, 0.5f));
+                _tierStars[j].raycastTarget = false;
+                UnityEngine.UI.Outline stroke = _tierStars[j].gameObject.AddComponent<UnityEngine.UI.Outline>();
+                stroke.effectColor = A2Kit.InkDeep;
+                stroke.effectDistance = new Vector2(2f, -2f);
+                _tierStars[j].gameObject.SetActive(false);
+            }
+
+            BuildPromotion(_reveal);
+            BuildTalent(_reveal);
+        }
+
+        /// <summary>F2: a dark plate with a thin gold edge, the ground both side panels stand on.</summary>
+        private static void SidePlate(RectTransform parent)
+        {
+            Image fill = UIBuilder.Panel("Plate", parent, UITheme.WithAlpha(A2Kit.InkDeep, 0.82f), 18);
+            UIBuilder.FillParent(fill.rectTransform, 0f);
+            fill.raycastTarget = false;
+            Image edge = UIBuilder.Frame("Edge", parent, UITheme.WithAlpha(A2Kit.StarGold, 0.55f), 18, 3);
+            edge.raycastTarget = false;
+        }
+
+        /// <summary>F2: the promotion plate left of the hero, four rows of before and after: tier, tier level, tier cap and
+        /// power. The tier level is the one that goes down, and the power row beside it is what says that is a promotion.</summary>
+        private void BuildPromotion(RectTransform parent)
+        {
+            _promo = UIBuilder.Node("Promotion", parent);
+            float height = SideHead + PromoLabels.Length * PromoRowHeight + 22f;
+            UIBuilder.Box(_promo, -SideX, TileY, SideWidth, height, new Vector2(0.5f, 0.5f));
+            SidePlate(_promo);
+
+            Text head = A2Kit.Chunky("Heading", _promo, "PROMOTION", 34, A2Kit.StarGold, TextAnchor.MiddleCenter);
+            UIBuilder.Box(head.rectTransform, 0f, -12f, SideWidth - 40f, 50f, new Vector2(0.5f, 1f));
+
+            for (int i = 0; i < PromoLabels.Length; i++)
+            {
+                float y = -(SideHead + i * PromoRowHeight);
+                Text label = A2Kit.Label("Label" + i, _promo, PromoLabels[i], 26, UITheme.WithAlpha(A2Kit.TextOnDark, 0.72f),
+                                         TextAnchor.MiddleLeft, A2Kit.BodyBold);
+                UIBuilder.Box(label.rectTransform, 26f, y, 170f, PromoRowHeight, new Vector2(0f, 1f));
+
+                _promoBefore[i] = A2Kit.Label("Before" + i, _promo, "", 32, A2Kit.TextOnDark, TextAnchor.MiddleRight, A2Kit.BodyBold);
+                UIBuilder.Box(_promoBefore[i].rectTransform, 192f, y, 112f, PromoRowHeight, new Vector2(0f, 1f));
+                UIBuilder.BestFit(_promoBefore[i], 20, 32);
+
+                // The talent page's before and after mark: a hyphen between two numbers reads as a range.
+                _promoArrow[i] = A2Kit.Label("Arrow" + i, _promo, "»", 30, UITheme.WithAlpha(A2Kit.TextOnDark, 0.72f),
+                                             TextAnchor.MiddleCenter, A2Kit.BodyBold);
+                UIBuilder.Box(_promoArrow[i].rectTransform, 306f, y, 36f, PromoRowHeight, new Vector2(0f, 1f));
+
+                _promoAfter[i] = A2Kit.Chunky("After" + i, _promo, "", 40, A2Kit.StarGold, TextAnchor.MiddleLeft);
+                UIBuilder.Box(_promoAfter[i].rectTransform, 344f, y, 100f, PromoRowHeight, new Vector2(0f, 1f));
+                // Pivot on the left middle, so the landing punch grows out of the mark rather than out of a corner.
+                _promoAfter[i].rectTransform.pivot = new Vector2(0f, 0.5f);
+                _promoAfter[i].rectTransform.anchoredPosition = new Vector2(344f, y - PromoRowHeight * 0.5f);
+                UIBuilder.BestFit(_promoAfter[i], 22, 40);
+            }
+            SetNoRaycast(_promo);
+            _promo.gameObject.SetActive(false);
+        }
+
+        /// <summary>F2: the talent plate right of the hero: the node the new tier opens, dark until the promotion lights it.</summary>
+        private void BuildTalent(RectTransform parent)
+        {
+            _talent = UIBuilder.Node("Talent", parent);
+            UIBuilder.Box(_talent, SideX, TileY, SideWidth, 220f, new Vector2(0.5f, 0.5f));
+            SidePlate(_talent);
+
+            Text head = A2Kit.Chunky("Heading", _talent, "NEW TALENT", 34, A2Kit.StarGold, TextAnchor.MiddleCenter);
+            UIBuilder.Box(head.rectTransform, 0f, -12f, SideWidth - 40f, 50f, new Vector2(0.5f, 1f));
+
+            _talentGlow = UIBuilder.Img("Glow", _talent, TextureLab.Glow(128, 1.6f), new Color(1f, 1f, 1f, 0f));
+            // Centred on the node: the node is 110 square from (30, -(SideHead + 5)), the glow twice that.
+            UIBuilder.Box(_talentGlow.rectTransform, 30f - 55f, -(SideHead + 5f) + 55f, 220f, 220f, new Vector2(0f, 1f));
+            _talentNode = UIBuilder.Img("Node", _talent, TextureLab.Circle(128), A2Kit.InkSoft);
+            UIBuilder.Box(_talentNode.rectTransform, 30f, -(SideHead + 5f), 110f, 110f, new Vector2(0f, 1f));
+            _talentRing = UIBuilder.Img("Ring", _talentNode.rectTransform, TextureLab.Ring(128, 6), A2Kit.StarGold);
+            UIBuilder.FillParent(_talentRing.rectTransform, -6f);
+            _talentNumeral = A2Kit.Chunky("Numeral", _talentNode.rectTransform, "", 44, A2Kit.TextOnDark, TextAnchor.MiddleCenter);
+            UIBuilder.FillParent(_talentNumeral.rectTransform, 0f);
+
+            _talentName = A2Kit.Chunky("Name", _talent, "", 32, A2Kit.TextOnDark, TextAnchor.MiddleLeft);
+            UIBuilder.Box(_talentName.rectTransform, 164f, -(SideHead + 2f), SideWidth - 184f, 66f, new Vector2(0f, 1f));
+            UIBuilder.BestFit(_talentName, 20, 32);
+            _talentState = A2Kit.Label("State", _talent, "", 26, A2Kit.TextOnDark, TextAnchor.MiddleLeft, A2Kit.BodyBold);
+            UIBuilder.Box(_talentState.rectTransform, 164f, -(SideHead + 70f), SideWidth - 184f, 40f, new Vector2(0f, 1f));
+
+            SetNoRaycast(_talent);
+            _talent.gameObject.SetActive(false);
+        }
+
+        /// <summary>Places the five gold stars and, for an ascension, the tier stars after them, centred as one row. With
+        /// no tier stars the gold ones sit exactly where they always have.</summary>
+        private void LayoutStars(int tierStars)
+        {
+            float gold = StarSize * 5f + StarGapPx * 4f;
+            float extra = tierStars > 0 ? TierStarGap + tierStars * StarSize + (tierStars - 1) * StarGapPx : 0f;
+            float left = -(gold + extra) * 0.5f;
+            for (int i = 0; i < 5; i++)
+                _stars[i].rectTransform.anchoredPosition = new Vector2(left + StarSize * 0.5f + i * (StarSize + StarGapPx), 0f);
+            for (int j = 0; j < MaxTierStars; j++)
+            {
+                _tierStars[j].gameObject.SetActive(j < tierStars);
+                _tierStars[j].rectTransform.anchoredPosition =
+                    new Vector2(left + gold + TierStarGap + StarSize * 0.5f + j * (StarSize + StarGapPx), 0f);
+            }
+            _tierStarCount = tierStars;
         }
 
         private void BuildAftermath(RectTransform root)
@@ -341,11 +516,60 @@ namespace Emberfall.UI.Ceremony
             _aspectEmblem.anchoredPosition = new Vector2(-half - 34f, 0f);
 
             for (int i = 0; i < 5; i++) _stars[i].gameObject.SetActive(i < result.Stars);
+            LoadAscension(result.Ascension);
 
             _tagWord.text = result.Tag;
             _tagNote.text = result.TagNote ?? "";
             _tagFill.color = result.IsNew ? A2Kit.Good : A2Kit.StarGold;
             _continue.SetText(string.IsNullOrEmpty(result.ContinueLabel) ? "CONTINUE" : result.ContinueLabel);
+        }
+
+        /// <summary>F2: fills the tier stars and the two side plates from the figures the page handed in, or hides them all
+        /// for a fusion, which is then drawn exactly as before.</summary>
+        private void LoadAscension(CeremonyAscension ascension)
+        {
+            _ascension = ascension;
+            bool on = ascension != null;
+            // A fusion's inputs gather behind a reveal that is not there yet; an ascension's hero is on stage from the
+            // first frame, so its copies are drawn over it, and are seen to sink into it rather than vanish behind it.
+            bool inputsOver = _inputsHost.GetSiblingIndex() > _reveal.GetSiblingIndex();
+            if (on && !inputsOver) _reveal.SetSiblingIndex(_inputsHost.GetSiblingIndex());
+            else if (!on && inputsOver) _inputsHost.SetSiblingIndex(_reveal.GetSiblingIndex());
+            LayoutStars(on ? Mathf.Clamp(ascension.TierStars, 0, MaxTierStars) : 0);
+            _promo.gameObject.SetActive(on);
+            bool talent = on && ascension.TalentSlot > 0 && !string.IsNullOrEmpty(ascension.TalentName);
+            _talent.gameObject.SetActive(talent);
+            _pulse.color = new Color(1f, 1f, 1f, 0f);
+            if (!on) return;
+
+            SetPromoRow(0, ascension.FromTier.ToString(), ascension.ToTier.ToString());
+            SetPromoRow(1, ascension.TierLevelBefore.ToString(), ascension.TierLevelAfter.ToString());
+            SetPromoRow(2, ascension.TierCapBefore.ToString(), ascension.TierCapAfter.ToString());
+            SetPromoRow(3, ascension.PowerBefore.ToString("N0", CultureInfo.InvariantCulture),
+                        ascension.PowerAfter.ToString("N0", CultureInfo.InvariantCulture));
+
+            if (talent)
+            {
+                _talentNumeral.text = Roman(ascension.TalentSlot);
+                _talentName.text = ascension.TalentName.ToUpperInvariant();
+            }
+        }
+
+        private void SetPromoRow(int row, string before, string after)
+        {
+            _promoBefore[row].text = before;
+            _promoAfter[row].text = after;
+        }
+
+        private static string Roman(int n)
+        {
+            switch (n)
+            {
+                case 1: return "I";
+                case 2: return "II";
+                case 3: return "III";
+            }
+            return n.ToString(CultureInfo.InvariantCulture);
         }
 
         private void ReleaseIdle()
@@ -380,6 +604,16 @@ namespace Emberfall.UI.Ceremony
                 _revealFired = true;
                 Beat(SummonBeat.Reveal, 0);
             }
+            // A fusion stamps its stars one by one; an ascension rings once, for the one tier star that ignites.
+            if (_ascension != null)
+            {
+                if (_starsPinged == 0 && AscensionTiming.Ignited(_time))
+                {
+                    Beat(SummonBeat.StarPing, 4);
+                    _starsPinged = 1;
+                }
+                return;
+            }
             int due = CeremonyTiming.StarsShown(_time, _result.Stars);
             while (_starsPinged < due)
             {
@@ -412,7 +646,7 @@ namespace Emberfall.UI.Ceremony
                 _revealFired = true;
                 Beat(SummonBeat.Reveal, 0);
             }
-            _starsPinged = _result.Stars;
+            _starsPinged = _ascension != null ? 1 : _result.Stars;
             _time = CeremonyTiming.AftermathAt;
             Pose();
         }
@@ -460,28 +694,34 @@ namespace Emberfall.UI.Ceremony
                 flash = Ease.Out((t - CeremonyTiming.FlashAt) / (CeremonyTiming.FlashPeak - CeremonyTiming.FlashAt));
             else if (t >= CeremonyTiming.FlashPeak && t < CeremonyTiming.FlashEnd)
                 flash = 1f - Ease.InOut((t - CeremonyTiming.FlashPeak) / (CeremonyTiming.FlashEnd - CeremonyTiming.FlashPeak));
-            _flash.color = new Color(1f, 1f, 1f, 0.95f * flash);
+            _flash.color = new Color(1f, 1f, 1f, (_ascension != null ? AscensionTiming.FlashAlpha : 0.95f) * flash);
 
             // The reveal.
-            bool shown = t >= CeremonyTiming.FlashPeak;
-            _tile.gameObject.SetActive(shown);
-            if (shown)
+            if (_ascension != null) PoseAscension(t);
+            else
             {
-                float land = Ease.OutBack((t - CeremonyTiming.FlashPeak) / 0.45f);
-                float s = 0.82f + 0.18f * land;
-                _tile.localScale = new Vector3(s, s, 1f);
-            }
-            PoseText(_name.rectTransform, t, CeremonyTiming.NameAt, TileY - TileSize * 0.5f - 72f);
-            PoseText(_aspectRow, t, CeremonyTiming.AspectAt, TileY - TileSize * 0.5f - 140f);
-            int starCount = CeremonyTiming.StarsShown(t, _result != null ? _result.Stars : 0);
-            for (int i = 0; i < 5; i++)
-            {
-                bool on = i < starCount;
-                float stampAt = CeremonyTiming.StarsAt + i * CeremonyTiming.StarGap;
-                float k = Mathf.Clamp01((t - stampAt) / 0.16f);
-                float scale = on ? 1.45f - 0.45f * Ease.Out(k) : 1f;
-                _stars[i].color = UITheme.WithAlpha(A2Kit.StarGold, on ? 1f : 0f);
-                _stars[i].rectTransform.localScale = new Vector3(scale, scale, 1f);
+                bool shown = t >= CeremonyTiming.FlashPeak;
+                _tile.gameObject.SetActive(shown);
+                // An ascension fades its tile in; a fusion after one on the same player must not inherit that fade.
+                if (_tile.GetComponent<CanvasGroup>() != null) SetGroupAlpha(_tile, 1f);
+                if (shown)
+                {
+                    float land = Ease.OutBack((t - CeremonyTiming.FlashPeak) / 0.45f);
+                    float s = 0.82f + 0.18f * land;
+                    _tile.localScale = new Vector3(s, s, 1f);
+                }
+                PoseText(_name.rectTransform, t, CeremonyTiming.NameAt, TileY - TileSize * 0.5f - 72f);
+                PoseText(_aspectRow, t, CeremonyTiming.AspectAt, TileY - TileSize * 0.5f - 140f);
+                int starCount = CeremonyTiming.StarsShown(t, _result != null ? _result.Stars : 0);
+                for (int i = 0; i < 5; i++)
+                {
+                    bool on = i < starCount;
+                    float stampAt = CeremonyTiming.StarsAt + i * CeremonyTiming.StarGap;
+                    float k = Mathf.Clamp01((t - stampAt) / 0.16f);
+                    float scale = on ? 1.45f - 0.45f * Ease.Out(k) : 1f;
+                    _stars[i].color = UITheme.WithAlpha(A2Kit.StarGold, on ? 1f : 0f);
+                    _stars[i].rectTransform.localScale = new Vector3(scale, scale, 1f);
+                }
             }
 
             // The aftermath: the tag and the one Primary. Only then can anything be pressed.
@@ -490,6 +730,85 @@ namespace Emberfall.UI.Ceremony
             bool live = t >= CeremonyTiming.AftermathAt;
             _afterGroup.interactable = live;
             _afterGroup.blocksRaycasts = live;
+        }
+
+        /// <summary>
+        /// F2: the ascension's reveal. The hero is on stage from the first frame, with its name, aspect, five gold stars, the
+        /// tier stars it already has and the before figures. The spent copies dissolve into it (PoseInputs). At the flash
+        /// the new tier star ignites with an aspect pulse and the tile swells once; a moment later every figure turns to
+        /// its after value and the talent the tier opens lights up.
+        /// </summary>
+        private void PoseAscension(float t)
+        {
+            CeremonyAscension a = _ascension;
+            float stage = Ease.Out(t / AscensionTiming.StageIn);
+            float ignite = t - AscensionTiming.IgniteAt;
+            float promote = t - AscensionTiming.PromoteAt;
+
+            _tile.gameObject.SetActive(true);
+            float swell = ignite >= 0f && ignite < 0.5f ? Mathf.Sin(ignite / 0.5f * Mathf.PI) : 0f;
+            float s = 0.9f + 0.1f * stage + 0.07f * swell;
+            _tile.localScale = new Vector3(s, s, 1f);
+            SetGroupAlpha(_tile, stage);
+
+            PoseText(_name.rectTransform, t, 0.05f, TileY - TileSize * 0.5f - 72f);
+            PoseText(_aspectRow, t, 0.12f, TileY - TileSize * 0.5f - 140f);
+            for (int i = 0; i < 5; i++)
+            {
+                _stars[i].color = UITheme.WithAlpha(A2Kit.StarGold, stage);
+                _stars[i].rectTransform.localScale = Vector3.one;
+            }
+
+            // The tier stars: the ones already held lit from the start, the new one dark until it ignites.
+            Color lit = Color.Lerp(_aspect, Color.white, 0.3f);
+            int newest = -1;
+            for (int j = 0; j < _tierStarCount; j++)
+            {
+                bool igniting = j >= a.FromTier && j < a.ToTier;
+                bool on = j < a.FromTier || (igniting && AscensionTiming.Ignited(t));
+                if (igniting) newest = j;
+                float k = igniting && on ? Mathf.Clamp01(ignite / 0.3f) : 1f;
+                float scale = igniting && on ? 1.9f - 0.9f * Ease.Out(k) : 1f;
+                _tierStars[j].color = on ? UITheme.WithAlpha(lit, stage) : UITheme.WithAlpha(Color.white, 0.22f * stage);
+                _tierStars[j].rectTransform.localScale = new Vector3(scale, scale, 1f);
+            }
+
+            // The aspect pulse: a ring that leaves the new star and widens out.
+            if (newest >= 0 && ignite >= 0f && ignite < 0.6f)
+            {
+                float p = ignite / 0.6f;
+                _pulse.rectTransform.anchoredPosition = _tierStars[newest].rectTransform.anchoredPosition;
+                SetImage(_pulse, lit, 0.9f * (1f - p), 0.6f + 2.4f * Ease.Out(p));
+            }
+            else _pulse.color = UITheme.WithAlpha(lit, 0f);
+
+            // The figures: before from the start, the mark and the after value land at the promotion with one punch.
+            SetGroupAlpha(_promo, Ease.Out((t - 0.15f) / 0.25f));
+            float land = promote >= 0f ? Ease.Out(promote / 0.22f) : 0f;
+            float punch = promote >= 0f ? 1.35f - 0.35f * Ease.Out(promote / 0.25f) : 1f;
+            for (int i = 0; i < _promoAfter.Length; i++)
+            {
+                _promoArrow[i].color = UITheme.WithAlpha(A2Kit.TextOnDark, 0.72f * land);
+                _promoAfter[i].color = UITheme.WithAlpha(A2Kit.StarGold, land);
+                _promoAfter[i].rectTransform.localScale = new Vector3(punch, punch, 1f);
+            }
+
+            // The talent the tier opens: dark and named before, lit in the aspect's colour at the promotion.
+            if (_talent.gameObject.activeSelf)
+            {
+                SetGroupAlpha(_talent, Ease.Out((t - 0.15f) / 0.25f));
+                bool open = AscensionTiming.Promoted(t);
+                float glow = open ? 1f - 0.5f * Ease.InOut(promote / 0.6f) : 0f;
+                _talentGlow.color = UITheme.WithAlpha(lit, 0.9f * glow);
+                _talentNode.color = open ? _aspect : A2Kit.InkSoft;
+                float nodeScale = open ? punch : 1f;
+                _talentNode.rectTransform.localScale = new Vector3(nodeScale, nodeScale, 1f);
+                _talentRing.color = UITheme.WithAlpha(A2Kit.StarGold, open ? 1f : 0.35f);
+                _talentNumeral.color = UITheme.WithAlpha(A2Kit.TextOnDark, open ? 1f : 0.45f);
+                _talentName.color = UITheme.WithAlpha(A2Kit.TextOnDark, open ? 1f : 0.55f);
+                _talentState.text = open ? "UNLOCKED" : "OPENS AT TIER " + a.ToTier;
+                _talentState.color = open ? A2Kit.Good : UITheme.WithAlpha(A2Kit.TextOnDark, 0.55f);
+            }
         }
 
         private void PoseInputs(float t)
