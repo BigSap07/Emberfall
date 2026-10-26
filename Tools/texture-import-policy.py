@@ -218,7 +218,18 @@ GROUPS = [
         max_size=2048,
         npot=0, mipmap=0, filter_mode=1,
         win_format=BC7, android_format=ASTC_4x4, crunch_quality=50,
-        note="50 sprites and the ability atlas",
+        note="50 sprites, the ability atlas and the R76 icons",
+    ),
+    # R76 ART IMPORT: the six Hero Detail idle tile backdrops, 1024x576 painted scenes with no alpha. They sit in their
+    # own folder because the policy walks one folder each and these want a 1024 ceiling (the file size, never resampled).
+    # Tools/r76-art-import.py writes the metas and states the same numbers, so --report on them says "0 to write".
+    Group(
+        name="UI kit (R76): idle tile backdrops",
+        folder="Assets/Resources/Art/UIKit/bg",
+        max_size=1024,
+        npot=0, mipmap=0, filter_mode=1,
+        win_format=BC7, android_format=ASTC_4x4, crunch_quality=50,
+        note="6 aspect backdrops, drawn only behind the Hero Detail idle loop",
     ),
     Group(
         name="UI kit (R20): Store art",

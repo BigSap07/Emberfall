@@ -136,6 +136,17 @@ namespace Emberfall.Core.Session
             { "road_idle", "road/idle" },
             { "road_slag", "road/slag" },
             { "road_hero", "road/hero" },
+            // R76: six painted pieces from the R74 and R75 picks. plus_seat is drawn on an empty Formation seat,
+            // offer_skin and offer_starter on a Store row with no card, role_marksman as the Marksman role mark
+            // (all through IconsPick). order_idle, road_banner and portrait_frame load and are checked; nothing draws
+            // them (cosmetic tiers stay 2 h idle, no content change).
+            { "plus_seat", "plus_seat" },
+            { "order_idle", "order_idle" },
+            { "offer_skin", "offer_skin" },
+            { "offer_starter", "offer_starter" },
+            { "road_banner", "road_banner" },
+            { "portrait_frame", "portrait_frame" },
+            { "role_marksman", "role_marksman" },
         };
 
         // Store offer ids (StoreOffers in the Store) to a card.
@@ -208,6 +219,14 @@ namespace Emberfall.Core.Session
             return "aspect_" + aspect.ToLowerInvariant();
         }
 
+        /// <summary>R76: the painted backdrop (1024x576) behind the Hero Detail idle loop for an aspect name, or null
+        /// (kit off, no aspect). A key is bg/bg_ then the lower case aspect.</summary>
+        public static string IdleBackdrop(string aspect)
+        {
+            if (!UiKitSwitch.Enabled || string.IsNullOrEmpty(aspect)) return null;
+            return "bg/bg_" + aspect.ToLowerInvariant();
+        }
+
         /// <summary>The same frame with its centre cut out, for drawing over a portrait.</summary>
         public static string CardFrameOpen(int stars)
         {
@@ -235,6 +254,7 @@ namespace Emberfall.Core.Session
             foreach (KeyValuePair<string, string> kv in OfferCards) if (!keys.Contains(kv.Value)) keys.Add(kv.Value);
             string[] aspects = { "ember", "tide", "verdant", "gale", "umbra", "lumen" };
             for (int i = 0; i < aspects.Length; i++) keys.Add("aspect_" + aspects[i]);
+            for (int i = 0; i < aspects.Length; i++) keys.Add("bg/bg_" + aspects[i]);
             for (int i = 1; i <= 5; i++) { keys.Add("card_frame_" + i); keys.Add("card_frame_" + i + "_open"); }
             keys.Add("store/header_wayfarers_road");
             keys.Add("splash");
