@@ -20,6 +20,11 @@ namespace Emberfall.UI
     /// NEVER AN EMPTY TILE. TryBuild returns null for a missing or failing clip (one warning, naming the hero and the path) and
     /// the screen builds the still portrait it always had. Pending heroes never get here.
     ///
+    /// THE FIT (R73). When Tools/hero-idle-fit.py has measured the sprite (HeroIdleFit), the figure's real opaque height, not the
+    /// cell's, fills about 85 percent of the tile, the feet stand on the tile foot line, the figure's own centre sits on the tile
+    /// centre. A sprite with no entry, or
+    /// HeroIdleSwitch.Fit off, keeps the R71 tile exactly.
+    ///
     /// MEMORY. Only the hero on screen has its idle sheet referenced by this view; Release drops the texture and the clip when the
     /// screen hides or the node is destroyed. BattleAssets keeps its own clip cache for the battle, which this does not touch.
     /// </summary>
@@ -32,6 +37,9 @@ namespace Emberfall.UI
 
         private RectTransform _tile;
         private RectTransform _cell;
+        private HeroIdleFit.Margins _margins;
+        private bool _fit;
+        private static bool _fitLoaded;
         private RawImage _raw;
         private SpriteAnimClip _clip;
         private bool _mirror;
@@ -82,6 +90,8 @@ namespace Emberfall.UI
             RectTransform node = UIBuilder.Node("HeroIdle", tile);
             UIBuilder.FillParent(node, inset);
             node.gameObject.AddComponent<RectMask2D>();
+            HeroIdleFit.Margins margins = new HeroIdleFit.Margins();
+            bool fit = HeroIdleSwitch.Fit && FitFor(sprite, out margins);
             RectTransform cell = UIBuilder.Node("IdleCell", node);
             RawImage raw = cell.gameObject.AddComponent<RawImage>();
             raw.raycastTarget = false;
@@ -93,10 +103,23 @@ namespace Emberfall.UI
             view._cell = cell;
             view._raw = raw;
             view._clip = clip;
+            view._fit = fit;
+            view._margins = margins;
             view._mirror = visual.SpriteMirror;
             view._foot = HeroIdlePick.Foot(clip.FootFraction, visual.SpriteFootFraction);
             view.Show(0);
             return view;
+        }
+
+        private static bool FitFor(string sprite, out HeroIdleFit.Margins margins)
+        {
+            if (!_fitLoaded)
+            {
+                _fitLoaded = true;
+                TextAsset file = Resources.Load<TextAsset>("Sprites/Units/idle-fit");
+                HeroIdleFit.Load(file != null ? file.text : null);
+            }
+            return HeroIdleFit.TryGet(sprite, out margins);
         }
 
         private void Update()
@@ -139,12 +162,26 @@ namespace Emberfall.UI
             float cw = _clip.FrameWidth > 0 ? _clip.FrameWidth : _clip.Texture.width / (float)_clip.Columns;
             float ch = _clip.FrameHeight > 0 ? _clip.FrameHeight : _clip.Texture.height / (float)_clip.Rows;
             float width, height, bottom;
+            if (_fit)
+            {
+                float offsetX, footY, figureW;
+                if (HeroIdlePick.FitLayout(tileW, tileH, cw, ch, _foot, _mirror, _margins, out width, out height, out bottom, out offsetX, out footY, out figureW))
+                {
+                    PlaceCell(width, height, offsetX, bottom);
+                    return;
+                }
+            }
             if (!HeroIdlePick.Layout(tileW, tileH, Margin, cw, ch, _foot, out width, out height, out bottom)) return;
+            PlaceCell(width, height, 0f, bottom);
+        }
+
+        private void PlaceCell(float width, float height, float x, float bottom)
+        {
             _cell.anchorMin = new Vector2(0.5f, 0f);
             _cell.anchorMax = new Vector2(0.5f, 0f);
             _cell.pivot = new Vector2(0.5f, 0f);
             _cell.sizeDelta = new Vector2(width, height);
-            _cell.anchoredPosition = new Vector2(0f, bottom);
+            _cell.anchoredPosition = new Vector2(x, bottom);
         }
 
         /// <summary>Back to the first frame at time zero. The capture probe samples a loop from a known start; nothing at run time calls it.</summary>

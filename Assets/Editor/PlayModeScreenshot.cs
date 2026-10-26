@@ -275,7 +275,8 @@ namespace Emberfall.EditorTools
         {
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(HeroIdleForceKey, 0);
-            if (force != 0) HeroIdleSwitch.Enabled = force == 1;
+            if (force == 1 || force == 2) HeroIdleSwitch.Enabled = force == 1;
+            if (force == 3) HeroIdleSwitch.Fit = false; // R73: +nofit, the R71 tile (cell sized from the foot line, no ground)
         }
 
         private static void PollTriggerFile()
@@ -855,6 +856,7 @@ namespace Emberfall.EditorTools
             }
             int heroIdleForce = 0;
             if (target.EndsWith("+staticportrait")) { heroIdleForce = 2; target = target.Substring(0, target.Length - 15); suffix = "+staticportrait" + suffix; }
+            if (target.EndsWith("+nofit")) { heroIdleForce = 3; target = target.Substring(0, target.Length - 6); suffix = "+nofit" + suffix; }
             int kitForce = 0;
             if (target.EndsWith("+kit")) { kitForce = 1; target = target.Substring(0, target.Length - 4); suffix = "+kit" + suffix; }
             else if (target.EndsWith("+plain")) { kitForce = 2; target = target.Substring(0, target.Length - 6); suffix = "+plain" + suffix; }
@@ -1697,6 +1699,7 @@ namespace Emberfall.EditorTools
             if (SessionState.GetInt(HeroIdleForceKey, 0) != 0)
             {
                 HeroIdleSwitch.Enabled = HeroIdleSwitch.ShippedDefault;
+                HeroIdleSwitch.Fit = HeroIdleSwitch.FitShippedDefault;
                 SessionState.SetInt(HeroIdleForceKey, 0);
             }
             SessionState.SetInt(PassPageKey, 0);
@@ -2346,9 +2349,19 @@ namespace Emberfall.EditorTools
 
         private const string R71DrawnHeroId = "kael_the_unyielding";
 
+        // R73: more drawn heroes on STATS, picked by how different their measured fill is (Tools/hero-idle-fit.py): Aeron (least
+        // headroom), Brenna (the one 360 x 360 cell) and Kiva (the most headroom of the drawn heroes shot). Each rides in the target name.
+        private static string R73HeroId(string name)
+        {
+            if (name == "HeroIdleAeronStats") return "aeron_the_unbroken_stride";
+            if (name == "HeroIdleBrennaStats") return "brenna_the_remaining_wall";
+            if (name == "HeroIdleKivaStats") return "kiva_the_forsaken_oath";
+            return null;
+        }
+
         private static bool IsR71Target(string name)
         {
-            return name == "HeroIdleDrawnStats" || name == "HeroIdleDrawnSkills"
+            return R73HeroId(name) != null || name == "HeroIdleDrawnStats" || name == "HeroIdleDrawnSkills"
                    || name == "HeroIdlePendingStats" || name == "HeroIdlePendingSkills"
                    || name == "HeroIdleDrawnProbe" || name == "HeroIdleDrawnTimedB";
         }
@@ -2359,7 +2372,9 @@ namespace Emberfall.EditorTools
             const int SelectAt = ShowAt + 70;
             const int ShotAt = ShowAt + 150;
             if (frame < ShowAt) return;
-            bool drawn = name.StartsWith("HeroIdleDrawn", StringComparison.Ordinal);
+            string r73Id = R73HeroId(name);
+            bool drawn = r73Id != null || name.StartsWith("HeroIdleDrawn", StringComparison.Ordinal);
+            string drawnId = r73Id != null ? r73Id : R71DrawnHeroId;
             bool skills = name.EndsWith("Skills", StringComparison.Ordinal);
 
             if (frame == ShowAt)
@@ -2386,7 +2401,7 @@ namespace Emberfall.EditorTools
                 for (int i = 0; i < session.Content.Heroes.Count && def == null; i++)
                 {
                     HeroDef d = session.Content.Heroes[i];
-                    if (drawn ? d.Id == R71DrawnHeroId
+                    if (drawn ? d.Id == drawnId
                               : d.Stars == 4 && d.Visual != null && d.Visual.SpritePending && !profile.Owns(d.Id)) def = d;
                 }
                 HeroInstance subject = null;

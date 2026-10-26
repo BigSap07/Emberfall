@@ -20,6 +20,16 @@ namespace Emberfall.Core.Session
 #endif
 
         public static bool Enabled = ShippedDefault;
+
+        // R73: the per hero fit and the ground under the feet. ON by default; define EMBERFALL_HEROIDLE_FIT_OFF (or clear Fit)
+        // for the R71 tile exactly: the cell sized from the foot line, no shadow, no lift behind the figure.
+#if EMBERFALL_HEROIDLE_FIT_OFF
+        public static readonly bool FitShippedDefault = false;
+#else
+        public static readonly bool FitShippedDefault = true;
+#endif
+
+        public static bool Fit = FitShippedDefault;
     }
 
     /// <summary>
@@ -86,6 +96,50 @@ namespace Emberfall.Core.Session
             width = cellW * scale;
             height = cellH * scale;
             cellBottom = margin - foot * height;
+            return true;
+        }
+
+        /// <summary>Share of the tile height the figure (opaque top down to its feet) fills in the fit layout.</summary>
+        public const float FitFill = 0.85f;
+
+        /// <summary>Share of the tile height kept under the feet, where the shadow sits.</summary>
+        public const float FitFootPad = 0.06f;
+
+        /// <summary>Empty canvas units kept either side of a figure that is wider than it is tall.</summary>
+        public const float FitSidePad = 6f;
+
+        /// <summary>
+        /// The fit layout (R73). Margins are the figure's measured opaque union over all frames, as fractions of the cell
+        /// (HeroIdleFit). The figure runs from its top down to base, the lower of the authored foot line and its lowest opaque
+        /// pixel, so nothing is cropped under the feet. It is scaled so that run fills FitFill of the tile height, or less when
+        /// the figure would be wider than the tile. The cell keeps its own aspect. The feet stand FitFootPad of the tile height
+        /// above the tile foot, and the figure's own horizontal centre (not the cell's) sits on the tile centre; mirror swaps the
+        /// side margins. cellBottom is the cell's bottom edge above the tile foot, offsetX the cell centre's shift from the tile
+        /// centre, footY the feet line above the tile foot and figureW the scaled opaque width. Returns false for a degenerate input.
+        /// </summary>
+        public static bool FitLayout(float tileW, float tileH, float cellW, float cellH, float foot, bool mirror, HeroIdleFit.Margins m,
+                                     out float width, out float height, out float cellBottom, out float offsetX, out float footY, out float figureW)
+        {
+            width = 0f; height = 0f; cellBottom = 0f; offsetX = 0f; footY = 0f; figureW = 0f;
+            if (tileW <= 0f || tileH <= 0f || cellW <= 0f || cellH <= 0f) return false;
+            float baseFrac = foot > 0f ? Math.Min(foot, m.Bottom) : m.Bottom;
+            float span = 1f - m.Top - baseFrac;
+            float figW = 1f - m.Left - m.Right;
+            if (span <= 0.05f || figW <= 0.02f) return false;
+            float scale = FitFill * tileH / (span * cellH);
+            float room = tileW - 2f * FitSidePad;
+            if (room <= 1f) return false;
+            float widthScale = room / (figW * cellW);
+            if (widthScale < scale) scale = widthScale;
+            width = cellW * scale;
+            height = cellH * scale;
+            footY = FitFootPad * tileH;
+            cellBottom = footY - baseFrac * height;
+            float left = mirror ? m.Right : m.Left;
+            float right = mirror ? m.Left : m.Right;
+            float centre = (left + (1f - right)) * 0.5f;
+            offsetX = (0.5f - centre) * width;
+            figureW = figW * width;
             return true;
         }
 

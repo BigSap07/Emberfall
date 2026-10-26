@@ -400,6 +400,8 @@ namespace Emberfall.DevHarness
             CheckR70RoleIcons(contentDir);
             // R71: the idle loop on the Hero Detail portrait tile (R71HeroIdleChecks.cs).
             CheckR71HeroIdle(contentDir);
+            // R73: the per hero fit and the ground under the idle figure (R73IdleFitChecks.cs).
+            CheckR73IdleFit(contentDir);
             // R28 UI: the Leaderboards screen and the REMINDERS card, read and run (R28UiChecks.cs).
             CheckR28Ui(content, contentDir);
             // R28 builder b: the guild dungeon ladder screen and the rewarded ad block, as built (R28AdsLadderUiChecks.cs).
