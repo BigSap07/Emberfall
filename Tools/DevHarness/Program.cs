@@ -401,6 +401,9 @@ namespace Emberfall.DevHarness
             // R63: Friends and Guild while the build has no cloud (R63AlliesChecks.cs).
             CheckR63Allies(contentDir);
 
+            // R64: the A2 Bag screen (R64BagChecks.cs).
+            CheckR64Bag(contentDir);
+
             // R67: the painted icons on the A2 screens (R67IconsChecks.cs).
             CheckR67Icons(contentDir);
             // R70: the role marks drawn from painted pieces the game already owns (R70RoleIconsChecks.cs).

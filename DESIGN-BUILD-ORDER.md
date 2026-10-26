@@ -168,6 +168,19 @@ about reasoning.
   `R63AlliesChecks.cs` pins the switches, the door rules, the wiring, the node names and the size floors. Nothing about
   rules, stats, prices, contents, saves, social features or art changed.
 
+- **The A2 Bag.** The Inventory screen (`InventoryScreen`, the Hub door BAG) is drawn to the A2 language in
+  `InventoryScreenA2.cs`: the back disc and the word BAG, the shared top bar slimmed to Gold and Shards (no rank card,
+  no Dust pill), one cream panel with a lit category rail (112 wide, tabs 84 high), a tan well of the existing painted
+  item tiles and one detail card: name, one body line, at most four number rows, the tier as four diamonds with its
+  word, a labelled aspect strip of painted badges, and one control. An item nobody wears gets EQUIP as the one orange
+  Primary; a worn item gets UNEQUIP and CHANGE HERO as two Secondary buttons and no Primary. The words and the control
+  rule are plain functions in `BagPick` (`BagA2Switch.cs` in Core). The switch is `BagA2Switch.Enabled`, on by
+  default, and `EMBERFALL_BAG_A2_OFF` gives the old screen back; the old build and the hero picker stay in
+  `InventoryScreen.cs` and are shared. Node names (`Header/Back`, `Rail0` and up, `Cell_<key>`, `Detail`, `Equip`) are
+  unchanged. Capture targets are `BagDefault`, `BagRelic`, `BagWorn` and `BagFew`, each with a `Legacy` twin.
+  `R64BagChecks.cs` pins the switch, the control rule, the words, the wiring and the size floors. Nothing about rules,
+  stats, prices, contents, saves or art changed. Not verified on a phone.
+
 - **Painted icons on the A2 screens.** The Orders, Hero Detail, Heroes, Formation and Store A2 screens draw the painted
   pieces the game already owns (gold, shards, chest, check, lock, the order and offer marks and the six aspect badges)
   through `A2Icons` and the existing `UiKit` loader, with `IconsPick` holding the meaning to key tables. The switch is
