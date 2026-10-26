@@ -379,6 +379,27 @@ namespace Emberfall.UI.Screens
             }
         }
 
+        private HeroIdleView _idleView;
+
+        /// <summary>R71: the idle loop for the portrait tile, or null when the tile keeps the still face. The worn skin's look is
+        /// what a fight would draw, so a skin with its own sprite plays that sprite's idle (or falls back with one warning).</summary>
+        private HeroIdleView BuildIdleView(RectTransform tile, HeroDef def, bool locked, GameSession session)
+        {
+            VisualDef visual = def.Visual;
+            if (!locked && session != null && _hero != null)
+                visual = HeroSkins.VisualFor(visual, HeroSkins.Worn(session.Profile, _hero, session.Content));
+            bool pending = visual == null || visual.SpritePending;
+            if (!HeroIdlePick.WantsLoop(HeroIdleSwitch.Enabled, pending, locked)) return null;
+            return HeroIdleView.TryBuild(tile, def.Id, visual, 4f);
+        }
+
+        /// <summary>R71: lets go of the idle sheet when the page hides.</summary>
+        private void ReleaseIdleView()
+        {
+            if (_idleView != null) _idleView.Release();
+            _idleView = null;
+        }
+
         private void RebuildA2Identity(HeroDef def, UnitStats now, int cap, bool locked, bool acts, GameSession session)
         {
             RectTransform host = _a2LeftHost;
@@ -392,28 +413,34 @@ namespace Emberfall.UI.Screens
             backRect.anchorMax = Vector2.one;
             backRect.offsetMin = new Vector2(16f, A2InfoBottom + A2InfoHeight + A2PortraitGap);
             backRect.offsetMax = new Vector2(-16f, -16f);
+            // R71: a drawn, owned hero plays the idle loop on the tile; the framed face window below is the still portrait
+            // every other case keeps (pending, locked, switch off, no playable clip).
+            _idleView = BuildIdleView(backRect, def, locked, session);
             UIBuilder.Frame("Edge", backRect, A2Kit.Ink, 16, 4);
 
-            // The face window is the largest square the portrait card holds, with a 14 unit margin.
-            RectTransform facePad = UIBuilder.Node("FacePad", backRect);
-            UIBuilder.FillParent(facePad, 14f);
-            RectTransform faceBox = UIBuilder.Node("Face", facePad);
-            UIBuilder.FillParent(faceBox, 0f);
-            AspectRatioFitter fitter = faceBox.gameObject.AddComponent<AspectRatioFitter>();
-            fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            fitter.aspectRatio = 1f;
-            Image outer = A2Kit.CutPanel("Outer", faceBox, A2Kit.InkDeep, 20, 36);
-            UIBuilder.FillParent(outer.rectTransform, 0f);
-            Image window = A2Kit.CutPanel("Window", faceBox, A2Kit.Ink, 14, 26);
-            UIBuilder.FillParent(window.rectTransform, 6f);
-            Mask mask = window.gameObject.AddComponent<Mask>();
-            mask.showMaskGraphic = true;
-            FormationScreen.BuildCrop(window.rectTransform, def, FormationScreen.A2SlotCrop, FormationScreen.A2SlotFocus, Color.white);
-            if (!locked) SkinArt.Dress(window.rectTransform, session, _hero);
-            else
+            if (_idleView == null)
             {
-                Transform art = window.rectTransform.Find("Badge");
-                if (art != null) art.GetComponent<Image>().color = A2DetailLockedFace;
+                // The face window is the largest square the portrait card holds, with a 14 unit margin.
+                RectTransform facePad = UIBuilder.Node("FacePad", backRect);
+                UIBuilder.FillParent(facePad, 14f);
+                RectTransform faceBox = UIBuilder.Node("Face", facePad);
+                UIBuilder.FillParent(faceBox, 0f);
+                AspectRatioFitter fitter = faceBox.gameObject.AddComponent<AspectRatioFitter>();
+                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fitter.aspectRatio = 1f;
+                Image outer = A2Kit.CutPanel("Outer", faceBox, A2Kit.InkDeep, 20, 36);
+                UIBuilder.FillParent(outer.rectTransform, 0f);
+                Image window = A2Kit.CutPanel("Window", faceBox, A2Kit.Ink, 14, 26);
+                UIBuilder.FillParent(window.rectTransform, 6f);
+                Mask mask = window.gameObject.AddComponent<Mask>();
+                mask.showMaskGraphic = true;
+                FormationScreen.BuildCrop(window.rectTransform, def, FormationScreen.A2SlotCrop, FormationScreen.A2SlotFocus, Color.white);
+                if (!locked) SkinArt.Dress(window.rectTransform, session, _hero);
+                else
+                {
+                    Transform art = window.rectTransform.Find("Badge");
+                    if (art != null) art.GetComponent<Image>().color = A2DetailLockedFace;
+                }
             }
 
             // The identity block, fixed to the foot of the card above the links.
@@ -984,6 +1011,10 @@ namespace Emberfall.UI.Screens
         }
 
         // ------------------------------------------------------------------ capture hook
+
+        /// <summary>R71: the idle tile on the left card now, or null when the card shows the still portrait. Read by the capture
+        /// tooling for the uvRect probe; nothing at run time asks for it.</summary>
+        public HeroIdleView IdleViewForCapture { get { return _idleView; } }
 
         /// <summary>
         /// For the capture tooling only: shows a tab (a HeroDetailPick tab) and selects an ability tile on SKILLS,

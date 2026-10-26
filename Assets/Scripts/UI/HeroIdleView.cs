@@ -1,0 +1,174 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using Emberfall.Battle;
+using Emberfall.Core.Data;
+using Emberfall.Core.Session;
+
+namespace Emberfall.UI
+{
+    /// <summary>
+    /// THE HERO IDLE TILE (R71): the hero's battle idle loop, played inside the A2 Hero Detail portrait tile. One RawImage shows
+    /// the idle sheet and this writes its uvRect to the frame's cell, so a single texture and no per-frame allocation carry the
+    /// whole loop (the same flipbook the battle quad plays, drawn on a uGUI node).
+    ///
+    /// THE CLIP IS THE BATTLE'S. The loader is BattleAssets.UnitAnimClip(sprite, "idle"), read only. The loop timing is a
+    /// read-only copy of SpriteAnimator.Update and ApplyFrame (HeroIdlePick holds the maths): SpriteAnimator writes into a quad
+    /// material, so it cannot drive a RawImage without being edited, and that class is not to change. The copy steps the clip time
+    /// by fps times the clip's playback speed and wraps the frame at the clip length, as the looping branch there does.
+    ///
+    /// NEVER AN EMPTY TILE. TryBuild returns null for a missing or failing clip (one warning, naming the hero and the path) and
+    /// the screen builds the still portrait it always had. Pending heroes never get here.
+    ///
+    /// MEMORY. Only the hero on screen has its idle sheet referenced by this view; Release drops the texture and the clip when the
+    /// screen hides or the node is destroyed. BattleAssets keeps its own clip cache for the battle, which this does not touch.
+    /// </summary>
+    public sealed class HeroIdleView : MonoBehaviour
+    {
+        /// <summary>Empty space kept above the figure and under the feet, in canvas units.</summary>
+        private const float Margin = 14f;
+
+        private static readonly HashSet<string> Warned = new HashSet<string>();
+
+        private RectTransform _tile;
+        private RectTransform _cell;
+        private RawImage _raw;
+        private SpriteAnimClip _clip;
+        private bool _mirror;
+        private float _foot;
+        private float _frameTime;
+        private int _shown = -1;
+        private float _laidW = -1f;
+        private float _laidH = -1f;
+
+        /// <summary>Seconds this view has been ticked since it was built. Read by the capture probe.</summary>
+        public float Age { get; private set; }
+
+        /// <summary>Times the loop has wrapped past its last frame. Read by the capture probe.</summary>
+        public int Wraps { get; private set; }
+
+        /// <summary>The frame within the clip now on the RawImage (0 .. FrameCount - 1).</summary>
+        public int LocalFrame { get; private set; }
+
+        public int FrameCount { get { return _clip != null ? _clip.FrameCount : 0; } }
+
+        /// <summary>One play-through, in seconds.</summary>
+        public float Duration { get { return _clip != null ? HeroIdlePick.Duration(_clip.FrameCount, _clip.Fps, _clip.PlaybackSpeed) : 0f; } }
+
+        /// <summary>The cell the RawImage shows. A mirrored sprite has a negative width.</summary>
+        public Rect UvRect { get { return _raw != null ? _raw.uvRect : new Rect(); } }
+
+        public Texture IdleTexture { get { return _raw != null ? _raw.texture : null; } }
+
+        public bool Released { get { return _clip == null; } }
+
+        /// <summary>
+        /// Builds the idle tile on tile (the portrait panel) for this look, or returns null and leaves tile untouched when the clip
+        /// cannot play. The node covers the tile inside its frame, clips to it, and sits where the caller puts it in the sibling order.
+        /// </summary>
+        public static HeroIdleView TryBuild(RectTransform tile, string heroId, VisualDef visual, float inset)
+        {
+            if (tile == null || visual == null) return null;
+            string sprite = visual.Sprite;
+            string path = "Sprites/Units/" + sprite + "_" + BattleClips.Idle;
+            SpriteAnimClip clip = string.IsNullOrEmpty(sprite) ? null : BattleAssets.UnitAnimClip(sprite, BattleClips.Idle);
+            if (clip == null || clip.Texture == null || clip.FrameCount <= 0 || clip.Columns <= 0 || clip.Rows <= 0 || clip.Fps <= 0f)
+            {
+                if (Warned.Add(heroId + "|" + path))
+                    Debug.LogWarning("Emberfall: hero " + heroId + " has no playable idle clip at " + path + "; the Hero Detail tile keeps the still portrait.");
+                return null;
+            }
+
+            RectTransform node = UIBuilder.Node("HeroIdle", tile);
+            UIBuilder.FillParent(node, inset);
+            node.gameObject.AddComponent<RectMask2D>();
+            RectTransform cell = UIBuilder.Node("IdleCell", node);
+            RawImage raw = cell.gameObject.AddComponent<RawImage>();
+            raw.raycastTarget = false;
+            raw.texture = clip.Texture;
+            raw.color = string.IsNullOrEmpty(visual.SkinTint) ? Color.white : UITheme.Hex(visual.SkinTint);
+
+            HeroIdleView view = node.gameObject.AddComponent<HeroIdleView>();
+            view._tile = node;
+            view._cell = cell;
+            view._raw = raw;
+            view._clip = clip;
+            view._mirror = visual.SpriteMirror;
+            view._foot = HeroIdlePick.Foot(clip.FootFraction, visual.SpriteFootFraction);
+            view.Show(0);
+            return view;
+        }
+
+        private void Update()
+        {
+            Tick(Time.unscaledDeltaTime);
+        }
+
+        /// <summary>Steps the loop by dt seconds. Public so the capture probe can drive it to a known time.</summary>
+        public void Tick(float dt)
+        {
+            if (_clip == null || _raw == null) return;
+            Age += dt;
+            int count = Mathf.Max(1, _clip.FrameCount);
+            _frameTime = HeroIdlePick.Advance(_frameTime, dt, _clip.Fps, _clip.PlaybackSpeed);
+            if (_frameTime >= count)
+            {
+                int loops = (int)(_frameTime / count);
+                _frameTime -= loops * count;
+                Wraps += loops;
+            }
+            Show(HeroIdlePick.LocalFrame(_frameTime, count));
+        }
+
+        private void Show(int local)
+        {
+            Rect r = _tile.rect;
+            if (r.width != _laidW || r.height != _laidH) Lay(r.width, r.height);
+            if (local == _shown) return;
+            _shown = local;
+            LocalFrame = local;
+            float x, y, w, h;
+            HeroIdlePick.Cell(_clip.StartFrame + local, _clip.Columns, _clip.Rows, _mirror, out x, out y, out w, out h);
+            _raw.uvRect = new Rect(x, y, w, h);
+        }
+
+        private void Lay(float tileW, float tileH)
+        {
+            _laidW = tileW;
+            _laidH = tileH;
+            float cw = _clip.FrameWidth > 0 ? _clip.FrameWidth : _clip.Texture.width / (float)_clip.Columns;
+            float ch = _clip.FrameHeight > 0 ? _clip.FrameHeight : _clip.Texture.height / (float)_clip.Rows;
+            float width, height, bottom;
+            if (!HeroIdlePick.Layout(tileW, tileH, Margin, cw, ch, _foot, out width, out height, out bottom)) return;
+            _cell.anchorMin = new Vector2(0.5f, 0f);
+            _cell.anchorMax = new Vector2(0.5f, 0f);
+            _cell.pivot = new Vector2(0.5f, 0f);
+            _cell.sizeDelta = new Vector2(width, height);
+            _cell.anchoredPosition = new Vector2(0f, bottom);
+        }
+
+        /// <summary>Back to the first frame at time zero. The capture probe samples a loop from a known start; nothing at run time calls it.</summary>
+        public void Restart()
+        {
+            if (_clip == null) return;
+            _frameTime = 0f;
+            Age = 0f;
+            Wraps = 0;
+            _shown = -1;
+            Show(0);
+        }
+
+        /// <summary>Lets go of the sheet and the clip. The node stays (the screen clears it on its next build) but draws nothing more.</summary>
+        public void Release()
+        {
+            if (_raw != null) _raw.texture = null;
+            _clip = null;
+            enabled = false;
+        }
+
+        private void OnDestroy()
+        {
+            Release();
+        }
+    }
+}

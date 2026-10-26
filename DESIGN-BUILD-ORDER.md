@@ -130,6 +130,23 @@ about reasoning.
   drawn and are listed on the run's needs painted icons list. `R67IconsChecks.cs` and `R70RoleIconsChecks.cs` pin the
   switch, the keys and their files, and the wiring. Nothing about rules, prices, contents, saves or art changed.
 
+- **The hero idle on the A2 Hero Detail tile** (`HeroIdleView.cs` in UI, `HeroIdleSwitch.cs` with `HeroIdlePick` in Core).
+  For a drawn, owned hero the portrait tile on the Stats and Skills tabs plays the hero's battle idle loop on the aspect
+  colour: one `RawImage` on the idle sheet whose `uvRect` moves to the frame's cell, the sprite kept to its own aspect,
+  scaled to the tile height less a margin, its feet at the tile foot through the clip's `footFraction`, looping for as
+  long as the page is shown. The clip is the battle's (`BattleAssets.UnitAnimClip`, read only); the timing is a copy of
+  `SpriteAnimator.Update` and `ApplyFrame` kept in `HeroIdlePick`, because `SpriteAnimator` writes a quad material and is
+  not edited. A pending hero, a hero not yet summoned, a missing or failing clip and the switch off all keep the framed
+  face portrait the tile always had; a bad clip logs one warning naming hero and path. The switch is `HeroIdleSwitch`,
+  on by default, and `EMBERFALL_HEROIDLE_OFF` gives the still portrait back; the capture suffix `+staticportrait` draws
+  that twin. The view loads only the on-screen hero's idle sheet, drops its texture and clip when the page hides or the
+  node is destroyed, and allocates nothing per frame; `BattleAssets` keeps its own clip cache, which the view does not
+  touch. The game has no reduce-motion setting, so none is honoured and none was added. Capture targets are
+  `HeroIdleDrawnStats`, `HeroIdleDrawnSkills`, `HeroIdlePendingStats` and `HeroIdlePendingSkills`, the `HeroIdleDrawnProbe`
+  uvRect probe and the `HeroIdleDrawnTimedB` pair of stills 0.4 s apart. `R71HeroIdleChecks.cs` pins the switch, the
+  frame, the UV cell and layout maths and the wiring. Nothing about rules, contents, saves or art changed. Editor
+  captures cannot show smoothness or phone performance, and the tile has not been run on a device.
+
 ## The instruments
 
 Two runs decide whether the tree is healthy, and they measure different things.

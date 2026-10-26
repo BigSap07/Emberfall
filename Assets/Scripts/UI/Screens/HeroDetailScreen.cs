@@ -497,6 +497,7 @@ namespace Emberfall.UI.Screens
         public override void OnHide()
         {
             if (_abilityCard != null) _abilityCard.Close();
+            ReleaseIdleView();
         }
 
         public override void OnShow()

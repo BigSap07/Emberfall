@@ -111,6 +111,7 @@ namespace Emberfall.EditorTools
         private const string OrdersForceKey = "PlayModeScreenshot.OrdersForce";
         private const string StoreA2ForceKey = "PlayModeScreenshot.StoreA2Force";
         private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
+        private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
         private const string KitForceKey ="PlayModeScreenshot.UiKitForce";
         private const string KitWasKey = "PlayModeScreenshot.UiKitWas";
 
@@ -177,6 +178,7 @@ namespace Emberfall.EditorTools
             ApplyOrdersForce();
             ApplyStoreA2Force();
             ApplyIconsForce();
+            ApplyHeroIdleForce();
             EditorApplication.update += Pump;
             EditorApplication.update += PollTriggerFile;
             EditorApplication.update += WatchdogTick;
@@ -264,6 +266,15 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(IconsForceKey, 0);
             if (force != 0) IconsPaintedSwitch.Enabled = force == 1;
+        }
+
+        /// <summary>R71: the hero idle switch for the run (2 off). Set only by a target named with +staticportrait, which is the
+        /// rollback proof (the Hero Detail tile with the still portrait it had before R71).</summary>
+        private static void ApplyHeroIdleForce()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(HeroIdleForceKey, 0);
+            if (force != 0) HeroIdleSwitch.Enabled = force == 1;
         }
 
         private static void PollTriggerFile()
@@ -833,6 +844,9 @@ namespace Emberfall.EditorTools
             // Screen:<Name>+oldicons (R67) forces the painted icons switch OFF: the A2 screen with its old code drawn glyphs.
             int iconsForce = 0;
             if (target.EndsWith("+oldicons")) { iconsForce = 2; target = target.Substring(0, target.Length - 9); suffix = "+oldicons" + suffix; }
+            // Screen:<Name>+staticportrait (R71) forces the hero idle switch OFF: the Hero Detail tile with its still portrait.
+            int heroIdleForce = 0;
+            if (target.EndsWith("+staticportrait")) { heroIdleForce = 2; target = target.Substring(0, target.Length - 15); suffix = "+staticportrait" + suffix; }
             int kitForce = 0;
             if (target.EndsWith("+kit")) { kitForce = 1; target = target.Substring(0, target.Length - 4); suffix = "+kit" + suffix; }
             else if (target.EndsWith("+plain")) { kitForce = 2; target = target.Substring(0, target.Length - 6); suffix = "+plain" + suffix; }
@@ -919,6 +933,8 @@ namespace Emberfall.EditorTools
             ApplyStoreA2Force();
             SessionState.SetInt(IconsForceKey, iconsForce);
             ApplyIconsForce();
+            SessionState.SetInt(HeroIdleForceKey, heroIdleForce);
+            ApplyHeroIdleForce();
             SessionState.SetBool(VerifiedKey, false);
             SessionState.SetString(TargetKey, target);
             SessionState.SetInt(WidthKey, width);
@@ -1669,6 +1685,11 @@ namespace Emberfall.EditorTools
                 IconsPaintedSwitch.Enabled = IconsPaintedSwitch.ShippedDefault;
                 SessionState.SetInt(IconsForceKey, 0);
             }
+            if (SessionState.GetInt(HeroIdleForceKey, 0) != 0)
+            {
+                HeroIdleSwitch.Enabled = HeroIdleSwitch.ShippedDefault;
+                SessionState.SetInt(HeroIdleForceKey, 0);
+            }
             R46Restore();
             R28bRestore();
             SessionState.SetInt(ReplayStageKey, 0);
@@ -2298,6 +2319,201 @@ namespace Emberfall.EditorTools
             }
         }
 
+        // ================================================================== R71: the hero idle loop on Hero Detail
+        //
+        // Four states of the A2 Hero Detail left card, one drawn hero and one pending hero, each on STATS and SKILLS:
+        //
+        //   Screen:HeroIdleDrawnStats / HeroIdleDrawnSkills     a hero with drawn art (Kael)
+        //   Screen:HeroIdlePendingStats / HeroIdlePendingSkills a hero whose art is pending (the first unowned pending 4 star)
+        //
+        //   Screen:HeroIdleDrawnProbe     Kael on STATS: logs the uvRect the idle tile shows at 0, 0.4, 0.8 and 1.2 s and
+        //                                 that the frame wraps at the clip length; no PNG unless it passes
+        //   Screen:HeroIdleDrawnTimedB    Kael on STATS: shoots the tile when the loop has run 1.0 s (file ...TimedA) and again
+        //                                 0.4 s later (file ...TimedB), so the two stills differ by 12 frames of the loop
+        //
+        // They seed the scratch identity only and nothing is saved. A still cannot show motion, hence the probe and the twins.
+        // Time.captureFramerate is 30 for these, so the clock of the view is the frame count and the 0.4 s gap is exact.
+
+        private const string R71DrawnHeroId = "kael_the_unyielding";
+
+        private static bool IsR71Target(string name)
+        {
+            return name == "HeroIdleDrawnStats" || name == "HeroIdleDrawnSkills"
+                   || name == "HeroIdlePendingStats" || name == "HeroIdlePendingSkills"
+                   || name == "HeroIdleDrawnProbe" || name == "HeroIdleDrawnTimedB";
+        }
+
+        private static void PumpR71(GameApp app, string name, int frame, int slot)
+        {
+            const int ShowAt = 10;
+            const int SelectAt = ShowAt + 70;
+            const int ShotAt = ShowAt + 150;
+            if (frame < ShowAt) return;
+            bool drawn = name.StartsWith("HeroIdleDrawn", StringComparison.Ordinal);
+            bool skills = name.EndsWith("Skills", StringComparison.Ordinal);
+
+            if (frame == ShowAt)
+            {
+                Time.captureFramerate = 30;
+                if (!EditorScratchIdentity.IsScratch)
+                {
+                    Debug.LogError("PlayModeScreenshot: " + name + " seeds a profile, so it only runs on the scratch identity. Skipping.");
+                    SessionState.SetInt(StageKey, slot + 1);
+                    return;
+                }
+                GameSession session = app.Session;
+                PlayerProfile fresh = GameSession.CreateNewProfile(session.Content, TimeUtil.NowUnix());
+                Onboarding.MarkComplete(fresh);
+                SaveService.Save(fresh);
+                app.AdoptSaveFromDisk();
+                R55Seed(app, "Pick");
+                session = app.Session;
+                PlayerProfile profile = session.Profile;
+                profile.Gold = 100000;
+                long nowUnix = TimeUtil.NowUnix();
+
+                HeroDef def = null;
+                for (int i = 0; i < session.Content.Heroes.Count && def == null; i++)
+                {
+                    HeroDef d = session.Content.Heroes[i];
+                    if (drawn ? d.Id == R71DrawnHeroId
+                              : d.Stars == 4 && d.Visual != null && d.Visual.SpritePending && !profile.Owns(d.Id)) def = d;
+                }
+                HeroInstance subject = null;
+                if (def != null)
+                {
+                    for (int i = 0; i < profile.Heroes.Count && subject == null; i++)
+                        if (profile.Heroes[i].DefId == def.Id) subject = profile.Heroes[i];
+                    if (subject == null) subject = session.GrantHeroDirect(def, nowUnix);
+                }
+                if (subject == null)
+                {
+                    Debug.LogError("PlayModeScreenshot: HEROIDLE no subject for " + name + ". Skipping.");
+                    SessionState.SetInt(StageKey, slot + 1);
+                    return;
+                }
+                subject.Level = Math.Max(1, Math.Min(20, session.HeroLevelCapOf(subject) - 1));
+                Debug.Log("PlayModeScreenshot: HEROIDLE subject " + subject.Def.Name + " id " + subject.Def.Id + " stars " + subject.Def.Stars
+                          + " spritePending " + subject.Def.Visual.SpritePending + " sprite '" + subject.Def.Visual.Sprite + "'");
+                app.Router.HeroDetail.SetHero(subject);
+                app.Router.Show(ScreenId.HeroDetail);
+                return;
+            }
+
+            if (frame == SelectAt)
+            {
+                Canvas.ForceUpdateCanvases();
+                int tab = skills ? HeroDetailPick.TabSkills : HeroDetailPick.TabStats;
+                app.Router.HeroDetail.ApplyCaptureStateA2(tab, 0);
+                Debug.Log("PlayModeScreenshot: " + name + " tab " + HeroDetailPick.TabLabel(tab) + ", IsA2=" + app.Router.HeroDetail.IsA2);
+                return;
+            }
+
+            if (name == "HeroIdleDrawnProbe" || name == "HeroIdleDrawnTimedB")
+            {
+                if (frame < SelectAt + 2) return;
+                HeroIdleView view = app.Router.HeroDetail.IdleViewForCapture;
+                if (view == null)
+                {
+                    if (frame > ShotAt) { Debug.LogError("PlayModeScreenshot: HEROIDLE no idle view on the tile for " + name + ". FAILED."); SessionState.SetInt(StageKey, slot + 1); }
+                    return;
+                }
+                if (name == "HeroIdleDrawnProbe") { R71Probe(view, name, frame, slot); return; }
+                R71Timed(view, name, frame, slot);
+                return;
+            }
+
+            if (frame == ShotAt - 20) Canvas.ForceUpdateCanvases();
+            if (frame < ShotAt) KeepGameViewFresh(frame);
+            if (frame == ShotAt)
+            {
+                HeroIdleView still = app.Router.HeroDetail.IdleViewForCapture;
+                Debug.Log("PlayModeScreenshot: HEROIDLE tile " + (still != null ? "plays the idle loop, frame " + still.LocalFrame + " of " + still.FrameCount
+                          + ", uvRect " + R71Uv(still.UvRect) : "shows the still portrait"));
+                Debug.Log("PlayModeScreenshot: shot of " + name + ", router shows "
+                          + (app.Router.Current != null ? app.Router.Current.Id.ToString() : "nothing"));
+                Shoot(name, frame, slot);
+            }
+        }
+
+        private static string R71Uv(Rect r)
+        {
+            return "(" + r.x.ToString("0.0000", CultureInfo.InvariantCulture) + ", " + r.y.ToString("0.0000", CultureInfo.InvariantCulture)
+                   + ", " + r.width.ToString("0.0000", CultureInfo.InvariantCulture) + ", " + r.height.ToString("0.0000", CultureInfo.InvariantCulture) + ")";
+        }
+
+        private static bool R71SameUv(Rect a, Rect b)
+        {
+            return Mathf.Abs(a.x - b.x) < 1e-5f && Mathf.Abs(a.y - b.y) < 1e-5f && Mathf.Abs(a.width - b.width) < 1e-5f && Mathf.Abs(a.height - b.height) < 1e-5f;
+        }
+
+        /// <summary>The uvRect probe: the view is stopped (so the live Update does not add time), restarted, and driven by hand to
+        /// 0, 0.4, 0.8 and 1.2 s. It passes only when at least three of the four cells differ and the frame wraps at the clip length.</summary>
+        private static void R71Probe(HeroIdleView view, string name, int frame, int slot)
+        {
+            view.enabled = false;
+            view.Restart();
+            float[] times = { 0f, 0.4f, 0.8f, 1.2f };
+            Rect[] seen = new Rect[times.Length];
+            int[] frames = new int[times.Length];
+            float at = 0f;
+            for (int i = 0; i < times.Length; i++)
+            {
+                if (i > 0) { view.Tick(times[i] - at); at = times[i]; }
+                seen[i] = view.UvRect;
+                frames[i] = view.LocalFrame;
+                Debug.Log("PlayModeScreenshot: HEROIDLE PROBE t=" + times[i].ToString("0.0", CultureInfo.InvariantCulture) + "s frame " + frames[i] + " of " + view.FrameCount
+                          + " uvRect " + R71Uv(seen[i]));
+            }
+            int distinct = 0;
+            for (int i = 0; i < seen.Length; i++)
+            {
+                bool dup = false;
+                for (int k = 0; k < i; k++) if (R71SameUv(seen[i], seen[k])) dup = true;
+                if (!dup) distinct++;
+            }
+            // The wrap: half a frame short of the end is the last frame, one frame later it is the first frame of the next pass.
+            float fps = view.FrameCount / view.Duration;
+            view.Restart();
+            view.Tick(view.Duration - 0.5f / fps);
+            int lastFrame = view.LocalFrame;
+            int wrapsBefore = view.Wraps;
+            view.Tick(1f / fps);
+            bool wrapped = lastFrame == view.FrameCount - 1 && wrapsBefore == 0 && view.Wraps == 1 && view.LocalFrame == 0;
+            Debug.Log("PlayModeScreenshot: HEROIDLE PROBE wrap: last frame " + lastFrame + ", then frame " + view.LocalFrame + ", wraps " + view.Wraps
+                      + ", clip " + view.FrameCount + " frames, " + view.Duration.ToString("0.000", CultureInfo.InvariantCulture) + " s per pass");
+            bool ok = distinct >= 3 && wrapped;
+            Debug.Log("PlayModeScreenshot: HEROIDLE PROBE distinct " + distinct + " of 4, wrap " + (wrapped ? "ok" : "BAD") + " -> " + (ok ? "PASS" : "FAILED"));
+            if (!ok) { SessionState.SetInt(StageKey, slot + 1); return; }
+            view.Restart();
+            Shoot(name, frame, slot);
+        }
+
+        /// <summary>The timed twins: one still when the loop of the tile has run 1.0 s, a second 0.4 s later. The clock of the view is
+        /// the frame count (captureFramerate 30), so the two stills are twelve frames of the loop apart.</summary>
+        private static void R71Timed(HeroIdleView view, string name, int frame, int slot)
+        {
+            const string KeyA = "PlayModeScreenshot.R71TimedA";
+            const string KeyAFrame = "PlayModeScreenshot.R71TimedAFrame";
+            if (view.Age < 0.5f) SessionState.SetInt(KeyA, 0);
+            if (SessionState.GetInt(KeyA, 0) == 0)
+            {
+                if (view.Age < 1.0f) { KeepGameViewFresh(frame); return; }
+                string fileA = "screen_HeroIdleDrawnTimedA" + SessionState.GetString(SuffixKey, "") + ".png";
+                ButtonHierarchyCheck.Report(fileA);
+                ScreenCapture.CaptureScreenshot(OutputPath(fileA), 1);
+                SessionState.SetInt(KeyA, 1);
+                SessionState.SetInt(KeyAFrame, view.LocalFrame);
+                Debug.Log("PlayModeScreenshot: HEROIDLE TIMED A requested " + fileA + " at loop age " + view.Age.ToString("0.000", CultureInfo.InvariantCulture)
+                          + " s, frame " + view.LocalFrame + " of " + view.FrameCount + ", uvRect " + R71Uv(view.UvRect));
+                return;
+            }
+            if (view.Age < 1.4f) { KeepGameViewFresh(frame); return; }
+            Debug.Log("PlayModeScreenshot: HEROIDLE TIMED B at loop age " + view.Age.ToString("0.000", CultureInfo.InvariantCulture)
+                      + " s, frame " + view.LocalFrame + " of " + view.FrameCount + " (A was frame " + SessionState.GetInt(KeyAFrame, -1) + "), uvRect " + R71Uv(view.UvRect));
+            Shoot(name, frame, slot);
+        }
+
         // ================================================================== R59: the Daily Orders screen
         //
         // Four states of the A2 Daily Orders screen, each with a Legacy twin that forces OrdersA2Switch off and shows the page
@@ -2902,6 +3118,7 @@ namespace Emberfall.EditorTools
             if (IsR55Target(name)) { PumpR55(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsR57Target(name)) { PumpR57(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsR58Target(name)) { PumpR58(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
+            if (IsR71Target(name)) { PumpR71(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsR59Target(name)) { PumpR59(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             // R24: BattleSkin is Battle with Azure Kael, an owned test skin, worn by the line's first hero.
             bool skinBattle = name == "BattleSkin";
