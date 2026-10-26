@@ -538,9 +538,10 @@ namespace Emberfall.UI.Screens
         private static RectTransform DoneMarkA2(string name, Transform parent, string word, int size)
         {
             RectTransform mark = UIBuilder.Node(name, parent);
-            Image check = UIBuilder.Img("Check", mark, TextureLab.Check(48), A2Kit.GoodStroke);
+            Image check = A2Icons.Img("Check", mark, IconsPick.Check, TextureLab.Check(48), A2Kit.GoodStroke);
             check.raycastTarget = false;
-            UIBuilder.Box(check.rectTransform, 0f, 0f, 30f, 30f, new Vector2(0f, 0.5f));
+            float checkSize = A2Icons.Size(IconsPick.Check, 30f, 32f);
+            UIBuilder.Box(check.rectTransform, 0f, 0f, checkSize, checkSize, new Vector2(0f, 0.5f));
             Text text = A2Kit.Label("Word", mark, word, size, A2Kit.GoodStroke, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             UIBuilder.FillParent(text.rectTransform, 38f, 0f, 0f, 0f);
             UIBuilder.BestFit(text, StorePick.MinTextSize, size);
@@ -658,8 +659,9 @@ namespace Emberfall.UI.Screens
 
             // The kit's card for this offer, small; the flat glyph when the kit has none.
             Sprite kitCard = UiKit.OfferCard(o.Id);
-            Image icon = UIBuilder.Img("Icon", row, kitCard != null ? kitCard : OfferIcon(o.Kind),
-                                       kitCard != null ? Color.white : A2Kit.WithAlpha(A2Kit.InkSoft, 0.95f));
+            string offerKey = IconsPick.OfferKey(o.Kind);
+            Image icon = kitCard != null ? UIBuilder.Img("Icon", row, kitCard, Color.white)
+                                         : A2Icons.Img("Icon", row, offerKey, OfferIcon(o.Kind), A2Kit.WithAlpha(A2Kit.InkSoft, 0.95f));
             icon.raycastTarget = false;
             icon.preserveAspect = true;
             if (kitCard != null) UIBuilder.Box(icon.rectTransform, 12f, 0f, 50f, 66f, new Vector2(0f, 0.5f));
@@ -715,7 +717,7 @@ namespace Emberfall.UI.Screens
             else
             {
                 artWidth = 140f;
-                Image glyph = UIBuilder.Img("Icon", pane, OfferIcon(o.Kind), A2Kit.WithAlpha(A2Kit.InkSoft, 0.9f));
+                Image glyph = A2Icons.Img("Icon", pane, IconsPick.OfferKey(o.Kind), OfferIcon(o.Kind), A2Kit.WithAlpha(A2Kit.InkSoft, 0.9f));
                 UIBuilder.Box(glyph.rectTransform, 0f, 0f, artWidth, artWidth, new Vector2(1f, 1f));
                 glyph.raycastTarget = false;
             }

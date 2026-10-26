@@ -225,13 +225,14 @@ namespace Emberfall.UI.Screens
             Text h = A2Kit.Label("Hours", line, OrdersPick.FormatHours(hours), hoursSize, ink, TextAnchor.MiddleLeft, A2Kit.Display);
             UIBuilder.Box(h.rectTransform, 0f, 0f, hoursWidth, 44f, new Vector2(0f, 0.5f));
             float x = hoursWidth + 4f;
-            Image coin = UIBuilder.Img("Coin", line, TextureLab.CoinIcon(64), Color.white);
-            UIBuilder.Box(coin.rectTransform, x, 0f, 26f, 26f, new Vector2(0f, 0.5f));
+            Image coin = A2Icons.Img("Coin", line, IconsPick.Gold, TextureLab.CoinIcon(64), Color.white);
+            float markSize = A2Icons.Size(IconsPick.Gold, 26f, 28f);
+            UIBuilder.Box(coin.rectTransform, x, 0f, markSize, markSize, new Vector2(0f, 0.5f));
             coin.raycastTarget = false;
             Text g = A2Kit.Label("Gold", line, HudTopBar.Format(gold), 24, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             UIBuilder.Box(g.rectTransform, x + 30f, 0f, 74f, 32f, new Vector2(0f, 0.5f));
-            Image crystal = UIBuilder.Img("Crystal", line, TextureLab.CrystalIcon(64), Color.white);
-            UIBuilder.Box(crystal.rectTransform, x + 108f, 0f, 26f, 26f, new Vector2(0f, 0.5f));
+            Image crystal = A2Icons.Img("Crystal", line, IconsPick.Shards, TextureLab.CrystalIcon(64), Color.white);
+            UIBuilder.Box(crystal.rectTransform, x + 108f, 0f, markSize, markSize, new Vector2(0f, 0.5f));
             crystal.raycastTarget = false;
             Text s = A2Kit.Label("Shards", line, HudTopBar.Format(shards), 24, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             UIBuilder.Box(s.rectTransform, x + 138f, 0f, 74f, 32f, new Vector2(0f, 0.5f));
@@ -247,9 +248,10 @@ namespace Emberfall.UI.Screens
         private static RectTransform DoneMarkA2(string name, Transform parent, string word, int size)
         {
             RectTransform mark = UIBuilder.Node(name, parent);
-            Image check = UIBuilder.Img("Check", mark, TextureLab.Check(48), A2Kit.GoodStroke);
+            Image check = A2Icons.Img("Check", mark, IconsPick.Check, TextureLab.Check(48), A2Kit.GoodStroke);
             check.raycastTarget = false;
-            UIBuilder.Box(check.rectTransform, 0f, 0f, 30f, 30f, new Vector2(0f, 0.5f));
+            float checkSize = A2Icons.Size(IconsPick.Check, 30f, 32f);
+            UIBuilder.Box(check.rectTransform, 0f, 0f, checkSize, checkSize, new Vector2(0f, 0.5f));
             Text text = A2Kit.Label("Word", mark, word, size, A2Kit.GoodStroke, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             UIBuilder.Box(text.rectTransform, 38f, 0f, 220f, 36f, new Vector2(0f, 0.5f));
             return mark;
@@ -335,8 +337,10 @@ namespace Emberfall.UI.Screens
             Image disc = UIBuilder.Img("Disc", iconNode, TextureLab.Circle(96), ready ? A2Kit.Teal : (claimed ? A2Kit.CreamWellInset : A2Kit.CreamWell));
             UIBuilder.FillParent(disc.rectTransform, 0f);
             disc.raycastTarget = false;
-            Image glyph = UIBuilder.Img("Glyph", iconNode, OrderIcon(o.Kind), ready ? A2Kit.TextOnDark : (claimed ? A2Kit.InkSoft : A2Kit.Ink));
-            UIBuilder.FillParent(glyph.rectTransform, 16f);
+            string orderKey = IconsPick.OrderKey(o.Kind);
+            Image glyph = A2Icons.Img("Glyph", iconNode, orderKey, OrderIcon(o.Kind),
+                                      ready ? A2Kit.TextOnDark : (claimed ? A2Kit.InkSoft : A2Kit.Ink), claimed ? 0.6f : 1f);
+            UIBuilder.FillParent(glyph.rectTransform, A2Icons.Size(orderKey, 16f, 8f));
             glyph.raycastTarget = false;
 
             // The right hand blocks, laid from the edge: the action slot, the reward, the progress.
@@ -386,13 +390,16 @@ namespace Emberfall.UI.Screens
             Color ink = dim ? A2Kit.InkSoft : A2Kit.Ink;
             Text h = A2Kit.Label("Hours", stack, OrdersPick.FormatHours(hours), 30, ink, TextAnchor.MiddleLeft, A2Kit.Display);
             UIBuilder.Box(h.rectTransform, 0f, -4f, A2RewardWidth, 38f, new Vector2(0f, 1f));
-            Image coin = UIBuilder.Img("Coin", stack, TextureLab.CoinIcon(64), dim ? A2Kit.WithAlpha(Color.white, 0.55f) : Color.white);
-            UIBuilder.Box(coin.rectTransform, 0f, 6f, 26f, 26f, new Vector2(0f, 0f));
+            Image coin = A2Icons.Img("Coin", stack, IconsPick.Gold, TextureLab.CoinIcon(64), dim ? A2Kit.WithAlpha(Color.white, 0.55f) : Color.white,
+                                     dim ? 0.55f : 1f);
+            float markSize = A2Icons.Size(IconsPick.Gold, 26f, 28f);
+            UIBuilder.Box(coin.rectTransform, 0f, 6f, markSize, markSize, new Vector2(0f, 0f));
             coin.raycastTarget = false;
             Text g = A2Kit.Label("Gold", stack, HudTopBar.Format(gold), 24, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             UIBuilder.Box(g.rectTransform, 30f, 6f, 74f, 30f, new Vector2(0f, 0f));
-            Image crystal = UIBuilder.Img("Crystal", stack, TextureLab.CrystalIcon(64), dim ? A2Kit.WithAlpha(Color.white, 0.55f) : Color.white);
-            UIBuilder.Box(crystal.rectTransform, 108f, 6f, 26f, 26f, new Vector2(0f, 0f));
+            Image crystal = A2Icons.Img("Crystal", stack, IconsPick.Shards, TextureLab.CrystalIcon(64), dim ? A2Kit.WithAlpha(Color.white, 0.55f) : Color.white,
+                                        dim ? 0.55f : 1f);
+            UIBuilder.Box(crystal.rectTransform, 108f, 6f, markSize, markSize, new Vector2(0f, 0f));
             crystal.raycastTarget = false;
             Text s = A2Kit.Label("Shards", stack, HudTopBar.Format(shards), 24, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             UIBuilder.Box(s.rectTransform, 138f, 6f, 72f, 30f, new Vector2(0f, 0f));
@@ -439,7 +446,7 @@ namespace Emberfall.UI.Screens
         private void ChestA2(RectTransform section, string title, string counted, float ratio, double hours, int gold,
                              int shards, bool opened, bool canOpen, System.Action action, ref bool primaryGiven)
         {
-            Image icon = UIBuilder.Img("Icon", section, TextureLab.Chest(96), opened ? A2Kit.InkSoft : A2Kit.Ink);
+            Image icon = A2Icons.Img("Icon", section, IconsPick.Chest, TextureLab.Chest(96), opened ? A2Kit.InkSoft : A2Kit.Ink, opened ? 0.6f : 1f);
             icon.raycastTarget = false;
             UIBuilder.Box(icon.rectTransform, 4f, 0f, A2ChestIcon, A2ChestIcon, new Vector2(0f, 0.5f));
 

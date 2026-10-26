@@ -718,8 +718,9 @@ namespace Emberfall.UI.Screens
             UIBuilder.Box(mark, -10f, 60f, 40f, 40f, new Vector2(1f, 0f));
             Image markDisc = UIBuilder.Img("Disc", mark, TextureLab.Circle(64), A2Kit.Ink);
             UIBuilder.FillParent(markDisc.rectTransform, 0f);
-            Image markGlyph = UIBuilder.Img("Glyph", mark, hero != null ? TextureLab.Check(48) : TextureLab.Padlock(48), A2Kit.TextOnDark);
-            UIBuilder.FillParent(markGlyph.rectTransform, 8f);
+            string markKey = hero != null ? IconsPick.Check : IconsPick.Lock;
+            Image markGlyph = A2Icons.Img("Glyph", mark, markKey, hero != null ? TextureLab.Check(48) : TextureLab.Padlock(48), A2Kit.TextOnDark);
+            UIBuilder.FillParent(markGlyph.rectTransform, A2Icons.Size(markKey, 8f, 5f));
             view.Check = mark.gameObject;
             view.Check.SetActive(hero == null);
 

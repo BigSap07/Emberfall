@@ -239,11 +239,21 @@ namespace Emberfall.UI
             return image;
         }
 
-        /// <summary>The Cinder Notch emblem for an aspect: the aspect colour fill with a dark one unit stroke.</summary>
+        /// <summary>The Cinder Notch emblem for an aspect: the aspect colour fill with a dark one unit stroke (the painted aspect badge instead while the R67 icons switch is on).</summary>
         public static RectTransform Emblem(string name, Transform parent, Aspect aspect, float size)
         {
             RectTransform root = UIBuilder.Node(name, parent);
             UIBuilder.Size(root, size, size);
+            // R67: the painted aspect badge (it brings its own round plate) where the icons switch and the kit are on;
+            // null sends the Cinder Notch below, drawn exactly as before.
+            Sprite painted = A2Icons.Painted(UiKitMap.AspectBadge(aspect.ToString()));
+            if (painted != null)
+            {
+                Image badge = UIBuilder.Img("Painted", root, painted, Color.white);
+                badge.preserveAspect = true;
+                UIBuilder.FillParent(badge.rectTransform, 0f);
+                return root;
+            }
             int px = Mathf.Max(24, Mathf.RoundToInt(size * 2f));
             Image fill = UIBuilder.Img("Fill", root, TextureLab.CinderNotch((int)aspect, px, false), AspectFill(aspect));
             UIBuilder.FillParent(fill.rectTransform, 0f);

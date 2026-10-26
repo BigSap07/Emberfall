@@ -110,6 +110,7 @@ namespace Emberfall.EditorTools
         private const string HeroDetailForceKey = "PlayModeScreenshot.HeroDetailForce";
         private const string OrdersForceKey = "PlayModeScreenshot.OrdersForce";
         private const string StoreA2ForceKey = "PlayModeScreenshot.StoreA2Force";
+        private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
         private const string KitForceKey ="PlayModeScreenshot.UiKitForce";
         private const string KitWasKey = "PlayModeScreenshot.UiKitWas";
 
@@ -175,6 +176,7 @@ namespace Emberfall.EditorTools
             ApplyHeroDetailForce();
             ApplyOrdersForce();
             ApplyStoreA2Force();
+            ApplyIconsForce();
             EditorApplication.update += Pump;
             EditorApplication.update += PollTriggerFile;
             EditorApplication.update += WatchdogTick;
@@ -253,6 +255,15 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(StoreA2ForceKey, 0);
             if (force != 0) StoreA2Switch.Enabled = force == 1;
+        }
+
+        /// <summary>R67: the painted icons switch for the run (2 off). Set only by a target named with +oldicons, which is the
+        /// BEFORE shot of the icon pass and the rollback proof (the A2 screen with its old code drawn glyphs).</summary>
+        private static void ApplyIconsForce()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(IconsForceKey, 0);
+            if (force != 0) IconsPaintedSwitch.Enabled = force == 1;
         }
 
         private static void PollTriggerFile()
@@ -819,6 +830,9 @@ namespace Emberfall.EditorTools
             // Screen:<Name>+kit forces the UI kit ON for this capture, +plain forces it OFF. It rides on
             // the target name so every existing target can be shot both ways without a new code path, and
             // it goes into the file name so the two shots sit side by side.
+            // Screen:<Name>+oldicons (R67) forces the painted icons switch OFF: the A2 screen with its old code drawn glyphs.
+            int iconsForce = 0;
+            if (target.EndsWith("+oldicons")) { iconsForce = 2; target = target.Substring(0, target.Length - 9); suffix = "+oldicons" + suffix; }
             int kitForce = 0;
             if (target.EndsWith("+kit")) { kitForce = 1; target = target.Substring(0, target.Length - 4); suffix = "+kit" + suffix; }
             else if (target.EndsWith("+plain")) { kitForce = 2; target = target.Substring(0, target.Length - 6); suffix = "+plain" + suffix; }
@@ -903,6 +917,8 @@ namespace Emberfall.EditorTools
             ApplyOrdersForce();
             SessionState.SetInt(StoreA2ForceKey, R60Force(target));
             ApplyStoreA2Force();
+            SessionState.SetInt(IconsForceKey, iconsForce);
+            ApplyIconsForce();
             SessionState.SetBool(VerifiedKey, false);
             SessionState.SetString(TargetKey, target);
             SessionState.SetInt(WidthKey, width);
@@ -1647,6 +1663,11 @@ namespace Emberfall.EditorTools
             {
                 StoreA2Switch.Enabled = StoreA2Switch.ShippedDefault;
                 SessionState.SetInt(StoreA2ForceKey, 0);
+            }
+            if (SessionState.GetInt(IconsForceKey, 0) != 0)
+            {
+                IconsPaintedSwitch.Enabled = IconsPaintedSwitch.ShippedDefault;
+                SessionState.SetInt(IconsForceKey, 0);
             }
             R46Restore();
             R28bRestore();

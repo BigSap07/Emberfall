@@ -380,10 +380,11 @@ namespace Emberfall.UI.Screens
                 UIBuilder.Box(mark, -10f, 66f, 40f, 40f, new Vector2(1f, 0f));
                 Image markDisc = UIBuilder.Img("Disc", mark, TextureLab.Circle(64), A2Kit.Ink);
                 UIBuilder.FillParent(markDisc.rectTransform, 0f);
-                Image markGlyph = UIBuilder.Img("Glyph", mark,
-                                                markKind == HeroesPick.MarkInSquad ? TextureLab.Check(48) : TextureLab.Padlock(48),
-                                                A2Kit.TextOnDark);
-                UIBuilder.FillParent(markGlyph.rectTransform, 8f);
+                string markKey = markKind == HeroesPick.MarkInSquad ? IconsPick.Check : IconsPick.Lock;
+                Image markGlyph = A2Icons.Img("Glyph", mark, markKey,
+                                              markKind == HeroesPick.MarkInSquad ? TextureLab.Check(48) : TextureLab.Padlock(48),
+                                              A2Kit.TextOnDark);
+                UIBuilder.FillParent(markGlyph.rectTransform, A2Icons.Size(markKey, 8f, 5f));
             }
 
             // The band: stars over the level (a hero not yet summoned has no level to show).

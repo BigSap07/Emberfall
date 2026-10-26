@@ -120,6 +120,14 @@ about reasoning.
   each with a `Legacy` twin. `R60StoreChecks.cs` pins the switch, the one Primary, the node names and the size
   floors.
 
+- **Painted icons on the A2 screens.** The Orders, Hero Detail, Heroes, Formation and Store A2 screens draw the painted
+  pieces the game already owns (gold, shards, chest, check, lock, the order and offer marks and the six aspect badges)
+  through `A2Icons` and the existing `UiKit` loader, with `IconsPick` holding the meaning to key tables. The switch is
+  `IconsPaintedSwitch`; `EMBERFALL_ICONS_PAINTED_OFF` gives every old code drawn glyph back, and the capture suffix
+  `+oldicons` draws that twin from the same build. Role badges, stars, the plus and cross marks and the seam stay code
+  drawn and are listed on the run's needs painted icons list. `R67IconsChecks.cs` pins the switch, the keys
+  and their files, and the wiring. Nothing about rules, prices, contents, saves or art changed.
+
 ## The instruments
 
 Two runs decide whether the tree is healthy, and they measure different things.
