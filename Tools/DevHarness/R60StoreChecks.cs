@@ -111,9 +111,49 @@ namespace Emberfall.DevHarness
             Check(smallest >= 22, "SIZE: the smallest label size written in the A2 Store screen is " + smallest + " (floor 22)");
             Check(src.Contains("A2Polish(_body)"), "SIZE: the old PASS, SHOPS, SKINS and picker builders are raised to the floors inside the A2 frame");
 
+            // R68: the Pass is five tiers a page, one Primary, status chips for the states, a thin strip for an empty paid tier.
+            Check(StorePick.PassPerPage == 5 && StorePick.PassPages(30) == 6 && StorePick.PassPages(31) == 7 && StorePick.PassPages(0) == 1,
+                  "PASS: five tiers a page, 30 tiers are 6 pages");
+            Check(StorePick.PassSeasonLine(3, 12) == "SEASON 3, 12 DAYS LEFT" && StorePick.PassSeasonLine(3, 1) == "SEASON 3, 1 DAY LEFT",
+                  "PASS: the season line reads SEASON n, d DAYS LEFT");
+            Check(StorePick.PassTierLine(7, 30) == "TIER 7 OF 30 REACHED", "PASS: the tier line reads TIER r OF 30 REACHED");
+            Check(StorePick.PassPageText(0, 30) == "TIERS 1 TO 5, PAGE 1 OF 6" && StorePick.PassPageText(5, 30) == "TIERS 26 TO 30, PAGE 6 OF 6",
+                  "PASS: the page label names its tiers and its page");
+            Check(StorePick.PassHowLine(false).Length > 0 && StorePick.PassHowLine(true) != StorePick.PassHowLine(false), "PASS: one explanation line, another when the loop is off");
+            Check(StorePick.PassUnlockLabel("EUR 4.99", true, false) == "UNLOCK PREMIUM  EUR 4.99" && StorePick.PassUnlockLabel("EUR 4.99", false, false) == "COMING SOON  EUR 4.99"
+                  && StorePick.PassUnlockLabel("EUR 4.99", true, true) == "WAITING FOR THE STORE",
+                  "PASS: UNLOCK PREMIUM carries its price, and says when the store is closed or has not answered");
+            Check(StorePick.PassUnlockRole(true, false) == StorePick.RoleNone && StorePick.PassUnlockRole(true, true) == StorePick.RoleNone,
+                  "PASS: an owned pass has no UNLOCK control");
+            Check(StorePick.PassUnlockRole(false, false) == StorePick.RolePrimary && StorePick.PassUnlockRole(false, true) == StorePick.RoleSecondary,
+                  "PASS: UNLOCK PREMIUM is the Primary only while nothing can be claimed, else a Secondary");
+            Check(StorePick.PassClaimLabel(false) == "CLAIM" && StorePick.PassClaimLabel(true) == "CHOOSE", "PASS: a claim reads CLAIM, a hero pick CHOOSE");
+            Check(StorePick.PassPaidDetail("Road banner", "Road banner (placeholder)") == "(placeholder)"
+                  && StorePick.PassPaidDetail("2 h idle Gold", "2 hours of idle Gold (Sealed)") == "2 hours of idle Gold (Sealed)"
+                  && StorePick.PassPaidDetail("A", "") == "" && StorePick.PassPaidDetail("20 Slag", "20 Slag") == "20 Slag",
+                  "PASS: a paid line that only repeats its headline drops the repeat, a different line is kept whole");
+            string pass = Read(root, "Assets/Scripts/UI/Screens/StoreScreenA2Pass.cs");
+            Check(src.Contains("BuildA2Pass(view, now)") && !src.Contains("A2FixPass"), "WIRING: the Pass tab is drawn by the A2 Pass builder, the old fitting pass is gone");
+            Check(pass.Contains("StorePick.PassUnlockRole(") && pass.Contains("StorePick.NextRole(true, ref _passPrimaryGiven)"),
+                  "WIRING: the Pass asks StorePick for the UNLOCK role and for the one orange CLAIM");
+            Check(CountR57(pass, "A2ButtonKind.Primary") == 2 && CountR57(pass, "StorePick.NextRole(") == 1,
+                  "WIRING: the Pass names Primary only on UNLOCK PREMIUM and on the one claim role, both from StorePick");
+            Check(pass.Contains("ClaimFree(tier)") && pass.Contains("ClaimPaid(number, null)") && pass.Contains("OpenPaidPicker(number, stars)") && pass.Contains("Buy(id, \"\")"),
+                  "WIRING: the Pass claims and buys through the handlers the old page uses");
+            Check(pass.Contains("\"Free\" + t.Tier") && pass.Contains("\"Paid\" + tier") && pass.Contains("\"OpenRoad\"") && pass.Contains("\"Buy\" + premium.Id") && pass.Contains("\"Claim\""),
+                  "WIRING: the Pass keeps the node names the old page had");
+            Check(pass.Contains("StorePick.PassClaimedLabel") && pass.Contains("StorePick.PassNotYetLabel") && pass.Contains("StorePick.PassNoPaidLabel") && !pass.Contains("\"Dash\""),
+                  "WIRING: CLAIMED and NOT YET are chips, an empty paid tier is the NO PAID REWARD strip, no dash tile");
+            Check(pass.Contains("t.Short, StorePick.PassPaidDetail(t.Short, t.Line)") && pass.Contains("A2PassFace(tile, t.Kind, t.Line, t.Detail"), "WIRING: a paid tile shows its headline and its contents in full, a free tile its line and its detail");
+            Check(!pass.Contains("PurchaseGrants") && !pass.Contains(".Profile") && !pass.Contains("Balance") && !pass.Contains("SetDisabledMix") && !pass.Contains("UITheme.FontTiny"),
+                  "WIRING: the Pass decides nothing, grants nothing and uses no tiny text");
+            Check(!pass.Contains("A2Icons.Img("), "WIRING: the Pass reuses the road's own marks, no new painted icon");
+            int passSmallest = SmallestLabelSize(pass);
+            Check(passSmallest >= 22, "SIZE: the smallest label size written in the A2 Pass is " + passSmallest + " (floor 22)");
+
             string[] files =
             {
-                "Assets/Scripts/Core/Session/StoreA2Switch.cs", "Assets/Scripts/UI/Screens/StoreScreenA2.cs",
+                "Assets/Scripts/Core/Session/StoreA2Switch.cs", "Assets/Scripts/UI/Screens/StoreScreenA2.cs", "Assets/Scripts/UI/Screens/StoreScreenA2Pass.cs",
                 "Assets/Scripts/UI/Screens/StoreScreen.cs", "Tools/DevHarness/R60StoreChecks.cs"
             };
             bool dashes = false;

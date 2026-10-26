@@ -182,5 +182,95 @@ namespace Emberfall.Core.Session
             if (index < 0) index = 0;
             return index / rowsPerPage;
         }
+
+        // ------------------------------------------------------------------ the Pass (R68)
+
+        /// <summary>Tiers on one page of the Pass. Five a page keeps the tile text large (6 pages for 30 tiers).</summary>
+        public const int PassPerPage = 5;
+        public const string PassNoPaidLabel = "NO PAID REWARD";
+        public const string PassClaimedLabel = "CLAIMED";
+        public const string PassNotYetLabel = "NOT YET";
+        public const string PassLockedLabel = "LOCKED";
+        public const string PassSealedLabel = "SEALED";
+        public const string PassActiveLabel = "PREMIUM ACTIVE";
+        public const string PassRoadLabel = "THE ROAD";
+
+        /// <summary>How many pages the tiers fill.</summary>
+        public static int PassPages(int tiers)
+        {
+            if (tiers < 1) return 1;
+            return (tiers + PassPerPage - 1) / PassPerPage;
+        }
+
+        /// <summary>"SEASON 3, 12 DAYS LEFT".</summary>
+        public static string PassSeasonLine(long season, long daysLeft)
+        {
+            return "SEASON " + season.ToString(CultureInfo.InvariantCulture) + ", "
+                 + daysLeft.ToString(CultureInfo.InvariantCulture) + (daysLeft == 1 ? " DAY" : " DAYS") + " LEFT";
+        }
+
+        /// <summary>"TIER 7 OF 30 REACHED".</summary>
+        public static string PassTierLine(int reached, int tiers)
+        {
+            return "TIER " + reached.ToString(CultureInfo.InvariantCulture) + " OF " + tiers.ToString(CultureInfo.InvariantCulture) + " REACHED";
+        }
+
+        /// <summary>The one explanation line under the tier line.</summary>
+        public static string PassHowLine(bool needsLoop)
+        {
+            return needsLoop
+                ? "Points come from the daily orders, which this build does not run. Nothing can be earned."
+                : "Points come from daily orders and chests. The paid track is bought once a season and shown in full.";
+        }
+
+        /// <summary>"TIERS 6 TO 10, PAGE 2 OF 6".</summary>
+        public static string PassPageText(int page, int tiers)
+        {
+            int pages = PassPages(tiers);
+            int first = page * PassPerPage + 1;
+            int last = System.Math.Min(tiers, (page + 1) * PassPerPage);
+            return "TIERS " + first.ToString(CultureInfo.InvariantCulture) + " TO " + last.ToString(CultureInfo.InvariantCulture)
+                 + ", PAGE " + (page + 1).ToString(CultureInfo.InvariantCulture) + " OF " + pages.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>The label on UNLOCK PREMIUM: the price is in it, and it says when the store is not open or has not answered.</summary>
+        public static string PassUnlockLabel(string priceLabel, bool canBuy, bool pending)
+        {
+            if (!canBuy) return "COMING SOON  " + priceLabel;
+            return pending ? "WAITING FOR THE STORE" : "UNLOCK PREMIUM  " + priceLabel;
+        }
+
+        /// <summary>
+        /// The role of UNLOCK PREMIUM: none once owned; a Primary only while nothing on the Pass can be claimed (the claim
+        /// is then the thing to do, and it takes the one orange); a Secondary otherwise.
+        /// </summary>
+        public static int PassUnlockRole(bool owned, bool anythingClaimable)
+        {
+            if (owned) return RoleNone;
+            return anythingClaimable ? RoleSecondary : RolePrimary;
+        }
+
+        /// <summary>
+        /// The contents line under a paid tile's headline. When the full line only repeats the headline (a cosmetic reads
+        /// "Road banner" and then "Road banner (placeholder)") the repeat is dropped and the rest stays, so nothing is hidden
+        /// and nothing is said twice.
+        /// </summary>
+        public static string PassPaidDetail(string headline, string full)
+        {
+            if (string.IsNullOrEmpty(full)) return "";
+            if (!string.IsNullOrEmpty(headline) && full.Length > headline.Length
+                && full.StartsWith(headline, System.StringComparison.OrdinalIgnoreCase))
+            {
+                string rest = full.Substring(headline.Length).Trim();
+                if (rest.Length > 0) return rest;
+            }
+            return full;
+        }
+
+        /// <summary>The word on a claim control: a hero pick is CHOOSE, anything else CLAIM.</summary>
+        public static string PassClaimLabel(bool selector)
+        {
+            return selector ? "CHOOSE" : "CLAIM";
+        }
     }
 }

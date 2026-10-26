@@ -22,7 +22,7 @@ namespace Emberfall.UI.Screens
     /// anything can be bought, and nothing bought ever enters a random mechanic. The words and the order of the
     /// controls are the pure StorePick helpers.
     ///
-    /// PASS, SHOPS and SKINS and the hero pickers keep their content: they are the old builders, drawn inside this
+    /// PASS (R68) has its own A2 builder, StoreScreenA2Pass.cs. SHOPS and SKINS and the hero pickers keep their content: they are the old builders, drawn inside this
     /// frame, with the text and the touch targets raised to the floors (A2Polish). The picker still reads CHOOSE A
     /// HERO; here it only records the pick.
     ///
@@ -238,7 +238,7 @@ namespace Emberfall.UI.Screens
             _headerSubtitle.text = StorePick.Caption((int)_tab);
             switch (_tab)
             {
-                case Tab.Pass: BuildPass(view, now); A2Polish(_body); A2FixPass(); break;
+                case Tab.Pass: BuildA2Pass(view, now); A2Polish(_body); break;
                 case Tab.Packs: BuildA2Packs(view, now); break;
                 case Tab.Skins: BuildSkins(view, now); A2Polish(_body); A2FixSkins(); break;
                 default: BuildShops(); A2Polish(_body); break;
@@ -292,113 +292,6 @@ namespace Emberfall.UI.Screens
             if (t == null) return;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
-        }
-
-        private static bool A2IsTile(string name, string prefix)
-        {
-            return name.StartsWith(prefix) && name.Length > prefix.Length && char.IsDigit(name[prefix.Length]);
-        }
-
-        private static Text A2TextOf(Transform parent, string name)
-        {
-            Transform t = parent.Find(name);
-            return t != null ? t.GetComponent<Text>() : null;
-        }
-
-        /// <summary>
-        /// The Pass page at the 22 point floor. The old tiles were drawn for 14 point detail lines, so with the text
-        /// raised the free tiles get more height (the paid ones a little), the detail lines wrap, the summary's three
-        /// lines are spaced for their new size and the page label sits between wider spaced arrows. No tier, reward or
-        /// state changes; the same controls call the same claims.
-        /// </summary>
-        private void A2FixPass()
-        {
-            Transform summary = _body.Find("Summary");
-            if (summary != null)
-            {
-                Text title = A2TextOf(summary, "Title");
-                Text sub = A2TextOf(summary, "Sub");
-                Text track = A2TextOf(summary, "Track");
-                if (title != null) UIBuilder.Box(title.rectTransform, 28f, -8f, 900f, 36f, new Vector2(0f, 1f));
-                if (sub != null) UIBuilder.Box(sub.rectTransform, 28f, -44f, 1000f, 30f, new Vector2(0f, 1f));
-                if (track != null) UIBuilder.Box(track.rectTransform, 28f, -76f, 1100f, 30f, new Vector2(0f, 1f));
-            }
-
-            List<RectTransform> frees = new List<RectTransform>();
-            List<RectTransform> paids = new List<RectTransform>();
-            for (int i = 0; i < _body.childCount; i++)
-            {
-                RectTransform child = _body.GetChild(i) as RectTransform;
-                if (child == null) continue;
-                if (A2IsTile(child.name, "Free")) frees.Add(child);
-                else if (A2IsTile(child.name, "Paid")) paids.Add(child);
-            }
-            if (frees.Count == 0 || paids.Count == 0) return;
-
-            float freeTop = -frees[0].anchoredPosition.y;
-            float freeH = frees[0].sizeDelta.y;
-            float paidTop = -paids[0].anchoredPosition.y;
-            float paidH = paids[0].sizeDelta.y;
-            float newPaidH = Mathf.Max(paidH, 196f);
-            float newFreeH = Mathf.Max(freeH, 236f);
-            float room = A2ContentHeight - (freeTop + 10f + 14f + 52f);
-            if (room < newFreeH + newPaidH) newFreeH = Mathf.Max(212f, room - newPaidH);
-            float newPaidTop = freeTop + newFreeH + 10f;
-
-            for (int i = 0; i < frees.Count; i++)
-            {
-                frees[i].sizeDelta = new Vector2(frees[i].sizeDelta.x, newFreeH);
-                A2FixTile(frees[i], newFreeH, true);
-            }
-            for (int i = 0; i < paids.Count; i++)
-            {
-                paids[i].sizeDelta = new Vector2(paids[i].sizeDelta.x, newPaidH);
-                paids[i].anchoredPosition = new Vector2(paids[i].anchoredPosition.x, -newPaidTop);
-                A2FixTile(paids[i], newPaidH, false);
-            }
-
-            RectTransform freeLabel = _body.Find("FreeLabel") as RectTransform;
-            RectTransform paidLabel = _body.Find("PaidLabel") as RectTransform;
-            if (freeLabel != null) freeLabel.anchoredPosition += new Vector2(0f, -(newFreeH - freeH) * 0.5f);
-            if (paidLabel != null) paidLabel.anchoredPosition += new Vector2(0f, -(newPaidTop - paidTop) - (newPaidH - paidH) * 0.5f);
-
-            float navY = newPaidTop + newPaidH + 14f;
-            RectTransform prev = _body.Find("Prev") as RectTransform;
-            RectTransform next = _body.Find("Next") as RectTransform;
-            RectTransform page = _body.Find("Page") as RectTransform;
-            if (prev != null) prev.anchoredPosition = new Vector2(-290f, -navY);
-            if (next != null) next.anchoredPosition = new Vector2(290f, -navY);
-            if (page != null)
-            {
-                UIBuilder.Box(page, 0f, -navY, 380f, 52f, new Vector2(0.5f, 1f));
-                Text pageText = page.GetComponent<Text>();
-                A2Wrap(pageText);
-                if (pageText != null) pageText.color = A2Kit.TextOnDark;   // it sits on the scenery, not on a panel
-            }
-        }
-
-        private static void A2FixTile(RectTransform tile, float height, bool free)
-        {
-            // a smaller mark so two wrapped lines of 22 point text and a two line detail fit above the button
-            const float markSize = 44f;
-            const float lineTop = 56f;
-            RectTransform mark = tile.Find("Mark") as RectTransform;
-            RectTransform plate = tile.Find("Plate") as RectTransform;
-            if (mark != null) UIBuilder.Box(mark, 0f, -8f, markSize, markSize, new Vector2(0.5f, 1f));
-            if (plate != null) UIBuilder.Box(plate, 0f, -6f, markSize + 4f, markSize + 4f, new Vector2(0.5f, 1f));
-            Text line = A2TextOf(tile, "Line");
-            Text detail = A2TextOf(tile, "Detail");
-            if (line != null)
-            {
-                A2Wrap(line);
-                UIBuilder.Box(line.rectTransform, 0f, -lineTop, TileWidth - 12f, 60f, new Vector2(0.5f, 1f));
-            }
-            if (detail != null)
-            {
-                A2Wrap(detail);
-                if (free) UIBuilder.Box(detail.rectTransform, 0f, -(lineTop + 62f), TileWidth - 8f, 62f, new Vector2(0.5f, 1f));
-                else UIBuilder.Box(detail.rectTransform, 0f, -(height - 80f), TileWidth - 8f, 30f, new Vector2(0.5f, 1f));
-            }
         }
 
         /// <summary>The skin cards' state chips at the floor: the long YOURS line wraps into a taller chip.</summary>

@@ -182,7 +182,8 @@ namespace Emberfall.UI.Screens
         /// <summary>CAPTURE ONLY: sets the page of the Pass tab's tiers.</summary>
         public void PageForCapture(int page)
         {
-            _page = Mathf.Clamp(page, 0, WayfarersRoadConfig.TierCount / PageSize - 1);
+            int perPage = _a2 ? StorePick.PassPerPage : PageSize;   // R68: the A2 Pass shows five tiers a page
+            _page = Mathf.Clamp(page, 0, WayfarersRoadConfig.TierCount / perPage - 1);
             Rebuild();
         }
 
