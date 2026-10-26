@@ -51,6 +51,7 @@ namespace Emberfall.Core.Session
         public const string ClaimedLabel = "CLAIMED";
         public const string OpenChestLabel = "OPEN CHEST";
         public const string OpenedLabel = "OPENED";
+        public const string NotReadyLabel = "NOT READY";
         public const string RoadLabel = "WAYFARER'S ROAD";
 
         /// <summary>

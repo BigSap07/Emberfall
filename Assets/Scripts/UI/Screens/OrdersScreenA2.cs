@@ -40,9 +40,10 @@ namespace Emberfall.UI.Screens
         private const float A2RowGap = 8f;
         private const float A2RowPad = 14f;
         private const float A2IconSize = 72f;
-        private const float A2RewardWidth = 200f;
-        private const float A2ProgressWidth = 184f;
-        private const float A2ChestIcon = 88f;
+        private const float A2RewardWidth = 150f;
+        private const float A2ProgressWidth = 220f;
+        private const float A2ChestIcon = 92f;
+        private const float A2RewardHeight = 108f;          // three lines of 34: the hours, the gold, the shards
 
         // ------------------------------------------------------------------ state
 
@@ -215,7 +216,7 @@ namespace Emberfall.UI.Screens
 
         /// <summary>
         /// Hours of idle income, then the gold and shards they are worth with their purse icons, on one line: "45 MIN
-        /// (coin) 1.2K (crystal) 80". The node is 306 wide; the caller places it.
+        /// (coin) 1.2K (crystal) 80". The caller places it and gives it room for about 330 points.
         /// </summary>
         private static RectTransform RewardLineA2(string name, Transform parent, double hours, int gold, int shards,
                                                   int hoursSize, float hoursWidth, bool dim)
@@ -223,19 +224,20 @@ namespace Emberfall.UI.Screens
             RectTransform line = UIBuilder.Node(name, parent);
             Color ink = dim ? A2Kit.InkSoft : A2Kit.Ink;
             Text h = A2Kit.Label("Hours", line, OrdersPick.FormatHours(hours), hoursSize, ink, TextAnchor.MiddleLeft, A2Kit.Display);
-            UIBuilder.Box(h.rectTransform, 0f, 0f, hoursWidth, 44f, new Vector2(0f, 0.5f));
-            float x = hoursWidth + 4f;
+            UIBuilder.Box(h.rectTransform, 0f, 0f, hoursWidth, hoursSize + 16f, new Vector2(0f, 0.5f));
+            float x = hoursWidth + 12f;
             Image coin = A2Icons.Img("Coin", line, IconsPick.Gold, TextureLab.CoinIcon(64), Color.white);
-            float markSize = A2Icons.Size(IconsPick.Gold, 26f, 28f);
+            float markSize = A2Icons.Size(IconsPick.Gold, 28f, 30f);
             UIBuilder.Box(coin.rectTransform, x, 0f, markSize, markSize, new Vector2(0f, 0.5f));
             coin.raycastTarget = false;
-            Text g = A2Kit.Label("Gold", line, HudTopBar.Format(gold), 24, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
-            UIBuilder.Box(g.rectTransform, x + 30f, 0f, 74f, 32f, new Vector2(0f, 0.5f));
+            Text g = A2Kit.Label("Gold", line, HudTopBar.Format(gold), 26, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
+            UIBuilder.Box(g.rectTransform, x + markSize + 6f, 0f, 70f, 36f, new Vector2(0f, 0.5f));
+            float x2 = x + markSize + 6f + 70f + 10f;
             Image crystal = A2Icons.Img("Crystal", line, IconsPick.Shards, TextureLab.CrystalIcon(64), Color.white);
-            UIBuilder.Box(crystal.rectTransform, x + 108f, 0f, markSize, markSize, new Vector2(0f, 0.5f));
+            UIBuilder.Box(crystal.rectTransform, x2, 0f, markSize, markSize, new Vector2(0f, 0.5f));
             crystal.raycastTarget = false;
-            Text s = A2Kit.Label("Shards", line, HudTopBar.Format(shards), 24, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
-            UIBuilder.Box(s.rectTransform, x + 138f, 0f, 74f, 32f, new Vector2(0f, 0.5f));
+            Text s = A2Kit.Label("Shards", line, HudTopBar.Format(shards), 26, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
+            UIBuilder.Box(s.rectTransform, x2 + markSize + 6f, 0f, 70f, 36f, new Vector2(0f, 0.5f));
             if (dim)
             {
                 coin.color = A2Kit.WithAlpha(Color.white, 0.55f);
@@ -345,27 +347,27 @@ namespace Emberfall.UI.Screens
 
             // The right hand blocks, laid from the edge: the action slot, the reward, the progress.
             float actionRight = A2RowPad;
-            float rewardRight = actionRight + OrdersPick.ClaimButtonWidth + 10f;
-            float progressRight = rewardRight + A2RewardWidth + 10f;
-            float textRight = progressRight + A2ProgressWidth + 10f;
+            float rewardRight = actionRight + OrdersPick.ClaimButtonWidth + 16f;
+            float progressRight = rewardRight + A2RewardWidth + 24f;
+            float textRight = progressRight + A2ProgressWidth + 16f;
 
             Text line = A2Kit.Label("Line", row, o.Line, 26, claimed ? A2Kit.InkSoft : A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             UIBuilder.FillParent(line.rectTransform, A2RowPad + A2IconSize + 14f, 6f, textRight, 6f);
             UIBuilder.BestFit(line, OrdersPick.MinTextSize, 28);
 
             RectTransform prog = UIBuilder.Node("Progress", row);
-            UIBuilder.Box(prog, -progressRight, 0f, A2ProgressWidth, A2IconSize, new Vector2(1f, 0.5f));
+            UIBuilder.Box(prog, -progressRight, 0f, A2ProgressWidth, A2IconSize + 16f, new Vector2(1f, 0.5f));
             Text figure = A2Kit.Label("Figure", prog, OrdersPick.ProgressText(o.Progress, o.Target), 34,
                                       o.Done && !claimed ? A2Kit.GoodStroke : (claimed ? A2Kit.InkSoft : A2Kit.Ink),
                                       TextAnchor.MiddleCenter, A2Kit.Display);
             UIBuilder.Box(figure.rectTransform, 0f, -4f, A2ProgressWidth, 44f, new Vector2(0.5f, 1f));
             UIBuilder.BestFit(figure, OrdersPick.MinTextSize + 4, 34);
             Image bar = UIBuilder.Bar("Bar", prog, A2Kit.CreamWellInset, o.Done ? A2Kit.Good : A2Kit.Teal);
-            UIBuilder.Box(bar.rectTransform.parent as RectTransform, 0f, 6f, A2ProgressWidth - 20f, 14f, new Vector2(0.5f, 0f));
+            UIBuilder.Box(bar.rectTransform.parent as RectTransform, 0f, 8f, A2ProgressWidth - 20f, 16f, new Vector2(0.5f, 0f));
             UIBuilder.SetBar(bar, o.Target > 0 ? o.Progress / (float)o.Target : 0f);
 
             RectTransform reward = RewardStackA2("Reward", row, o.Hours, o.Gold, o.Shards, claimed);
-            UIBuilder.Box(reward, -rewardRight, 0f, A2RewardWidth, A2IconSize, new Vector2(1f, 0.5f));
+            UIBuilder.Box(reward, -rewardRight, 0f, A2RewardWidth, A2RewardHeight, new Vector2(1f, 0.5f));
 
             // The action slot. A claimed order says so; an order that is ready has its one CLAIM; anything else has no control.
             string id = o.Id;
@@ -383,26 +385,26 @@ namespace Emberfall.UI.Screens
             }
         }
 
-        /// <summary>The reward of an order as two short lines: the hours, then the gold and shards they are worth.</summary>
+        /// <summary>The reward of an order as one column of three lines: the hours, then the gold, then the shards, each with its painted mark.</summary>
         private static RectTransform RewardStackA2(string name, Transform parent, double hours, int gold, int shards, bool dim)
         {
             RectTransform stack = UIBuilder.Node(name, parent);
             Color ink = dim ? A2Kit.InkSoft : A2Kit.Ink;
+            float markSize = A2Icons.Size(IconsPick.Gold, 28f, 30f);
             Text h = A2Kit.Label("Hours", stack, OrdersPick.FormatHours(hours), 30, ink, TextAnchor.MiddleLeft, A2Kit.Display);
-            UIBuilder.Box(h.rectTransform, 0f, -4f, A2RewardWidth, 38f, new Vector2(0f, 1f));
+            UIBuilder.Box(h.rectTransform, 0f, 34f, A2RewardWidth, 36f, new Vector2(0f, 0.5f));
             Image coin = A2Icons.Img("Coin", stack, IconsPick.Gold, TextureLab.CoinIcon(64), dim ? A2Kit.WithAlpha(Color.white, 0.55f) : Color.white,
                                      dim ? 0.55f : 1f);
-            float markSize = A2Icons.Size(IconsPick.Gold, 26f, 28f);
-            UIBuilder.Box(coin.rectTransform, 0f, 6f, markSize, markSize, new Vector2(0f, 0f));
+            UIBuilder.Box(coin.rectTransform, 0f, 0f, markSize, markSize, new Vector2(0f, 0.5f));
             coin.raycastTarget = false;
-            Text g = A2Kit.Label("Gold", stack, HudTopBar.Format(gold), 24, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
-            UIBuilder.Box(g.rectTransform, 30f, 6f, 74f, 30f, new Vector2(0f, 0f));
+            Text g = A2Kit.Label("Gold", stack, HudTopBar.Format(gold), 26, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
+            UIBuilder.Box(g.rectTransform, markSize + 8f, 0f, A2RewardWidth - markSize - 8f, 34f, new Vector2(0f, 0.5f));
             Image crystal = A2Icons.Img("Crystal", stack, IconsPick.Shards, TextureLab.CrystalIcon(64), dim ? A2Kit.WithAlpha(Color.white, 0.55f) : Color.white,
                                         dim ? 0.55f : 1f);
-            UIBuilder.Box(crystal.rectTransform, 108f, 6f, markSize, markSize, new Vector2(0f, 0f));
+            UIBuilder.Box(crystal.rectTransform, 0f, -34f, markSize, markSize, new Vector2(0f, 0.5f));
             crystal.raycastTarget = false;
-            Text s = A2Kit.Label("Shards", stack, HudTopBar.Format(shards), 24, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
-            UIBuilder.Box(s.rectTransform, 138f, 6f, 72f, 30f, new Vector2(0f, 0f));
+            Text s = A2Kit.Label("Shards", stack, HudTopBar.Format(shards), 26, ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
+            UIBuilder.Box(s.rectTransform, markSize + 8f, -34f, A2RewardWidth - markSize - 8f, 34f, new Vector2(0f, 0.5f));
             return stack;
         }
 
@@ -443,49 +445,67 @@ namespace Emberfall.UI.Screens
             rule.rectTransform.anchoredPosition = Vector2.zero;
         }
 
+        /// <summary>
+        /// One chest card, the same for the daily and the weekly chest: the chest and the name with the reward beside
+        /// it, the state on the right (the one OPEN CHEST while it can be opened, OPENED once it is, a NOT READY chip
+        /// before), and the count with its bar across the full width at the foot.
+        /// </summary>
         private void ChestA2(RectTransform section, string title, string counted, float ratio, double hours, int gold,
                              int shards, bool opened, bool canOpen, System.Action action, ref bool primaryGiven)
         {
             Image icon = A2Icons.Img("Icon", section, IconsPick.Chest, TextureLab.Chest(96), opened ? A2Kit.InkSoft : A2Kit.Ink, opened ? 0.6f : 1f);
             icon.raycastTarget = false;
-            UIBuilder.Box(icon.rectTransform, 4f, 0f, A2ChestIcon, A2ChestIcon, new Vector2(0f, 0.5f));
+            UIBuilder.Box(icon.rectTransform, 4f, -8f, A2ChestIcon, A2ChestIcon, new Vector2(0f, 1f));
 
             float left = A2ChestIcon + 24f;
             float right = OrdersPick.ChestButtonWidth + 16f;
 
             RectTransform nameNode = UIBuilder.Node("Name", section);
-            StripTop(nameNode, left, right, 10f, 44f);
-            Text name = A2Kit.Label("Text", nameNode, title, 34, opened ? A2Kit.InkSoft : A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.Display);
+            StripTop(nameNode, left, right, 6f, 48f);
+            Text name = A2Kit.Label("Text", nameNode, title, 36, opened ? A2Kit.InkSoft : A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.Display);
             UIBuilder.FillParent(name.rectTransform, 0f);
 
+            RectTransform reward = RewardLineA2("Reward", section, hours, gold, shards, 30, 100f, opened);
+            UIBuilder.Box(reward, left, -58f, 340f, 42f, new Vector2(0f, 1f));
+
+            // The foot: the count on the left, the bar under it across the whole card.
             RectTransform progressNode = UIBuilder.Node("Progress", section);
-            StripTop(progressNode, left, right, 58f, 36f);
-            Text line = A2Kit.Label("Counted", progressNode, counted, 26, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
-            UIBuilder.Box(line.rectTransform, 0f, 0f, 170f, 36f, new Vector2(0f, 0.5f));
+            StripBottom(progressNode, 0f, 0f, 6f, 62f);
+            Text line = A2Kit.Label("Counted", progressNode, counted, 28, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
+            UIBuilder.Box(line.rectTransform, 4f, 0f, 320f, 34f, new Vector2(0f, 1f));
             Image bar = UIBuilder.Bar("Bar", progressNode, A2Kit.CreamWellInset, ratio >= 1f ? A2Kit.Good : A2Kit.Teal);
             RectTransform barRoot = bar.rectTransform.parent as RectTransform;
-            barRoot.anchorMin = new Vector2(0f, 0.5f);
-            barRoot.anchorMax = new Vector2(1f, 0.5f);
-            barRoot.pivot = new Vector2(0f, 0.5f);
-            barRoot.sizeDelta = new Vector2(0f, 16f);
-            barRoot.anchoredPosition = Vector2.zero;
-            barRoot.offsetMin = new Vector2(178f, barRoot.offsetMin.y);
-            barRoot.offsetMax = new Vector2(0f, barRoot.offsetMax.y);
+            barRoot.anchorMin = new Vector2(0f, 0f);
+            barRoot.anchorMax = new Vector2(1f, 0f);
+            barRoot.pivot = new Vector2(0.5f, 0f);
+            barRoot.sizeDelta = new Vector2(0f, 18f);
+            barRoot.anchoredPosition = new Vector2(0f, 2f);
+            barRoot.offsetMin = new Vector2(4f, barRoot.offsetMin.y);
+            barRoot.offsetMax = new Vector2(-4f, barRoot.offsetMax.y);
             UIBuilder.SetBar(bar, ratio);
-
-            RectTransform reward = RewardLineA2("Reward", section, hours, gold, shards, 28, 96f, opened);
-            UIBuilder.Box(reward, left, -102f, 306f, 40f, new Vector2(0f, 1f));
 
             if (opened)
             {
                 RectTransform mark = DoneMarkA2("Opened", section, OrdersPick.OpenedLabel, 26);
-                UIBuilder.Box(mark, -4f, 0f, OrdersPick.ChestButtonWidth, 44f, new Vector2(1f, 0.5f));
+                UIBuilder.Box(mark, -4f, -52f, OrdersPick.ChestButtonWidth, 44f, new Vector2(1f, 1f));
                 return;
             }
-            if (!canOpen) return;
+            if (!canOpen)
+            {
+                // A state chip instead of an empty corner. It is a label, not a control: no button, no click.
+                RectTransform chip = UIBuilder.Node("State", section);
+                UIBuilder.Box(chip, -4f, -46f, OrdersPick.ChestButtonWidth, 56f, new Vector2(1f, 1f));
+                Image plate = UIBuilder.Panel("Plate", chip, A2Kit.CreamWell, 14);
+                plate.raycastTarget = false;
+                UIBuilder.FillParent(plate.rectTransform, 0f);
+                UIBuilder.Frame("Edge", plate.rectTransform, A2Kit.Ink, 14, 3);
+                Text chipText = A2Kit.Label("Text", chip, OrdersPick.NotReadyLabel, 26, A2Kit.InkSoft, TextAnchor.MiddleCenter, A2Kit.BodyBold);
+                UIBuilder.FillParent(chipText.rectTransform, 0f);
+                return;
+            }
             int role = OrdersPick.NextRole(true, ref primaryGiven);
             UIButton open = A2Kit.Button("Open", section, OrdersPick.OpenChestLabel, 30, KindOf(role));
-            UIBuilder.Box(open.Root, -4f, 0f, OrdersPick.ChestButtonWidth, OrdersPick.ChestButtonHeight, new Vector2(1f, 0.5f));
+            UIBuilder.Box(open.Root, -4f, -40f, OrdersPick.ChestButtonWidth, OrdersPick.ChestButtonHeight, new Vector2(1f, 1f));
             open.OnClick(action);
         }
 
@@ -507,12 +527,18 @@ namespace Emberfall.UI.Screens
             Text dayText = A2Kit.Label("Day", head, OrdersPick.DayText(day, days), 28, A2Kit.InkSoft, TextAnchor.MiddleRight, A2Kit.BodyBold);
             UIBuilder.Box(dayText.rectTransform, 0f, 0f, 220f, 40f, new Vector2(1f, 0.5f));
 
-            RectTransform reward = RewardLineA2("Reward", _a2LoginBody, today.Hours, today.Gold, today.Shards, 48, 210f, false);
-            UIBuilder.Box(reward, 4f, -66f, 440f, 56f, new Vector2(0f, 1f));
+            RectTransform reward = RewardLineA2("Reward", _a2LoginBody, today.Hours, today.Gold, today.Shards, 52, 230f, false);
+            UIBuilder.Box(reward, 4f, 44f, 560f, 68f, new Vector2(0f, 0.5f));
 
             string note = today.Label.Length > 0 ? today.Label + ". " : "";
             RectTransform noteNode = UIBuilder.Node("Note", _a2LoginBody);
-            StripTop(noteNode, 4f, 4f, 128f, 32f);
+            noteNode.anchorMin = new Vector2(0f, 0.5f);
+            noteNode.anchorMax = new Vector2(1f, 0.5f);
+            noteNode.pivot = new Vector2(0f, 0.5f);
+            noteNode.sizeDelta = new Vector2(0f, 36f);
+            noteNode.anchoredPosition = new Vector2(0f, -22f);
+            noteNode.offsetMin = new Vector2(4f, noteNode.offsetMin.y);
+            noteNode.offsetMax = new Vector2(-4f, noteNode.offsetMax.y);
             Text caption = A2Kit.Label("Text", noteNode, note + "One reward a day. Repeats after day " + days + ".", 24, A2Kit.InkSoft,
                                        TextAnchor.MiddleLeft, A2Kit.Body);
             UIBuilder.FillParent(caption.rectTransform, 0f);
