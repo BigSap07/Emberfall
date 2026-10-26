@@ -128,6 +128,9 @@ namespace Emberfall.Core.Session
                  + (slot == 0 ? "  -  the front of the line" : "");
         }
 
+        /// <summary>R68: the hint beside the TALENTS button of a hero that has no talents (the button is Disabled then).</summary>
+        public const string NoTalentsHint = "Talents unlock at 5 stars";
+
         /// <summary>The label of the second door in the bar: a five star ascends, anything below converts.</summary>
         public static string FusionLabel(int stars)
         {

@@ -57,8 +57,11 @@ namespace Emberfall.UI.Screens
         private const float A2ButtonGap = 12f;
         private const float A2LinkHeight = 56f;
         private const float A2FooterHeight = 60f;
-        private const float A2PortraitBackHeight = 270f;
-        private const float A2PortraitWindow = 242f;
+        // R68: the identity block (name, role, level, power, squad line) sits on the foot of the left card above the
+        // links and the portrait takes all the room above it, so the card has no empty block between the two.
+        private const float A2InfoHeight = 252f;
+        private const float A2InfoBottom = 84f;
+        private const float A2PortraitGap = 10f;
         private const float A2StatPitch = 80f;
         private const float A2GearTile = 196f;
         private const float A2GearGap = 36f;
@@ -338,6 +341,18 @@ namespace Emberfall.UI.Screens
             // The talent door lives on SKILLS only, and only for a hero the player owns.
             RefreshTalentDoor();
             bool talentsHere = acts && _a2Tab == HeroDetailPick.TabSkills;
+            // R68: a hero without talents gets one Disabled TALENTS and the hint, not "5-STAR TALENTS" beside "NONE ON A 4-STAR".
+            bool hasTalents = acts && def.Talents.Count > 0;
+            if (acts)
+            {
+                _openTalents.SetText("TALENTS");
+                _openTalents.Interactable = hasTalents;
+                if (!hasTalents)
+                {
+                    _talentRunning.text = HeroDetailPick.NoTalentsHint;
+                    _talentRunning.color = A2Kit.InkSoft;
+                }
+            }
             _openTalents.Root.gameObject.SetActive(talentsHere);
             _talentRunning.gameObject.SetActive(talentsHere && FeatureGates.Allows(App, "herodetail.Talents"));
             _talentRunning.color = _talentRunning.text.StartsWith("RUNNING", StringComparison.Ordinal) ? A2Kit.GoodStroke : A2Kit.InkSoft;
@@ -373,15 +388,20 @@ namespace Emberfall.UI.Screens
             Image back = UIBuilder.Panel("PortraitBack", host, A2Kit.AspectFill(def.Aspect), 16);
             back.raycastTarget = false;
             RectTransform backRect = back.rectTransform;
-            backRect.anchorMin = new Vector2(0f, 1f);
-            backRect.anchorMax = new Vector2(1f, 1f);
-            backRect.pivot = new Vector2(0.5f, 1f);
-            backRect.offsetMin = new Vector2(16f, -(16f + A2PortraitBackHeight));
+            backRect.anchorMin = Vector2.zero;
+            backRect.anchorMax = Vector2.one;
+            backRect.offsetMin = new Vector2(16f, A2InfoBottom + A2InfoHeight + A2PortraitGap);
             backRect.offsetMax = new Vector2(-16f, -16f);
             UIBuilder.Frame("Edge", backRect, A2Kit.Ink, 16, 4);
 
-            RectTransform faceBox = UIBuilder.Node("Face", backRect);
-            UIBuilder.Box(faceBox, 0f, -14f, A2PortraitWindow, A2PortraitWindow, new Vector2(0.5f, 1f));
+            // The face window is the largest square the portrait card holds, with a 14 unit margin.
+            RectTransform facePad = UIBuilder.Node("FacePad", backRect);
+            UIBuilder.FillParent(facePad, 14f);
+            RectTransform faceBox = UIBuilder.Node("Face", facePad);
+            UIBuilder.FillParent(faceBox, 0f);
+            AspectRatioFitter fitter = faceBox.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fitter.aspectRatio = 1f;
             Image outer = A2Kit.CutPanel("Outer", faceBox, A2Kit.InkDeep, 20, 36);
             UIBuilder.FillParent(outer.rectTransform, 0f);
             Image window = A2Kit.CutPanel("Window", faceBox, A2Kit.Ink, 14, 26);
@@ -396,14 +416,22 @@ namespace Emberfall.UI.Screens
                 if (art != null) art.GetComponent<Image>().color = A2DetailLockedFace;
             }
 
+            // The identity block, fixed to the foot of the card above the links.
+            RectTransform info = UIBuilder.Node("Info", host);
+            info.anchorMin = Vector2.zero;
+            info.anchorMax = new Vector2(1f, 0f);
+            info.pivot = new Vector2(0.5f, 0f);
+            info.offsetMin = new Vector2(0f, A2InfoBottom);
+            info.offsetMax = new Vector2(0f, A2InfoBottom + A2InfoHeight);
+
             // The name.
-            Text name = A2Kit.Label("Name", host, def.Name, 44, A2Kit.Ink, TextAnchor.MiddleCenter, A2Kit.Display);
+            Text name = A2Kit.Label("Name", info, def.Name, 44, A2Kit.Ink, TextAnchor.MiddleCenter, A2Kit.Display);
             UIBuilder.BestFit(name, 30, 44);
-            A2Place(name.rectTransform, A2PortraitBackHeight + 26f, 52f, 16f);
+            A2Place(name.rectTransform, 0f, 52f, 16f);
 
             // Role and aspect on one line.
-            RectTransform line = UIBuilder.Node("RoleLine", host);
-            A2Place(line, A2PortraitBackHeight + 84f, 34f, 0f);
+            RectTransform line = UIBuilder.Node("RoleLine", info);
+            A2Place(line, 58f, 34f, 0f);
             Image roleGlyph = UIBuilder.Img("RoleGlyph", line, FormationScreen.RoleGlyph(def.Role, 48), A2Kit.InkSoft);
             UIBuilder.Box(roleGlyph.rectTransform, -190f, 0f, 30f, 30f, new Vector2(0.5f, 0.5f));
             Text role = A2Kit.Label("Role", line, UITheme.RoleName(def.Role), 26, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
@@ -421,8 +449,8 @@ namespace Emberfall.UI.Screens
             emblem.anchoredPosition = new Vector2(30f, 0f);
 
             // Level and stars.
-            RectTransform levelRow = UIBuilder.Node("LevelRow", host);
-            A2Place(levelRow, A2PortraitBackHeight + 126f, 40f, 0f);
+            RectTransform levelRow = UIBuilder.Node("LevelRow", info);
+            A2Place(levelRow, 100f, 40f, 0f);
             if (!locked)
             {
                 string levelText = _prologueView
@@ -435,8 +463,8 @@ namespace Emberfall.UI.Screens
             UIBuilder.Box(stars, -24f, 0f, 26f * 5 + 8f, 26f, new Vector2(1f, 0.5f));
 
             // Power: one big number.
-            RectTransform powerRow = UIBuilder.Node("PowerRow", host);
-            A2Place(powerRow, A2PortraitBackHeight + 172f, 68f, 0f);
+            RectTransform powerRow = UIBuilder.Node("PowerRow", info);
+            A2Place(powerRow, 146f, 68f, 0f);
             if (locked)
             {
                 Text lockedText = A2Kit.Label("Locked", powerRow, "LOCKED", 56, A2Kit.InkSoft, TextAnchor.MiddleCenter, A2Kit.Display);
@@ -455,9 +483,9 @@ namespace Emberfall.UI.Screens
             if (acts)
             {
                 int slot = session.Profile.TeamSlotOf(_hero.Uid);
-                Text standing = A2Kit.Label("SlotStatus", host, HeroDetailPick.StandingLine(slot), 24,
+                Text standing = A2Kit.Label("SlotStatus", info, HeroDetailPick.StandingLine(slot), 24,
                                             slot >= 0 ? A2Kit.GoodStroke : A2Kit.InkSoft, TextAnchor.MiddleCenter, A2Kit.BodyBold);
-                A2Place(standing.rectTransform, A2PortraitBackHeight + 246f, 32f, 16f);
+                A2Place(standing.rectTransform, 220f, 32f, 16f);
             }
         }
 
