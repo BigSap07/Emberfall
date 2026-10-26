@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using Emberfall.Core.Cloud;
+using Emberfall.Core.Session;
 using Emberfall.Game.Cloud;
 
 namespace Emberfall.UI.Screens
@@ -54,6 +55,15 @@ namespace Emberfall.UI.Screens
         private readonly List<FriendEntry> _entries = new List<FriendEntry>();
         private bool _loading;
 
+        // R63: the A2 offline face, built beside the old page and drawn instead of it while the build has no cloud.
+        private SocialOfflineFace _face;
+
+        /// <summary>The slim top bar (Gold and Shards only) is asked for only while the offline face is the page.</summary>
+        public override bool SlimTopBar { get { return _face != null && App != null && SocialSwitch.UsesOfflineFace(App.Cloud != null); } }
+
+        /// <summary>True while the A2 offline face, not the old page, is what this screen shows.</summary>
+        public bool IsOfflineFace { get { return _face != null && _face.Root != null && _face.Root.gameObject.activeSelf; } }
+
         /// <summary>R27 smoke test: true while the page is fetching, and the words under its title.</summary>
         public bool IsLoading { get { return _loading; } }
         public string StatusText { get { return _headerSubtitle != null ? _headerSubtitle.text : ""; } }
@@ -79,6 +89,8 @@ namespace Emberfall.UI.Screens
             _emptyNote = EmberforgeUI.Body("Empty", _content, "", UITheme.FontSmall,
                                                 Emberforge.TextQuiet, TextAnchor.UpperCenter);
             UIBuilder.Sized(_emptyNote.rectTransform, CardWidth - 160f, 90f);
+
+            if (SocialSwitch.A2Enabled) _face = SocialOfflineFace.Build(this, SocialSwitch.FriendsTitle, SocialSwitch.FriendsLine);
         }
 
 
@@ -92,11 +104,22 @@ namespace Emberfall.UI.Screens
         public override void SetEmbedded(bool embedded)
         {
             base.SetEmbedded(embedded);
-            if (_header != null) _header.gameObject.SetActive(!embedded);
-            // The ground goes with the header: inside a panel sheet this page already sits on the
-            // sheet's framed surface - see EmberforgeUI.Ground.
-            if (_ground != null) _ground.enabled = !embedded;
+            ApplyFace();
             ApplyContentInset();
+        }
+
+        /// <summary>
+        /// Chooses between the old page and the A2 offline face. The old page's header goes when a panel is already drawing one,
+        /// and its ground goes with it: inside a panel sheet this page already sits on the sheet's framed surface - see
+        /// EmberforgeUI.Ground. While the offline face is up the whole old page is out of the way.
+        /// </summary>
+        private void ApplyFace()
+        {
+            bool on = _face != null && App != null && SocialSwitch.UsesOfflineFace(App.Cloud != null);
+            if (_header != null) _header.gameObject.SetActive(!on && !Embedded);
+            if (_ground != null) _ground.enabled = !on && !Embedded;
+            if (_scroll != null) _scroll.gameObject.SetActive(!on);
+            if (_face != null) _face.Apply(on, Embedded);
         }
 
         private void ApplyContentInset()
@@ -172,6 +195,7 @@ namespace Emberfall.UI.Screens
         public override void OnShow()
         {
             App.RefreshHud();
+            ApplyFace();
 
             CloudCoordinator cloud = App.Cloud;
             if (cloud != null)

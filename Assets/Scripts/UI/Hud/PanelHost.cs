@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using Emberfall.Core.Session;
 using Emberfall.Game;
 
 namespace Emberfall.UI
@@ -80,7 +81,8 @@ namespace Emberfall.UI
             _tabs.Clear();
             Add("PROFILE", _app.Router.Profile);
             Add("ACCOUNT", _app.Router.Account);
-            Add("FRIENDS", _app.Router.Friends);
+            // R63: with no cloud there is nobody to add, so the FRIENDS tab is not drawn (SocialSwitch.HideOffline).
+            if (!SocialSwitch.HidesDoors(_app.CloudExpected)) Add("FRIENDS", _app.Router.Friends);
             Add("SETTINGS", _app.Router.Settings);
             Open("PROFILE", tab);
         }

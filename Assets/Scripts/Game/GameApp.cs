@@ -70,6 +70,16 @@ namespace Emberfall.Game
         /// </summary>
         public CloudCoordinator Cloud { get; private set; }
 
+        /// <summary>
+        /// R63: whether this build has, or is about to have, a cloud. The Hub is built BEFORE StartCloud runs, so Cloud is
+        /// still null while it draws; the config StartCloud will read says the same thing sooner. Only the Friends and
+        /// Guild doors ask (SocialSwitch.HidesDoors), and under the editor capture tooling it is false, as Cloud is.
+        /// </summary>
+        public bool CloudExpected
+        {
+            get { return Cloud != null || SupabaseConfig.Current.Configured; }
+        }
+
         /// <summary>The two-save chooser. Built whether or not there is a cloud, because it costs
         /// one hidden object and the alternative is a null check at the one moment in this system
         /// where a missing screen would silently overwrite somebody's progress.</summary>

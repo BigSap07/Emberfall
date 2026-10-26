@@ -466,7 +466,8 @@ namespace Emberfall.UI.Screens
             _chest = HudWidgets.ChestButton("IdleChest", _hud, Gated("hub.chest", OpenClaim));
             // R51: the chest joins the bottom row, level with the nav discs and just left of them,
             // instead of floating in the plaza beside the card. Its bubble still hangs above it.
-            float navWidth = HubStyle.NavCellWidth * 5f + HubStyle.NavCellGap * 4f;
+            int cells = SocialSwitch.NavCellCount(App.CloudExpected);
+            float navWidth = HubStyle.NavCellWidth * cells + HubStyle.NavCellGap * (cells - 1);
             float discCentre = HubStyle.NavBottomMargin + HubStyle.NavCellHeight - HubStyle.NavIcon * 0.5f;
             UIBuilder.Box(_chest.Root, -(navWidth * 0.5f + HubStyle.NavCellGap + HubStyle.ChestSize * 0.5f),
                           discCentre - HubStyle.ChestSize * 0.5f,
@@ -489,16 +490,25 @@ namespace Emberfall.UI.Screens
             float step = HubStyle.TouchMin + HubStyle.RailGap;
             float top = HubStyle.RailTop;
 
-            _friendsButton = HudWidgets.RailButton("Friends", _hud, HudSkin.IconFriends,
-                                                   TextureLab.Heart(64), HubStyle.LabelText,
-                                                   Gated("hub.rail.Friends", OpenFriends));
-            Place(_friendsButton.Root, top);
-            Recede(_friendsButton);
-            // On the disc rather than its larger hit rect, so the padlock and the one-time dot sit
-            // on the art the way the pending-work badge does.
-            FeatureLockView.Attach(_friendsButton.Disc.rectTransform, "hub.rail.Friends", null,
-                                   new Vector2(HubStyle.RailDisc * 0.3f, -HubStyle.RailDisc * 0.3f),
-                                   FeatureLockView.TagSide.Right);
+            // R63: with no cloud the Friends door is left out, and every door below it moves up one slot so the rail has
+            // no hole. SocialSwitch.HideOffline back to false (EMBERFALL_SOCIAL_HIDE_OFFLINE_OFF) draws it as before.
+            if (SocialSwitch.HidesDoors(App.CloudExpected))
+            {
+                top -= step;
+            }
+            else
+            {
+                _friendsButton = HudWidgets.RailButton("Friends", _hud, HudSkin.IconFriends,
+                                                       TextureLab.Heart(64), HubStyle.LabelText,
+                                                       Gated("hub.rail.Friends", OpenFriends));
+                Place(_friendsButton.Root, top);
+                Recede(_friendsButton);
+                // On the disc rather than its larger hit rect, so the padlock and the one-time dot sit
+                // on the art the way the pending-work badge does.
+                FeatureLockView.Attach(_friendsButton.Disc.rectTransform, "hub.rail.Friends", null,
+                                       new Vector2(HubStyle.RailDisc * 0.3f, -HubStyle.RailDisc * 0.3f),
+                                       FeatureLockView.TagSide.Right);
+            }
 
             HudElement mail = HudWidgets.RailButton("Mail", _hud, HudSkin.IconMail,
                                                     TextureLab.Envelope(64), HubStyle.LabelText,
@@ -604,8 +614,11 @@ namespace Emberfall.UI.Screens
         private void BuildNavBar()
         {
             RectTransform nav = UIBuilder.Node("Nav", _hud);
+            // R63: four cells while the GUILD door is left out (no cloud), the same five as ever otherwise.
+            bool guildDoor = !SocialSwitch.HidesDoors(App.CloudExpected);
+            int cells = SocialSwitch.NavCellCount(App.CloudExpected);
             UIBuilder.Box(nav, 0f, HubStyle.NavBottomMargin,
-                          HubStyle.NavCellWidth * 5f + HubStyle.NavCellGap * 4f, HubStyle.NavCellHeight,
+                          HubStyle.NavCellWidth * cells + HubStyle.NavCellGap * (cells - 1), HubStyle.NavCellHeight,
                           new Vector2(0.5f, 0f));
             UIBuilder.HStack(nav, HubStyle.NavCellGap, new RectOffset(0, 0, 0, 0), TextAnchor.LowerCenter);
 
@@ -615,8 +628,9 @@ namespace Emberfall.UI.Screens
                     TextureLab.Plate(64), UITheme.ChromeBrass, OpenInventory, "hub.nav.Bag");
             NavCell("Summon", nav, "SUMMON", HudSkin.IconSummon,
                     TextureLab.Spark(64), UITheme.Shard, OpenSummon, "hub.nav.Summon");
-            NavCell("Guild", nav, "GUILD", HudSkin.IconGuild,
-                    TextureLab.Sigil(2, 64), UITheme.ChromeBrass, OpenGuild, "hub.nav.Guild");
+            if (guildDoor)
+                NavCell("Guild", nav, "GUILD", HudSkin.IconGuild,
+                        TextureLab.Sigil(2, 64), UITheme.ChromeBrass, OpenGuild, "hub.nav.Guild");
             NavCell("Campaign", nav, "CAMPAIGN", HudSkin.IconCampaign,
                     TextureLab.Swords(64), UITheme.Ember, OpenCampaign, "hub.nav.Campaign");
         }

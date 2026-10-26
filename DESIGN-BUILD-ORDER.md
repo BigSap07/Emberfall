@@ -153,6 +153,21 @@ about reasoning.
   `Legacy` twin. `R62TalentsChecks.cs` pins the switch, the roles, the words, the node names and the size floors.
   Nothing about rules, stats, prices, contents, saves or art changed.
 
+- **Friends and Guild while the build has no cloud** (`SocialSwitch` in Core, `SocialOfflineFace.cs` in UI). With no
+  cloud configured, the Friends rail door and the GUILD nav cell on the Hub are not drawn (the doors below the rail
+  move up one slot and the nav bar and the chest beside it are measured from four cells), and the FRIENDS tab of the
+  player panel is left out. The switch is `SocialSwitch.HideOffline`, on by default, and
+  `EMBERFALL_SOCIAL_HIDE_OFFLINE_OFF` draws the doors as before. The Hub is built before the cloud starts, so the doors
+  ask `GameApp.CloudExpected`, which reads the same config `StartCloud` reads. A Friends or Guild page that is still
+  reached some other way draws `SocialOfflineFace`: the slim frame (back disc, title, Gold and Shards only), one cream
+  panel with one line of text, and no button at all, so no grey one and no Primary. `SocialSwitch.A2Enabled` is its
+  switch and `EMBERFALL_SOCIAL_A2_OFF` gives the old pages back; the old pages and their online paths stay in
+  `FriendsScreen.cs` and `GuildScreen.cs`. The entry ids `hub.rail.Friends`, `hub.nav.Guild`, `panel.profile.FRIENDS`
+  and `panel.guild` stay registered, so the doors come back when a cloud is configured. Capture targets are
+  `AlliesHub`, `AlliesFriends` and `AlliesGuild`, each with a `Legacy` twin that forces both switches off.
+  `R63AlliesChecks.cs` pins the switches, the door rules, the wiring, the node names and the size floors. Nothing about
+  rules, stats, prices, contents, saves, social features or art changed.
+
 - **Painted icons on the A2 screens.** The Orders, Hero Detail, Heroes, Formation and Store A2 screens draw the painted
   pieces the game already owns (gold, shards, chest, check, lock, the order and offer marks and the six aspect badges)
   through `A2Icons` and the existing `UiKit` loader, with `IconsPick` holding the meaning to key tables. The switch is

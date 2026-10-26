@@ -112,6 +112,7 @@ namespace Emberfall.EditorTools
         private const string StoreA2ForceKey = "PlayModeScreenshot.StoreA2Force";
         private const string EventsA2ForceKey = "PlayModeScreenshot.EventsA2Force";
         private const string TalentsA2ForceKey = "PlayModeScreenshot.TalentsA2Force";
+        private const string SocialForceKey = "PlayModeScreenshot.SocialForce";
         private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
         private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
         private const string PassPageKey = "PlayModeScreenshot.PassPage";
@@ -182,6 +183,7 @@ namespace Emberfall.EditorTools
             ApplyStoreA2Force();
             ApplyEventsA2Force();
             ApplyTalentsA2Force();
+            ApplySocialForce();
             ApplyIconsForce();
             ApplyHeroIdleForce();
             EditorApplication.update += Pump;
@@ -270,6 +272,17 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(TalentsA2ForceKey, 0);
             if (force != 0) TalentsA2Switch.Enabled = force == 1;
+        }
+
+        /// <summary>R63: the same for the Friends and Guild switches (1 the shipped state, 2 both off), set only by the R63 state targets.
+        /// Both are read when the Hub is built, so the force is applied before play starts.</summary>
+        private static void ApplySocialForce()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(SocialForceKey, 0);
+            if (force == 0) return;
+            SocialSwitch.HideOffline = force == 1 && SocialSwitch.HideOfflineShippedDefault;
+            SocialSwitch.A2Enabled = force == 1 && SocialSwitch.A2ShippedDefault;
         }
 
         /// <summary>R60: the same for the Store A2 switch (1 on, 2 off), set only by the R60 state targets.</summary>
@@ -970,6 +983,8 @@ namespace Emberfall.EditorTools
             ApplyEventsA2Force();
             SessionState.SetInt(TalentsA2ForceKey, R62Force(target));
             ApplyTalentsA2Force();
+            SessionState.SetInt(SocialForceKey, R63Force(target));
+            ApplySocialForce();
             SessionState.SetInt(IconsForceKey, iconsForce);
             ApplyIconsForce();
             SessionState.SetInt(HeroIdleForceKey, heroIdleForce);
@@ -1729,6 +1744,12 @@ namespace Emberfall.EditorTools
             {
                 TalentsA2Switch.Enabled = TalentsA2Switch.ShippedDefault;
                 SessionState.SetInt(TalentsA2ForceKey, 0);
+            }
+            if (SessionState.GetInt(SocialForceKey, 0) != 0)
+            {
+                SocialSwitch.HideOffline = SocialSwitch.HideOfflineShippedDefault;
+                SocialSwitch.A2Enabled = SocialSwitch.A2ShippedDefault;
+                SessionState.SetInt(SocialForceKey, 0);
             }
             if (SessionState.GetInt(IconsForceKey, 0) != 0)
             {
@@ -3283,7 +3304,13 @@ namespace Emberfall.EditorTools
                     case "Proving": id = ScreenId.Proving; break;
                     case "Profile": id = ScreenId.Profile; break;
                     case "Account": id = ScreenId.Account; break;
-                    case "Friends": id = ScreenId.Friends; break;
+                    case "Friends":
+                    case "AlliesFriends":
+                    case "AlliesFriendsLegacy": id = ScreenId.Friends; break;
+                    case "AlliesHub":
+                    case "AlliesHubLegacy": id = ScreenId.MainMenu; break;
+                    case "AlliesGuild":
+                    case "AlliesGuildLegacy": id = ScreenId.Guild; break;
                     case "FriendTeam": id = ScreenId.FriendTeam; break;
                     case "Settings": id = ScreenId.Settings; break;
                     // The same page scrolled to its foot: the Credits card is below the fold.
@@ -4150,6 +4177,104 @@ namespace Emberfall.EditorTools
             for (int i = 0; i < buttons.Length; i++) if (buttons[i].gameObject.activeInHierarchy && buttons[i].interactable) liveButtons++;
             Debug.Log("PlayModeScreenshot: STORE GRAPHICS " + name + " active visible " + live + ", text with words " + shown + ", live buttons " + liveButtons);
             Debug.Log("PlayModeScreenshot: STORE FLAGS " + name + " StoreA2Switch.Enabled=" + StoreA2Switch.Enabled + ", IsA2=" + store.IsA2);
+        }
+
+        // ================================================================== R63: Friends and Guild while the build has no cloud
+        //
+        // Three states, each with a Legacy twin that forces SocialSwitch.HideOffline and SocialSwitch.A2Enabled off, which is the Hub
+        // and the two pages as they were before R63, on the same seeded profile (the capture tooling forces the build offline):
+        //
+        //   Screen:AlliesHub       the Hub with the Friends rail door and the GUILD nav cell left out
+        //   Screen:AlliesFriends   the Friends page reached some other way (a deep link): the offline face
+        //   Screen:AlliesGuild     the Guild page reached some other way: the offline face
+        //
+        // Each shot logs the fonts, the smallest size, the visible graphics, the buttons and the smallest touch target.
+
+        private static bool IsR63Target(string name)
+        {
+            string core = name.EndsWith("Legacy") ? name.Substring(0, name.Length - 6) : name;
+            return core == "AlliesHub" || core == "AlliesFriends" || core == "AlliesGuild";
+        }
+
+        private static int R63Force(string target)
+        {
+            string name = target.StartsWith("Screen:") ? target.Substring(7) : target;
+            if (!IsR63Target(name)) return 0;
+            return name.EndsWith("Legacy") ? 2 : 1;
+        }
+
+        private static int CountActiveNamed(Transform root, string nodeName)
+        {
+            int n = 0;
+            Transform[] all = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++) if (all[i].name == nodeName && all[i].gameObject.activeInHierarchy) n++;
+            return n;
+        }
+
+        private static void LogR63(GameApp app, string name)
+        {
+            bool legacy = name.EndsWith("Legacy");
+            string core = legacy ? name.Substring(0, name.Length - 6) : name;
+            UIScreen screen = core == "AlliesHub" ? (UIScreen)app.Router.MainMenu : core == "AlliesFriends" ? (UIScreen)app.Router.Friends : (UIScreen)app.Router.Guild;
+            if (screen == null) { Debug.LogWarning("PlayModeScreenshot: ALLIES no page for " + name); return; }
+            UnityEngine.UI.Text[] texts = screen.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            Dictionary<string, int> byFont = new Dictionary<string, int>();
+            int smallest = int.MaxValue;
+            int shown = 0;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (!texts[i].gameObject.activeInHierarchy || texts[i].text.Length == 0) continue;
+                string fontName = texts[i].font != null ? texts[i].font.name : "none";
+                int n;
+                byFont.TryGetValue(fontName, out n);
+                byFont[fontName] = n + 1;
+                shown++;
+                int size = texts[i].resizeTextForBestFit ? texts[i].resizeTextMinSize : texts[i].fontSize;
+                if (size < smallest) smallest = size;
+                if (!legacy && !fontName.StartsWith("Nunito") && !fontName.StartsWith("LilitaOne"))
+                    Debug.Log("PlayModeScreenshot: ALLIES FONTS other font '" + fontName + "' on " + texts[i].transform.parent.name + "/" + texts[i].name + " text '" + texts[i].text + "'");
+                if (!legacy && size < 22)
+                    Debug.Log("PlayModeScreenshot: ALLIES SMALL TEXT " + size + " on " + texts[i].transform.parent.name + "/" + texts[i].name + " '" + texts[i].text + "'");
+            }
+            string summary = "";
+            foreach (KeyValuePair<string, int> pair in byFont) summary += pair.Key + "=" + pair.Value + " ";
+            Debug.Log("PlayModeScreenshot: " + A2Kit.FontReport() + ", FontsLoaded=" + A2Kit.FontsLoaded);
+            Debug.Log("PlayModeScreenshot: ALLIES FONTS " + name + " on screen (" + shown + " active Text with words): " + summary.Trim() + ", smallest active size " + smallest);
+            UnityEngine.UI.Graphic[] graphics = screen.GetComponentsInChildren<UnityEngine.UI.Graphic>(false);
+            int live = 0;
+            for (int i = 0; i < graphics.Length; i++) if (graphics[i].gameObject.activeInHierarchy && graphics[i].color.a > 0.01f) live++;
+            UnityEngine.UI.Button[] buttons = screen.GetComponentsInChildren<UnityEngine.UI.Button>(false);
+            int liveButtons = 0;
+            int smallestHit = int.MaxValue;
+            string names = "";
+            Canvas canvas = screen.GetComponentInParent<Canvas>();
+            float scale = canvas != null && canvas.rootCanvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+            if (scale <= 0f) scale = 1f;
+            Vector3[] corners = new Vector3[4];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (!buttons[i].gameObject.activeInHierarchy || !buttons[i].interactable) continue;
+                liveButtons++;
+                names += buttons[i].name + " ";
+                RectTransform rt = buttons[i].transform as RectTransform;
+                if (rt == null) continue;
+                rt.GetWorldCorners(corners);
+                float small = Mathf.Min(Mathf.Abs(corners[2].x - corners[0].x), Mathf.Abs(corners[2].y - corners[0].y)) / scale;
+                if (small < smallestHit) smallestHit = Mathf.RoundToInt(small);
+                if (!legacy && small < 48f)
+                    Debug.Log("PlayModeScreenshot: ALLIES SMALL TARGET " + Mathf.RoundToInt(small) + " on " + buttons[i].name);
+            }
+            Debug.Log("PlayModeScreenshot: ALLIES GRAPHICS " + name + " active visible " + live + ", text with words " + shown + ", live buttons " + liveButtons
+                      + ", smallest touch target " + smallestHit);
+            Debug.Log("PlayModeScreenshot: ALLIES BUTTONS " + name + ": " + names.Trim());
+            Debug.Log("PlayModeScreenshot: ALLIES FLAGS " + name + " HideOffline=" + SocialSwitch.HideOffline + ", A2Enabled=" + SocialSwitch.A2Enabled
+                      + ", CloudExpected=" + app.CloudExpected + ", router " + (app.Router.Current != null ? app.Router.Current.Id.ToString() : "nothing")
+                      + ", slim top bar " + (app.Router.Current != null && app.Router.Current.SlimTopBar));
+            if (core == "AlliesHub")
+                Debug.Log("PlayModeScreenshot: ALLIES DOORS " + name + " Friends rail nodes " + CountActiveNamed(screen.transform, "RailFriends")
+                          + ", Guild nav nodes " + CountActiveNamed(screen.transform, "NavGuild"));
+            if (core == "AlliesFriends") Debug.Log("PlayModeScreenshot: ALLIES FACE " + name + " offline face " + app.Router.Friends.IsOfflineFace);
+            if (core == "AlliesGuild") Debug.Log("PlayModeScreenshot: ALLIES FACE " + name + " offline face " + app.Router.Guild.IsOfflineFace);
         }
 
         // ================================================================== R62: the A2 Talents screen
@@ -5309,6 +5434,7 @@ namespace Emberfall.EditorTools
             // would photograph "Measuring..." or a reading still on its first batch.
             if ((name == "Talents" || IsR62Target(name)) && GameApp.Instance != null) GameApp.Instance.Router.Talents.FinishTrialForCapture();
             if (IsR62Target(name) && GameApp.Instance != null) LogR62(GameApp.Instance, name);
+            if (IsR63Target(name) && GameApp.Instance != null) LogR63(GameApp.Instance, name);
             if (name == "SettingsCredits" && GameApp.Instance != null) GameApp.Instance.Router.Settings.ScrollToEndForCapture();
             ButtonHierarchyCheck.Report(file);   // R53: one BUTTONCHECK line per capture, read by Tools/button-check-table.ps1
             ScreenCapture.CaptureScreenshot(OutputPath(file), 1);
