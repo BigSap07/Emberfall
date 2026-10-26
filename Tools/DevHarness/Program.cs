@@ -409,6 +409,8 @@ namespace Emberfall.DevHarness
             CheckR61Events(contentDir);
             // R62: the A2 Talents screen (R62TalentsChecks.cs).
             CheckR62Talents(contentDir);
+            // R66: every talent that costs output is labelled (R66TalentsChecks.cs).
+            CheckR66Talents(contentDir);
 
             // R63: Friends and Guild while the build has no cloud (R63AlliesChecks.cs).
             CheckR63Allies(contentDir);
@@ -29988,7 +29990,11 @@ namespace Emberfall.DevHarness
         ///
         /// A TRAP loses output and gives nothing back; it is on this list only because it cannot
         /// be repaired from content, and its note says what it is waiting on. A TRADE loses output
-        /// and buys something the output total cannot see, and its note names what.
+        /// and buys something the output total cannot see, and its note names what. A UTILITY
+        /// entry (R66, from the R65 audit's class of the same name) does not measurably lose its
+        /// hero's own output, it leaves it flat or a little up and buys a visible effect instead;
+        /// it is listed so the card can say so, and it is exempt from the "has stopped costing"
+        /// check below because it never had to lose to be on the list.
         /// </summary>
         private sealed class CostlyTalent
         {
@@ -30000,7 +30006,17 @@ namespace Emberfall.DevHarness
             new CostlyTalent("nysera_the_missing_arrow I", "TRADE",
                 "utility: the Dispel strips a buff off the body that targets her, which in the sweep is"
                 + " the Warden's Provoke, freeing the whole line's single-target aim. Her own output"
-                + " falls because her basic then leaves the body that was feeding Vanishing Mark") };
+                + " falls because her basic then leaves the body that was feeding Vanishing Mark"),
+            new CostlyTalent("cyrra_the_burden_bearer II", "UTILITY",
+                "output flat (+2 a fight in normal play): the Ward's store pays back as a heal when the Ward breaks"),
+            new CostlyTalent("edrin_the_distant_bell III", "UTILITY",
+                "output nearly flat (+0.7 percent in normal play): the deeper Resolve stack is the visible change"),
+            new CostlyTalent("isolde_the_slow_fading III", "UTILITY",
+                "output flat (+0.3 percent in normal play, nothing in the sweep arena): a finishing strike when Revelation expires on a full set of Traces"),
+            new CostlyTalent("oris_the_unwritten_path II", "UTILITY",
+                "output nearly flat (+0.8 percent in normal play): the Energy it moves is the visible change"),
+            new CostlyTalent("zella_the_slow_argument I", "UTILITY",
+                "output nearly flat (+0.9 percent in normal play): the enemy it leaves easier to affect is the visible change") };
 
         private static CostlyTalent CostlyTalentFor(string pair)
         {
@@ -30195,7 +30211,7 @@ namespace Emberfall.DevHarness
 
                     CostlyTalent known = CostlyTalentFor(pair);
                     if (loses && known == null) unlisted.Add(pair);
-                    if (!loses && known != null) left.Add(pair);
+                    if (!loses && known != null && known.Kind != "UTILITY") left.Add(pair);
 
                     string reading = string.Join("; ", parts.ToArray());
                     Line("  " + def.Name + " " + RomanOf(t) + "  " + reading
@@ -38176,6 +38192,15 @@ namespace Emberfall.DevHarness
             for (int i = 0; i < TalentAudit.Costly.Length; i++)
                 screen[TalentAudit.Costly[i].HeroId + "|" + TalentAudit.Costly[i].Selection] = TalentAudit.Costly[i].Trap;
             List<string> wrong = new List<string>();
+            // R66: the screen's LosesOutput flag is the harness kind, so a card can tell a talent that
+            // measurably loses its hero's own output from a UTILITY one that only buys a visible effect.
+            for (int i = 0; i < KnownCostlyTalents.Length; i++)
+            {
+                string[] kp = KnownCostlyTalents[i].Pair.Split(' ');
+                AuditedTalent at = TalentAudit.For(kp[0], kp.Length == 2 ? RomanValue(kp[1]) : 0);
+                if (at != null && at.LosesOutput != (KnownCostlyTalents[i].Kind != "UTILITY"))
+                    wrong.Add(KnownCostlyTalents[i].Pair + " is " + KnownCostlyTalents[i].Kind + " here and LosesOutput " + at.LosesOutput + " on the screen");
+            }
             foreach (KeyValuePair<string, bool> kv in harness)
             {
                 bool trap;

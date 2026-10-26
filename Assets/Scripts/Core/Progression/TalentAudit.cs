@@ -10,14 +10,21 @@ namespace Emberfall.Core.Progression
         /// False for a trade, which buys something the output total cannot see.</summary>
         public readonly bool Trap;
 
+        /// <summary>True when the audit read the hero's own output going DOWN with the talent picked,
+        /// in some arena that reaches it. False for a UTILITY entry: its own output is flat or a
+        /// little up, and what it buys is the visible effect the note names. A card that says
+        /// "costs output" for a False entry is saying more than the audit measured.</summary>
+        public readonly bool LosesOutput;
+
         /// <summary>One player-facing sentence: what it costs and what, if anything, it buys.</summary>
         public readonly string Note;
 
-        public AuditedTalent(string heroId, int selection, bool trap, string note)
+        public AuditedTalent(string heroId, int selection, bool trap, bool losesOutput, string note)
         {
             HeroId = heroId;
             Selection = selection;
             Trap = trap;
+            LosesOutput = losesOutput;
             Note = note;
         }
     }
@@ -25,7 +32,8 @@ namespace Emberfall.Core.Progression
     /// <summary>
     /// THE AUDITED LIST, as the game can read it: the talents Docs/PINOY-LIST.md section 2e and the
     /// harness's KnownCostlyTalents record as costing their own hero output across every arena that
-    /// reaches them.
+    /// reaches them, and since R66 the UTILITY talents of Docs/TALENTS-AUDIT, whose own output is
+    /// flat and which buy a visible effect instead (LosesOutput false).
     ///
     /// WHY THE SCREEN NEEDS IT AS WELL AS ITS OWN MEASUREMENT. TalentTrial measures one line, and
     /// in some lines a costly talent reads inside the noise - the harness reads each of these
@@ -33,7 +41,7 @@ namespace Emberfall.Core.Progression
     /// reading in a quiet line stand in for the audit would hide a cost exactly where it was
     /// quietest.
     ///
-    /// EVERY ENTRY IS A TRADE NOW, AND THERE ARE TWO. The two traps this list carried - Kael III
+    /// EVERY ENTRY IS A TRADE NOW. THE REST OF THIS NOTE IS THE STATE BEFORE R66, WHEN THERE WAS ONE. The two traps this list carried - Kael III
     /// and Mireth I - were rewritten rather than relabelled: both bought nothing, and both now buy
     /// something the fight can see. Three of the seven trades went the same way, for the same
     /// reason read one step further in: Rheia I paid two Energy off every Applied Revision for a
@@ -56,8 +64,18 @@ namespace Emberfall.Core.Progression
     {
         public static readonly AuditedTalent[] Costly =
         {
-            new AuditedTalent("nysera_the_missing_arrow", 1, false,
-                "Audited as a trade: Nysera deals less, and strips a buff off whoever targets her.")
+            new AuditedTalent("cyrra_the_burden_bearer", 2, false, false,
+                "Audited as a trade: Cyrra's own output barely moves; the store behind her Ward pays back as a heal when it breaks."),
+            new AuditedTalent("edrin_the_distant_bell", 3, false, false,
+                "Audited as a trade: Edrin's own output barely moves; it buys a deeper stack of Resolve that keeps his marked blows landing harder."),
+            new AuditedTalent("isolde_the_slow_fading", 3, false, false,
+                "Audited as a trade: Isolde's own output barely moves; it buys a finishing strike when Revelation expires on a full set of Traces."),
+            new AuditedTalent("nysera_the_missing_arrow", 1, false, true,
+                "Audited as a trade: Nysera deals less, and strips a buff off whoever targets her."),
+            new AuditedTalent("oris_the_unwritten_path", 2, false, false,
+                "Audited as a trade: Oris's own output barely moves; it buys Energy for his line and takes it off enemies near a full bar."),
+            new AuditedTalent("zella_the_slow_argument", 1, false, false,
+                "Audited as a trade: Zella's own output barely moves; it buys an enemy that is easier to affect and takes more from the whole line.")
         };
 
         public static AuditedTalent For(string heroId, int selection)
