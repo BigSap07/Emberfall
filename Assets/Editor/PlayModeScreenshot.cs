@@ -108,6 +108,7 @@ namespace Emberfall.EditorTools
         private const string FormationForceKey = "PlayModeScreenshot.FormationForce";
         private const string HeroesForceKey = "PlayModeScreenshot.HeroesForce";
         private const string HeroDetailForceKey = "PlayModeScreenshot.HeroDetailForce";
+        private const string OrdersForceKey = "PlayModeScreenshot.OrdersForce";
         private const string KitForceKey ="PlayModeScreenshot.UiKitForce";
         private const string KitWasKey = "PlayModeScreenshot.UiKitWas";
 
@@ -171,6 +172,7 @@ namespace Emberfall.EditorTools
             ApplyFormationForce();
             ApplyHeroesForce();
             ApplyHeroDetailForce();
+            ApplyOrdersForce();
             EditorApplication.update += Pump;
             EditorApplication.update += PollTriggerFile;
             EditorApplication.update += WatchdogTick;
@@ -233,6 +235,14 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(HeroDetailForceKey, 0);
             if (force != 0) HeroDetailA2Switch.Enabled = force == 1;
+        }
+
+        /// <summary>R59: the same for the Orders A2 switch (1 on, 2 off), set only by the R59 state targets.</summary>
+        private static void ApplyOrdersForce()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(OrdersForceKey, 0);
+            if (force != 0) OrdersA2Switch.Enabled = force == 1;
         }
 
         private static void PollTriggerFile()
@@ -879,6 +889,8 @@ namespace Emberfall.EditorTools
             ApplyHeroesForce();
             SessionState.SetInt(HeroDetailForceKey, R58Force(target));
             ApplyHeroDetailForce();
+            SessionState.SetInt(OrdersForceKey, R59Force(target));
+            ApplyOrdersForce();
             SessionState.SetBool(VerifiedKey, false);
             SessionState.SetString(TargetKey, target);
             SessionState.SetInt(WidthKey, width);
@@ -971,7 +983,7 @@ namespace Emberfall.EditorTools
         {
             if (!target.StartsWith("Screen:")) return 0;
             string name = target.Substring(7);
-            if (IsLoopScreen(name) || IsStorePassScreen(name)) return 1;
+            if (IsLoopScreen(name) || IsStorePassScreen(name) || IsR59Target(name)) return 1;
             return name == "HubLoopOff" ? 2 : 0;
         }
 
@@ -1614,6 +1626,11 @@ namespace Emberfall.EditorTools
                 HeroDetailA2Switch.Enabled = HeroDetailA2Switch.ShippedDefault;
                 SessionState.SetInt(HeroDetailForceKey, 0);
             }
+            if (SessionState.GetInt(OrdersForceKey, 0) != 0)
+            {
+                OrdersA2Switch.Enabled = OrdersA2Switch.ShippedDefault;
+                SessionState.SetInt(OrdersForceKey, 0);
+            }
             R46Restore();
             R28bRestore();
             SessionState.SetInt(ReplayStageKey, 0);
@@ -2243,6 +2260,151 @@ namespace Emberfall.EditorTools
             }
         }
 
+        // ================================================================== R59: the Daily Orders screen
+        //
+        // Four states of the A2 Daily Orders screen, each with a Legacy twin that forces OrdersA2Switch off and shows the page
+        // as it was before R59 on the same seeded profile (DailyLoopSwitch is forced on for all of them):
+        //
+        //   Screen:OrdersMixed     one order claimed, one finished and waiting, one part way, the login day waiting
+        //   Screen:OrdersNothing   nothing claimable: orders part way, the login already taken
+        //   Screen:OrdersChest     all five orders claimed, so the daily chest can be opened; the login taken
+        //   Screen:OrdersLogin     orders part way, three login days taken, so day 4 is waiting
+        //
+        // The seed goes through DailyLoop calls on the clock the page reads and runs on the scratch identity only.
+        // Each shot logs the fonts, the smallest size, the visible graphics and the buttons.
+
+        private static bool IsR59Target(string name)
+        {
+            string core = name.EndsWith("Legacy") ? name.Substring(0, name.Length - 6) : name;
+            return core == "OrdersMixed" || core == "OrdersNothing" || core == "OrdersChest" || core == "OrdersLogin";
+        }
+
+        private static int R59Force(string target)
+        {
+            string name = target.StartsWith("Screen:") ? target.Substring(7) : target;
+            if (!IsR59Target(name)) return 0;
+            return name.EndsWith("Legacy") ? 2 : 1;
+        }
+
+        private static void SeedR59(GameApp app, string state)
+        {
+            GameSession session = app.Session;
+            long now = TimeUtil.NowUnix();
+            List<StageDef> stages = session.Content.AllStages;
+            for (int i = 0; i < stages.Count && i < 16; i++) session.GrantBattleResult(stages[i], true, now);
+            session.Profile.DailyLoop = new DailyLoopState();
+            session.Profile.Gold += 5000;
+            DailyLoop.Roll(session, now);
+
+            switch (state)
+            {
+                case "Mixed":
+                    FinishOrder(session, 0, now, 1f, true);
+                    FinishOrder(session, 1, now, 1f, false);
+                    FinishOrder(session, 2, now, 0.5f, false);
+                    break;
+                case "Nothing":
+                    FinishOrder(session, 0, now, 0.67f, false);
+                    FinishOrder(session, 2, now, 0.3f, false);
+                    DailyLoop.ClaimCalendar(session, now);
+                    break;
+                case "Chest":
+                    for (int i = 0; i < 5; i++) FinishOrder(session, i, now, 1f, true);
+                    DailyLoop.ClaimCalendar(session, now);
+                    break;
+                case "Login":
+                    for (int d = 3; d >= 1; d--) DailyLoop.ClaimCalendar(session, now - d * 86400L);
+                    FinishOrder(session, 0, now, 0.4f, false);
+                    FinishOrder(session, 2, now, 0.6f, false);
+                    break;
+            }
+            app.RefreshHud();
+            LoopBoard board = DailyLoop.Board(session, now);
+            int ready = 0;
+            for (int i = 0; i < board.Orders.Count; i++) if (board.Orders[i].CanClaim) ready++;
+            Debug.Log("PlayModeScreenshot: ORDERS seeded " + state + ": orders ready " + ready + ", daily chest " + board.ChestCanClaim
+                      + ", weekly chest " + board.WeeklyCanClaim + ", login " + board.CalendarCanClaim);
+        }
+
+        private static void PumpR59(GameApp app, string name, int frame, int slot)
+        {
+            const int ShowAt = 10;
+            const int ShotAt = ShowAt + 120;
+            if (frame < ShowAt) return;
+            bool legacy = name.EndsWith("Legacy");
+            string state = name.Replace("Legacy", "").Replace("Orders", "");
+
+            if (frame == ShowAt)
+            {
+                if (!EditorScratchIdentity.IsScratch)
+                {
+                    Debug.LogError("PlayModeScreenshot: " + name + " seeds a profile, so it only runs on the scratch identity. Skipping.");
+                    SessionState.SetInt(StageKey, slot + 1);
+                    return;
+                }
+                if (app.Router.Orders == null)
+                {
+                    Debug.LogError("PlayModeScreenshot: " + name + " needs the Orders page, and the daily loop is off. Skipping.");
+                    SessionState.SetInt(StageKey, slot + 1);
+                    return;
+                }
+                GameSession session = app.Session;
+                PlayerProfile fresh = GameSession.CreateNewProfile(session.Content, TimeUtil.NowUnix());
+                Onboarding.MarkComplete(fresh);
+                SaveService.Save(fresh);
+                app.AdoptSaveFromDisk();
+                SeedR59(app, state);
+                app.Router.Show(ScreenId.Orders);
+                Debug.Log("PlayModeScreenshot: showing " + name + ", OrdersA2Switch.Enabled=" + OrdersA2Switch.Enabled
+                          + ", IsA2=" + app.Router.Orders.IsA2);
+                return;
+            }
+
+            if (frame == ShotAt - 20) Canvas.ForceUpdateCanvases();
+            if (frame < ShotAt) KeepGameViewFresh(frame);
+            if (frame == ShotAt)
+            {
+                UnityEngine.UI.Text[] texts = app.Router.Orders.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+                Dictionary<string, int> byFont = new Dictionary<string, int>();
+                int smallest = int.MaxValue;
+                int shown = 0;
+                for (int i = 0; i < texts.Length; i++)
+                {
+                    string fontName = texts[i].font != null ? texts[i].font.name : "none";
+                    int n;
+                    byFont.TryGetValue(fontName, out n);
+                    byFont[fontName] = n + 1;
+                    if (!legacy && !fontName.StartsWith("Nunito") && !fontName.StartsWith("LilitaOne"))
+                        Debug.Log("PlayModeScreenshot: ORDERS FONTS other font '" + fontName + "' on " + texts[i].transform.parent.name + "/"
+                                  + texts[i].name + " text '" + texts[i].text + "' active=" + texts[i].gameObject.activeInHierarchy);
+                    if (texts[i].gameObject.activeInHierarchy && texts[i].text.Length > 0)
+                    {
+                        shown++;
+                        int size = texts[i].resizeTextForBestFit ? texts[i].resizeTextMinSize : texts[i].fontSize;
+                        if (size < smallest) smallest = size;
+                        if (!legacy && size < 22)
+                            Debug.Log("PlayModeScreenshot: ORDERS SMALL TEXT " + size + " on " + texts[i].transform.parent.name + "/"
+                                      + texts[i].name + " '" + texts[i].text + "'");
+                    }
+                }
+                string summary = "";
+                foreach (KeyValuePair<string, int> pair in byFont) summary += pair.Key + "=" + pair.Value + " ";
+                Debug.Log("PlayModeScreenshot: " + A2Kit.FontReport() + ", FontsLoaded=" + A2Kit.FontsLoaded);
+                Debug.Log("PlayModeScreenshot: ORDERS FONTS " + name + " on screen (" + texts.Length + " Text components, " + shown + " with text): "
+                          + summary.Trim() + ", smallest active size " + smallest);
+                UnityEngine.UI.Graphic[] graphics = app.Router.Orders.GetComponentsInChildren<UnityEngine.UI.Graphic>(false);
+                int live = 0;
+                for (int i = 0; i < graphics.Length; i++) if (graphics[i].gameObject.activeInHierarchy && graphics[i].color.a > 0.01f) live++;
+                UnityEngine.UI.Button[] buttons = app.Router.Orders.GetComponentsInChildren<UnityEngine.UI.Button>(false);
+                int liveButtons = 0;
+                for (int i = 0; i < buttons.Length; i++) if (buttons[i].gameObject.activeInHierarchy && buttons[i].interactable) liveButtons++;
+                Debug.Log("PlayModeScreenshot: ORDERS GRAPHICS " + name + " active visible " + live + ", text with words " + shown + ", live buttons " + liveButtons);
+                Debug.Log("PlayModeScreenshot: shot of " + name + ", router shows "
+                          + (app.Router.Current != null ? app.Router.Current.Id.ToString() : "nothing"));
+                Shoot(name, frame, slot);
+            }
+        }
+
         private static void PumpR28b(GameApp app, string name, int frame, int slot)
         {
             const int ShowAt = 10;
@@ -2702,6 +2864,7 @@ namespace Emberfall.EditorTools
             if (IsR55Target(name)) { PumpR55(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsR57Target(name)) { PumpR57(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsR58Target(name)) { PumpR58(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
+            if (IsR59Target(name)) { PumpR59(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             // R24: BattleSkin is Battle with Azure Kael, an owned test skin, worn by the line's first hero.
             bool skinBattle = name == "BattleSkin";
             if (skinBattle) name = "Battle";

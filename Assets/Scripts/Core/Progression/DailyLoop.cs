@@ -23,6 +23,8 @@ namespace Emberfall.Core.Progression
     {
         public string Id = "";
         public string Line = "";
+        /// <summary>R59: what the order counts, so the screen can pick its icon without reading content.</summary>
+        public OrderKind Kind;
         public int Progress;
         public int Target = 1;
         public bool Done;
@@ -378,6 +380,7 @@ namespace Emberfall.Core.Progression
                 OrderView v = new OrderView();
                 v.Id = d.Id;
                 v.Line = d.Line;
+                v.Kind = d.Kind;
                 v.Target = d.Target;
                 v.Progress = Math.Min(d.Target, st.Orders[i].Progress);
                 v.Done = v.Progress >= d.Target;

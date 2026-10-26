@@ -92,6 +92,18 @@ about reasoning.
   `Talents`, `Fusion`, `Obtain`, `Formation`, `Skin`). Capture targets are `HeroDetailStats`, `HeroDetailSkills`,
   `HeroDetailGear`, `HeroDetailLocked` and `HeroDetailAscend`, with `Legacy` twins for Stats, Locked and Ascend.
   `R58HeroDetailChecks.cs` pins the switch, the tabs, the one Primary, the node names and the size floors.
+- **The A2 Daily Orders screen** (`OrdersScreenA2.cs`, the A2 half of the partial `OrdersScreen`; the old `Build`
+  stays beside it). The switch is `OrdersA2Switch` in Core, on by default, and `EMBERFALL_ORDERS_A2_OFF` gives the
+  old screen back. The job is to collect what is ready and see what is close. One cream panel on the left holds the
+  five orders as rows (icon, one line, progress as "3 / 5", the reward, and a CLAIM only when there is something
+  to claim). Two cards on the right: the daily and weekly chest (OPEN CHEST only when openable) and today's login
+  reward. The game has no claim-all, so the first claimable thing in screen order takes the one orange Primary and
+  every later claim is a Secondary; nothing claimable means no Primary and a hint line that names the closest
+  order. WAYFARER'S ROAD is a Quiet link beside the title, drawn only while the Road is open. `OrdersPick` holds the
+  words and the order, and `OrderView.Kind` carries the order kind so the screen can pick an icon without reading
+  content. The claims still go through the handlers in `OrdersScreen.cs`; nothing about rules, rewards, saves or art
+  changed. Capture targets are `OrdersMixed`, `OrdersNothing`, `OrdersChest` and `OrdersLogin`, each with a `Legacy`
+  twin. `R59OrdersChecks.cs` pins the switch, the one Primary, the node names and the size floors.
 
 ## The instruments
 

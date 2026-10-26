@@ -824,7 +824,7 @@ namespace Emberfall.DevHarness
             foreach (string file in Directory.GetFiles(ui, "*.cs", SearchOption.AllDirectories))
             {
                 string name = Path.GetFileName(file);
-                if (name == "OrdersScreen.cs") continue;
+                if (name == "OrdersScreen.cs" || name == "OrdersScreenA2.cs") continue;   // R59: the A2 half of the same partial class
                 string text = File.ReadAllText(file);
                 if (text.Contains("OrderView") || text.Contains("CalendarView")) others.Add(name);
             }

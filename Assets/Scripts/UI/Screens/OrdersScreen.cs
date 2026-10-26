@@ -20,7 +20,7 @@ namespace Emberfall.UI.Screens
     /// Rewards are shown as minutes or hours of idle income with the gold and shards they are worth
     /// at the player's frontier today, because that is what the rules pay.
     /// </summary>
-    public sealed class OrdersScreen : UIScreen
+    public sealed partial class OrdersScreen : UIScreen
     {
         public override ScreenId Id { get { return ScreenId.Orders; } }
 
@@ -63,6 +63,8 @@ namespace Emberfall.UI.Screens
 
         protected override void Build()
         {
+            if (OrdersA2Switch.Enabled) { BuildA2(); return; }
+
             EmberforgeUI.Ground(Root);
             ScreenChrome.ForgedHeader(Root, "DAILY ORDERS", Router, out _headerSubtitle);
             if (WayfarersRoadSwitch.Enabled) BuildRoadDoor();
@@ -113,6 +115,7 @@ namespace Emberfall.UI.Screens
 
         private void Rebuild()
         {
+            if (_a2) { RebuildA2(); return; }
             long now = TimeUtil.NowUnix();
             LoopBoard board = DailyLoop.Board(App.Session, now);
             _primaryGiven = false;
