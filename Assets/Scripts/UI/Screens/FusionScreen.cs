@@ -221,7 +221,8 @@ namespace Emberfall.UI.Screens
         private UIButton _clearButton;
         private UIButton _actButton;
 
-        // F1, the fusion ceremony (FusionCeremonySwitch). Both stay null with the switch off, which is the page as it was.
+        // F1, the fusion ceremony (FusionCeremonySwitch), and F2, the ascension ceremony (AscensionCeremonySwitch). One hold
+        // ring and one player serve both tabs; all three stay null with both switches off, which is the page as it was.
         private HoldToCommit _hold;
         private CeremonyPlayer _ceremony;
         private SfxSummonAudio _ceremonyAudio;
@@ -674,10 +675,10 @@ namespace Emberfall.UI.Screens
                           new Vector2(1f, 0f));
             _actButton.OnClick(Act);
 
-            // F1: with the ceremony on, a conversion is committed by holding the Primary, not by tapping it. The ring is
-            // only live on the convert tab (Rebuild); ascension keeps its tap until F2.
-            if (FusionCeremonySwitch.Enabled)
-                _hold = HoldToCommit.Attach(_actButton, 560f, 88f, A2Kit.StarGold, CanCommitConvert, DoConvertCeremony);
+            // F1 and F2: with a ceremony on, its action is committed by holding the Primary, not by tapping it. The ring is
+            // live only on a tab whose own switch is on (Rebuild), so either switch off leaves that tab's tap exactly as it was.
+            if (FusionCeremonySwitch.Enabled || AscensionCeremonySwitch.Enabled)
+                _hold = HoldToCommit.Attach(_actButton, 560f, 88f, A2Kit.StarGold, CanCommitHold, CommitHold);
         }
 
         // ------------------------------------------------------------------ show and repaint
@@ -795,7 +796,7 @@ namespace Emberfall.UI.Screens
             _clearButton.Root.gameObject.SetActive(_convertTab);
             _pointsRoot.gameObject.SetActive(_convertTab);
             _pointsLabel.gameObject.SetActive(_convertTab);
-            if (_hold != null) _hold.SetActive(_convertTab);
+            if (_hold != null) _hold.SetActive(_convertTab ? ConvertHolds : AscendHolds);
 
             if (_convertTab) RefreshConvert();
             else RefreshAscend();
@@ -875,7 +876,7 @@ namespace Emberfall.UI.Screens
                 _opensLine.text = "";
             }
 
-            _statusNote.text = preview.Possible ? "" : preview.Blocker;
+            _statusNote.text = preview.Possible ? (AscendHolds ? AscendHoldHint : "") : preview.Blocker;
             _actButton.SetText(preview.HasNextTier ? "ASCEND TO TIER " + preview.ToTier : "ASCEND");
             _actButton.Interactable = preview.Possible;
         }
@@ -985,7 +986,7 @@ namespace Emberfall.UI.Screens
             _pointsLabel.color = points >= required ? UITheme.Success : Emberforge.TextGold;
 
             string blocker = session.ConversionBlocker(_target, _bodies);
-            _statusNote.text = blocker != null ? blocker : _hold != null ? HoldHint : "";
+            _statusNote.text = blocker != null ? blocker : ConvertHolds ? HoldHint : "";
             _clearButton.Interactable = _bodies.Count > 0;
             _actButton.SetText("CONVERT TO " + Article(_target).ToUpperInvariant() + " "
                                + _target.ToString().ToUpperInvariant() + " 5-STAR");
@@ -1159,14 +1160,42 @@ namespace Emberfall.UI.Screens
             if (_convertTab)
             {
                 // F1: the click that ends a completed hold is not a second conversion, and a plain tap only says how.
-                if (_hold != null)
+                if (ConvertHolds)
                 {
                     if (!_hold.ConsumeCommitted() && _actButton.Interactable) App.Notify(HoldHint);
                     return;
                 }
                 DoConvert();
             }
-            else DoAscend();
+            else
+            {
+                // F2: the same for an ascension. With its switch off this is the old tap.
+                if (AscendHolds)
+                {
+                    if (!_hold.ConsumeCommitted() && _actButton.Interactable) App.Notify(AscendHoldHint);
+                    return;
+                }
+                DoAscend();
+            }
+        }
+
+        /// <summary>F1: the convert tab commits by a hold. False with FusionCeremonySwitch off, whatever F2 does.</summary>
+        private bool ConvertHolds { get { return _hold != null && FusionCeremonySwitch.Enabled; } }
+
+        /// <summary>F2: the ascend tab commits by a hold. False with AscensionCeremonySwitch off, whatever F1 does.</summary>
+        private bool AscendHolds { get { return _hold != null && AscensionCeremonySwitch.Enabled; } }
+
+        /// <summary>Whether a hold may start on the tab showing.</summary>
+        private bool CanCommitHold()
+        {
+            return _convertTab ? ConvertHolds && CanCommitConvert() : AscendHolds && CanCommitAscend();
+        }
+
+        /// <summary>A completed hold runs the tab's own ceremony path.</summary>
+        private void CommitHold()
+        {
+            if (_convertTab) DoConvertCeremony();
+            else DoAscendCeremony();
         }
 
         private void DoAscend()
@@ -1328,6 +1357,107 @@ namespace Emberfall.UI.Screens
             _ceremony.Play(inputs, reveal, _ceremonyAudio, Rebuild);
         }
 
+        // ------------------------------------------------------------------ F2: the ascension ceremony
+
+        /// <summary>What the status line says when an ascension is ready and its ceremony is on.</summary>
+        private const string AscendHoldHint = "Hold the button to ascend. Letting go early costs nothing.";
+
+        /// <summary>Whether an ascension hold may start: the ascend tab, a hero the preview says can step, and no
+        /// ceremony already playing.</summary>
+        private bool CanCommitAscend()
+        {
+            if (_convertTab || _subject == null || (_ceremony != null && _ceremony.Running)) return false;
+            return App.Session.PreviewAscension(_subject).Possible;
+        }
+
+        /// <summary>
+        /// The ascension with the ceremony on, run when a hold completes. THE GAME DECIDES FIRST: GameSession.Ascend takes
+        /// the step exactly as DoAscend's tap does, and the save is written at once with SaveNow rather than queued, so the
+        /// new tier is on disk before the ceremony draws a frame. Every figure the ceremony shows is read here, off the
+        /// preview before the step and off the hero after it; the ceremony only plays them.
+        /// </summary>
+        private void DoAscendCeremony()
+        {
+            if (!CanCommitAscend()) return;
+
+            HeroInstance hero = _subject;
+            HeroDef def = hero.Def;
+            // The before figures and where the copies sit, read before Ascend spends them.
+            AscensionPreview preview = App.Session.PreviewAscension(hero);
+            int powerBefore = hero.Power;
+            List<CeremonyInput> inputs = AscendInputs(hero, preview.CopiesNeeded);
+
+            AscensionResult result = App.Session.Ascend(hero);
+            if (!result.Success)
+            {
+                App.Notify(result.Message);
+                Rebuild();
+                return;
+            }
+
+            App.SaveNow();
+            App.RefreshHud();
+            Rebuild();
+            PlayAscendCeremony(hero, preview, result, powerBefore, inputs);
+        }
+
+        /// <summary>The spent copies, each rising from the hero's row in the list, which is where the page counts its spares.
+        /// The row is held inside the visible part of the list the way CeremonyInputs holds a cell, and the copies sit side by
+        /// side along it.</summary>
+        private List<CeremonyInput> AscendInputs(HeroInstance hero, int copies)
+        {
+            List<CeremonyInput> inputs = new List<CeremonyInput>();
+            ScrollRect scroll = _heroList.GetComponentInParent<ScrollRect>();
+            RectTransform view = scroll != null && scroll.viewport != null ? scroll.viewport : _heroList;
+            int row = _heroRows.IndexOf(hero);
+            RectTransform cell = row >= 0 && row < _heroCards.Count ? _heroCards[row].Root : null;
+            Vector3 local = view.InverseTransformPoint(InsideView(view, cell));
+            for (int i = 0; i < copies; i++)
+            {
+                CeremonyInput input = new CeremonyInput();
+                input.Def = hero.Def;
+                input.Stars = hero.Def.Stars;
+                input.WorldFrom = view.TransformPoint(local + new Vector3(70f * (i - (copies - 1) * 0.5f), 0f, 0f));
+                inputs.Add(input);
+            }
+            return inputs;
+        }
+
+        private void PlayAscendCeremony(HeroInstance hero, AscensionPreview preview, AscensionResult result,
+                                        int powerBefore, List<CeremonyInput> inputs)
+        {
+            if (_ceremony == null) _ceremony = CeremonyPlayer.Build(App.OverlayLayer);
+            if (_ceremonyAudio == null) _ceremonyAudio = new SfxSummonAudio(App.Audio);
+
+            HeroDef def = hero.Def;
+            CeremonyReveal reveal = new CeremonyReveal();
+            reveal.Hero = def;
+            reveal.Visual = HeroSkins.VisualFor(def.Visual, HeroSkins.Worn(App.Session.Profile, hero, App.Session.Content));
+            reveal.Stars = def.Stars;
+            reveal.IsNew = false;
+            reveal.Tag = AscensionTiming.Tag;
+            reveal.TagNote = AscensionTiming.TagNote(result.ToTier);
+            reveal.ContinueLabel = "CONTINUE";
+
+            CeremonyAscension ascension = new CeremonyAscension();
+            ascension.FromTier = result.FromTier;
+            ascension.ToTier = result.ToTier;
+            ascension.TierStars = StatMath.MaxAscensionTier(App.Session.Balance);
+            ascension.TierLevelBefore = preview.TierLevelBefore;
+            ascension.TierLevelAfter = App.Session.TierLevelOf(hero);
+            ascension.TierCapBefore = preview.TierCapBefore;
+            ascension.TierCapAfter = preview.TierCapAfter;
+            ascension.PowerBefore = powerBefore;
+            ascension.PowerAfter = hero.Power;
+            int slot = SlotOpenedByTier(result.ToTier);
+            PassiveDef opened = slot > 0 ? def.TalentAt(slot) : null;
+            ascension.TalentSlot = opened != null ? slot : 0;
+            ascension.TalentName = opened != null ? opened.Name : "";
+            reveal.Ascension = ascension;
+
+            _ceremony.Play(inputs, reveal, _ceremonyAudio, Rebuild);
+        }
+
         public override void OnHide()
         {
             // The result is already granted and saved, so a page going away mid-ceremony loses nothing by not finishing.
@@ -1372,7 +1502,7 @@ namespace Emberfall.UI.Screens
         /// <summary>Shows the hold ring part filled, with no finger, for the Commit frame. False with the ceremony off.</summary>
         public bool CaptureHold(float fill)
         {
-            if (_hold == null) return false;
+            if (!ConvertHolds) return false;
             _hold.ShowFill(fill);
             return true;
         }
@@ -1381,12 +1511,37 @@ namespace Emberfall.UI.Screens
         /// holds the ceremony at freezeAt on its own clock. Returns the ceremony, or null when none is playing.</summary>
         public CeremonyPlayer CaptureCommit(float freezeAt)
         {
-            if (_hold == null)
+            if (!ConvertHolds)
             {
                 DoConvert();
                 return null;
             }
             DoConvertCeremony();
+            if (_ceremony == null || !_ceremony.Running) return null;
+            _ceremony.FreezeAt(freezeAt);
+            return _ceremony;
+        }
+
+        // ------------------------------------------------------------------ capture hooks (PlayModeScreenshot, F2)
+
+        /// <summary>Shows the hold ring part filled on the ascend tab, for the Commit frame. False with the ceremony off.</summary>
+        public bool CaptureAscendHold(float fill)
+        {
+            if (_convertTab || !AscendHolds) return false;
+            _hold.ShowFill(fill);
+            return true;
+        }
+
+        /// <summary>Runs the real ascension exactly as a completed hold (ceremony on) or a tap (ceremony off) would, then
+        /// holds the ceremony at freezeAt on its own clock. Returns the ceremony, or null when none is playing.</summary>
+        public CeremonyPlayer CaptureAscendCommit(float freezeAt)
+        {
+            if (!AscendHolds)
+            {
+                DoAscend();
+                return null;
+            }
+            DoAscendCeremony();
             if (_ceremony == null || !_ceremony.Running) return null;
             _ceremony.FreezeAt(freezeAt);
             return _ceremony;

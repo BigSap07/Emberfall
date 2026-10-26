@@ -432,6 +432,8 @@ namespace Emberfall.DevHarness
             CheckP1Polish(contentDir);
             // F1: the fusion ceremony, hold to commit and the shared ceremony player (F1CeremonyChecks.cs).
             CheckF1Ceremony(contentDir);
+            // F2: the ascension ceremony, F1's player on the ascend tab (F2CeremonyChecks.cs).
+            CheckF2Ceremony(contentDir);
             // R28 UI: the Leaderboards screen and the REMINDERS card, read and run (R28UiChecks.cs).
             CheckR28Ui(content, contentDir);
             // R28 builder b: the guild dungeon ladder screen and the rewarded ad block, as built (R28AdsLadderUiChecks.cs).
