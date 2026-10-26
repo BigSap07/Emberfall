@@ -358,12 +358,54 @@ namespace UnityEngine.EventSystems
         public GameObject firstSelectedGameObject { get; set; }
         public void SetSelectedGameObject(GameObject go) { }
         public bool IsPointerOverGameObject() { return false; }
+        public void RaycastAll(PointerEventData eventData, System.Collections.Generic.List<RaycastResult> raycastResults) { }
     }
 
-    public class PointerEventData { public Vector2 position; }
-    public interface IPointerClickHandler { void OnPointerClick(PointerEventData eventData); }
-    public interface IPointerDownHandler { void OnPointerDown(PointerEventData eventData); }
-    public interface IPointerUpHandler { void OnPointerUp(PointerEventData eventData); }
-    public interface IPointerEnterHandler { void OnPointerEnter(PointerEventData eventData); }
-    public interface IPointerExitHandler { void OnPointerExit(PointerEventData eventData); }
+    public struct RaycastResult { public GameObject gameObject; }
+    public interface IEventSystemHandler { }
+    public class BaseEventData { }
+    public class PointerEventData : BaseEventData
+    {
+        public enum InputButton { Left = 0, Right = 1, Middle = 2 }
+        public Vector2 position;
+        public Vector2 pressPosition;
+        public InputButton button;
+        public int clickCount;
+        public float clickTime;
+        public bool eligibleForClick;
+        public GameObject pointerEnter;
+        public GameObject pointerPress;
+        public GameObject rawPointerPress;
+        public RaycastResult pointerCurrentRaycast;
+        public RaycastResult pointerPressRaycast;
+        public PointerEventData(EventSystem eventSystem) { }
+    }
+    public interface IPointerClickHandler : IEventSystemHandler { void OnPointerClick(PointerEventData eventData); }
+    public interface IPointerDownHandler : IEventSystemHandler { void OnPointerDown(PointerEventData eventData); }
+    public interface IPointerUpHandler : IEventSystemHandler { void OnPointerUp(PointerEventData eventData); }
+    public interface IPointerEnterHandler : IEventSystemHandler { void OnPointerEnter(PointerEventData eventData); }
+    public interface IPointerExitHandler : IEventSystemHandler { void OnPointerExit(PointerEventData eventData); }
+
+    public delegate void EventFunction<T1>(T1 handler, BaseEventData eventData);
+
+    /// <summary>Only the pointer handlers and the three calls the editor tap driver (Assets/Editor/TapTests.cs) makes.</summary>
+    public static class ExecuteEvents
+    {
+        public static EventFunction<IPointerEnterHandler> pointerEnterHandler { get { return null; } }
+        public static EventFunction<IPointerExitHandler> pointerExitHandler { get { return null; } }
+        public static EventFunction<IPointerDownHandler> pointerDownHandler { get { return null; } }
+        public static EventFunction<IPointerUpHandler> pointerUpHandler { get { return null; } }
+        public static EventFunction<IPointerClickHandler> pointerClickHandler { get { return null; } }
+        public static bool Execute<T>(GameObject target, BaseEventData eventData, EventFunction<T> functor) where T : IEventSystemHandler { return false; }
+        public static GameObject ExecuteHierarchy<T>(GameObject root, BaseEventData eventData, EventFunction<T> callbackFunction) where T : IEventSystemHandler { return null; }
+        public static GameObject GetEventHandler<T>(GameObject root) where T : IEventSystemHandler { return null; }
+    }
+}
+
+namespace UnityEngine
+{
+    public static class RectTransformUtility
+    {
+        public static Vector2 WorldToScreenPoint(Camera cam, Vector3 worldPoint) { return new Vector2(worldPoint.x, worldPoint.y); }
+    }
 }
