@@ -4995,3 +4995,317 @@ every ad state in each of the three places, at 1920x1080 and 2400x1080); the sam
 The fix is a call about what the screen shows: more seeds for an unclear reading, and an
   `Unclear` line that prints its estimate and how many fights it changed, rather than a word that
   reads as zero.
+
+## Displaced by the P3 refresh (2026-10-26)
+
+Everything below was in `DESIGN-BUILD-ORDER.md` as of 2026-10-24 and was replaced by the 2026-10-26 refresh,
+verbatim and unedited. The A2 screen paragraphs are the longest part; the current status of each screen is
+the table in **Where it stands**, and the reasoning is here.
+
+### Was: the checked-against paragraph
+
+Checked against the repository on 2026-10-24. The combat, content and hero sections were last
+checked in run R39, against a live `validate_heroes.py` run. The UI, art and build sections were
+checked in run R46, against a live full `Tools/build-check.ps1` run and the files themselves, not
+against this document's own prior claims.
+Where this file and the archive disagree, this file is right about status and the archive is right
+about reasoning.
+
+### Was: Where it stands (2026-10-24), including the A2 screen paragraphs R55 to R64, the icons and the hero idle
+
+### Where it stands (2026-10-24)
+
+- **Roster.** 94 heroes, every one authored: 30 five-star, 26 four-star, 18 three-star, 12 two-star
+  and 8 one-star, with 90 talents. `validate_heroes.py` on `heroes.json` reads 0 fail, 0 warn.
+- **Hero art.** 31 of the 94 have a delivered sprite sheet (the 30 five-stars and one four-star).
+  The other 63 carry `visual.spriteStatus` `pending` and stand as mannequins.
+- **Screens.** 39 `*Screen.cs` presenters in `Assets/Scripts/UI/Screens`, with the cards and shared
+  helpers beside them (43 files). Every one of the 38 `ScreenId` values has at least one
+  `PlayModeScreenshot` target, so no screen is without a capture (R46 added GuildTech,
+  GuildDungeon, GuildFloor, GuildDungeonResult, GuildDungeonBoards and Bag). A target is one state
+  of a screen: not every state of every screen has one.
+- **Talents observed.** All 90 are seen changing a fight: 69 in the sweep arena, and the 21 it
+  leaves dark are raised on purpose in `TalentRaiseChecks.cs`, which names a reason for any talent
+  no legal lineup can raise (there is none).
+- **Landed since 2026-09-21, runs R15 to R46.** The feel pass (R15), the core balance re-solve
+  (R16), the core gaps and the ability card (R17), the Store (R19), the UI kit (R20), the battle
+  background wiring (R21), the speed pass (R23), late-game spending (R24), the test store and UI
+  polish (R26), the friends build plumbing (R27), the guild dungeon ladder, leaderboards, reminders
+  and rewarded ads screens (R28), the battle formation table and its retune (R29), and the run
+  tooling (R30): CI green on `ubuntu-latest`, the guard hooks, the queue runner and the cockpit, the
+  UI layout pass (R42), the UI art import (R43 to R45) and the R46 round: capture targets and layout
+  fixes for the guild screens, Bag and Inventory, Wayfarers Road reward icons, Android texture
+  compression for backdrops, and a size check of the R44 and R45 screens (see Next).
+  Accounts, cloud save, guilds, friends and duels were already in place and are described below.
+  Each has its own section.
+- **The A2 Formation screen (R55), the pilot of the screen language.** `FormationScreenA2.cs` is the
+  second half of `FormationScreen` and is on by default through `FormationA2Switch` (set
+  `EMBERFALL_FORMATION_A2_OFF` to get the old screen back; the old `Build` is kept). It is built from
+  `A2Kit` (cream plates, one Primary button, Lilita One and Nunito from `Resources/Fonts`, licence files
+  beside them) and the pure rules in `SquadPick`. Interactions: tap a roster hero then a slot, swap,
+  remove, a detail card with the squad power change, an aspect filter, AUTO FILL (`NormaliseTeam`) and
+  CONFIRM (save, then `Router.Back`). Drag is not built (the UI shim has no drag handlers). Remove is
+  not durable across a reload, because `NormaliseTeam` refills empty slots on load. The capture targets
+  are `FormationPick`, `FormationFull` and `FormationFilter` with `Legacy` twins for the old screen, and
+  `R55FormationChecks.cs` proves the rules and the names the onboarding coach and `FeatureLockView` find.
+- **The A2 skin on every shared widget (R56).** `A2Skin.cs` sits in front of `EmberforgeSkin.Get` and
+  answers the shared widget slots in `EmberforgeUI` (panel, plain panel, sunken well, button plates, discs,
+  ribbon, tabs, pills, progress bars, rule) with A2 sprites of the same geometry, so no screen layout
+  moves, and swaps `Emberforge.UiFont` to Nunito Bold and `TitleFont` to Lilita One. `ForgeButtonKind` and
+  its 172 call sites are unchanged, so the Primary counts match R53. Text on a cream plate is mapped to
+  its ink twin when built and held there by `A2InkGuard`; a screen whose children sit on a dark backing
+  of their own marks the node with `A2DarkBacking`. `SkinA2Switch` is on by default
+  (`EMBERFALL_SKIN_A2_OFF` gives the old look); `R56SkinChecks.cs` pins the slot list and the switch.
+  The Hub name tags, rarity chips, hero frames and jewel art are not re-skinned. `FormationScreenA2` is
+  untouched and its 12 captures are pixel-identical to before.
+- **The A2 Heroes screen and the true five point star (R57).** `HeroesScreenA2.cs` is the second half of
+  `HeroesScreen` and is on by default through `HeroesA2Switch` (set `EMBERFALL_HEROES_A2_OFF` to get the old
+  screen back; the old `Build` is kept). One cream panel holds the aspect filter, the hero count, one SORT
+  control (`HeroesPick.NextSort`: Power, Level, Stars, Aspect), the roster of Formation tiles (owned first,
+  locked trailing and dimmed, one mark per tile: check for the squad, padlock for locked). The roster takes the
+  whole panel (eight columns of tiles at least 190 wide at 1920) and one tap on a tile opens `HeroDetail` for
+  that hero, the normal screen for an owned hero and the locked preview for one not yet summoned. There is no
+  selected tile, no detail card and no Primary on this browse screen; the coach points at `Card0`. The screen sets `UIScreen.SlimTopBar`, so `HudTopBar.SetSlim`
+  hides the rank card and the Dust pill on this screen only. There is no "new" dot: `HeroInstance` has no such
+  flag and adding one would change the save. Capture targets are `HeroesDefault`, `HeroesFilter` and
+  `HeroesLocked` with `Legacy` twins, each on a fresh scratch profile, plus `HeroesTapOwned` and
+  `HeroesTapLocked`, which press a tile and capture the Hero Detail it opens. `StarShape` is an explicit ten corner
+  polygon: the old star distance field was a pentagon. `R57HeroesChecks.cs` pins the shape, the switch, the
+  order, the node names the onboarding coach finds and the size floors.
+- **The A2 Hero Detail screen** (`HeroDetailScreenA2.cs`, the A2 half of the partial `HeroDetailScreen`; the old
+  `Build` stays beside it). The switch is `HeroDetailA2Switch` in Core, on by default, and
+  `EMBERFALL_HERODETAIL_A2_OFF` gives the old screen back. One cream panel on the left (portrait on the aspect
+  colour, name, role and aspect, level and stars, POWER, the slot line, CHANGE BANNER and SKINS as Quiet links) and
+  one panel on the right with a tab rail: STATS (four rows with the gear share beside each, one More line, the
+  aspect strip), SKILLS (five tiles, the damage line and the before-Defence note below, TALENTS as the one
+  Secondary) and GEAR (six slot tiles and the attunement line). The bar holds one Primary: LEVEL UP, or ASCEND the
+  moment it is ready; an unaffordable LEVEL UP stays orange but disabled with "Need N gold" in the hint line.
+  `HeroDetailPick` holds the words and the order. Node names are unchanged (`LevelUp`, `Header/Back`, `Slot_*`,
+  `Talents`, `Fusion`, `Obtain`, `Formation`, `Skin`). Capture targets are `HeroDetailStats`, `HeroDetailSkills`,
+  `HeroDetailGear`, `HeroDetailLocked` and `HeroDetailAscend`, with `Legacy` twins for Stats, Locked and Ascend.
+  `R58HeroDetailChecks.cs` pins the switch, the tabs, the one Primary, the node names and the size floors.
+- **The A2 Daily Orders screen** (`OrdersScreenA2.cs`, the A2 half of the partial `OrdersScreen`; the old `Build`
+  stays beside it). The switch is `OrdersA2Switch` in Core, on by default, and `EMBERFALL_ORDERS_A2_OFF` gives the
+  old screen back. The job is to collect what is ready and see what is close. One cream panel on the left holds the
+  five orders as rows (icon, one line, progress as "3 / 5", the reward, and a CLAIM only when there is something
+  to claim). Two cards on the right: the daily and weekly chest (OPEN CHEST only when openable) and today's login
+  reward. The game has no claim-all, so the first claimable thing in screen order takes the one orange Primary and
+  every later claim is a Secondary; nothing claimable means no Primary and a hint line that names the closest
+  order. WAYFARER'S ROAD is a Quiet link beside the title, drawn only while the Road is open. `OrdersPick` holds the
+  words and the order, and `OrderView.Kind` carries the order kind so the screen can pick an icon without reading
+  content. The claims still go through the handlers in `OrdersScreen.cs`; nothing about rules, rewards, saves or art
+  changed. Capture targets are `OrdersMixed`, `OrdersNothing`, `OrdersChest` and `OrdersLogin`, each with a `Legacy`
+  twin. `R59OrdersChecks.cs` pins the switch, the one Primary, the node names and the size floors.
+- **The A2 Store screen** (`StoreScreenA2.cs`, the A2 half of the partial `StoreScreen`; the old `Build` and
+  `Rebuild` stay beside it and route to the A2 half through two one-line checks). The switch is `StoreA2Switch` in
+  Core, on by default, and `EMBERFALL_STORE_A2_OFF` gives the old screen back. The frame is the Heroes frame (back
+  disc, STORE, Gold and Shards pills through `SlimTopBar`) with four text tabs PASS, PACKS, SHOPS and SKINS, one lit
+  teal, opening on PACKS. PACKS is a left list of plain rows (name and price) and a right detail card with the art,
+  the full fixed contents, the price and one Primary BUY whose label reads the price. A pack that needs a hero shows
+  CHOOSE A HERO as a Secondary step inside the card; BUY on such a pack without a pick opens the pick. The test
+  store says it is free in one small line, RESTORE PURCHASES is a Quiet link at the bottom and the pager is Quiet
+  arrows. PASS, SHOPS, SKINS and the pickers keep their old builders and are raised to the 22 point and 48 px floors
+  by `A2Polish` plus the `A2FixPass`, `A2FixSkins` and `A2FixPicker` fits. `StorePick` holds the words, the roles and
+  the size constants. Purchases, restore and claims still go through the handlers the old page used, so
+  `PurchaseGrants.Apply` and the Sealed rule are untouched; nothing about rules, prices, contents, saves or art
+  changed. Capture targets are `StoreA2Packs`, `StoreA2PacksPick`, `StoreA2Pass`, `StoreA2Skins` and `StoreA2Shops`,
+  each with a `Legacy` twin. `R60StoreChecks.cs` pins the switch, the one Primary, the node names and the size
+  floors.
+- **The A2 Events screen** (`LiveEventsScreenA2.cs`, the A2 half of the partial `LiveEventsScreen`; the old `Build`
+  and `Rebuild` stay beside it and route to the A2 half through two one-line checks). The switch is `EventsA2Switch` in
+  Core, on by default, and `EMBERFALL_EVENTS_A2_OFF` gives the old screen back. The frame is the Heroes frame (back
+  disc, EVENTS, Gold and Shards pills through `SlimTopBar`) over one cream panel. The left column is the running events
+  as plain rows (name, time left, progress and a READY mark); an event that is not running has no row. The right
+  column is the selected event: its points, one next-up card, the quests still open (claimed ones are one count) and
+  the two Sealed offers, the Event Track and the event pack, each with its full fixed contents, its price and a
+  Secondary BUY. The next-up card holds the one orange CLAIM for the first thing that is ready (a quest, then each
+  tier, the free reward before the paid one) and, when nothing is ready, the next reward to reach as plain text with
+  no button. `EventsPick` holds the words, the order and the size constants. Claims still go through `OnClaimQuest`,
+  `OnClaimFree` and `OnClaimPaid`, and purchases through `Buy` and the purchase flow, so the Sealed rule is untouched;
+  nothing about rules, rewards, prices, contents, saves or art changed. Capture targets are `EventsA2Default`,
+  `EventsA2Idle` and `EventsA2Track`, each with a `Legacy` twin. `R61EventsChecks.cs` pins the switch, the one
+  Primary, the node names and the size floors.
+- **The A2 Talents screen** (`TalentsScreenA2.cs`, the A2 half of the partial `TalentsScreen`; the old `Build`,
+  `OnShow`, `Update` and `LateUpdate` stay beside it and route to the A2 half through one-line checks). The switch is
+  `TalentsA2Switch` in Core, on by default, and `EMBERFALL_TALENTS_A2_OFF` gives the old screen back. The frame is the
+  Heroes frame (back disc, TALENTS, Gold and Shards pills through `SlimTopBar`) over two panels. The left panel is the
+  hero strip, the round portrait, the name and the three numbered round nodes (I left, III right, II below); the
+  running talent is marked with a check and the selected node is ringed teal. The right panel is the selected talent: its
+  name, the "Changes:" line, an effects well with one icon row per figure (a long well scrolls and says MORE BELOW),
+  the reading, the Costs Output plate for an audited talent, and one control. `TalentsPick` holds the states, roles,
+  icon ids, words and size constants: a talent that can be run has the one orange Primary RUN THIS TALENT, the running
+  talent shows a teal RUNNING chip and no Primary, a locked talent shows a Secondary ASCEND and says why. "Run no
+  talent" is a Quiet link, replaced by a plain line while no talent runs. The taps still go through
+  `GameSession.SelectTalent`, and the words and readings come from the helpers both halves share (`ReadingLine`,
+  `NoTalentsText`, `CollectStripHeroes`); `TalentMath`, `TalentText`, `TalentAudit` and `TalentTrial` are untouched.
+  Most effect icons are code drawn placeholder glyphs (`A2Glyph`) until the painted set has them. Capture targets are
+  `TalentsA2Default`, `TalentsA2Runnable`, `TalentsA2Locked`, `TalentsA2Costly` and `TalentsA2Hero`, each with a
+  `Legacy` twin. `R62TalentsChecks.cs` pins the switch, the roles, the words, the node names and the size floors.
+  Nothing about rules, stats, prices, contents, saves or art changed.
+
+- **Friends and Guild while the build has no cloud** (`SocialSwitch` in Core, `SocialOfflineFace.cs` in UI). With no
+  cloud configured, the Friends rail door and the GUILD nav cell on the Hub are not drawn (the doors below the rail
+  move up one slot and the nav bar and the chest beside it are measured from four cells), and the FRIENDS tab of the
+  player panel is left out. The switch is `SocialSwitch.HideOffline`, on by default, and
+  `EMBERFALL_SOCIAL_HIDE_OFFLINE_OFF` draws the doors as before. The Hub is built before the cloud starts, so the doors
+  ask `GameApp.CloudExpected`, which reads the same config `StartCloud` reads. A Friends or Guild page that is still
+  reached some other way draws `SocialOfflineFace`: the slim frame (back disc, title, Gold and Shards only), one cream
+  panel with one line of text, and no button at all, so no grey one and no Primary. `SocialSwitch.A2Enabled` is its
+  switch and `EMBERFALL_SOCIAL_A2_OFF` gives the old pages back; the old pages and their online paths stay in
+  `FriendsScreen.cs` and `GuildScreen.cs`. The entry ids `hub.rail.Friends`, `hub.nav.Guild`, `panel.profile.FRIENDS`
+  and `panel.guild` stay registered, so the doors come back when a cloud is configured. Capture targets are
+  `AlliesHub`, `AlliesFriends` and `AlliesGuild`, each with a `Legacy` twin that forces both switches off.
+  `R63AlliesChecks.cs` pins the switches, the door rules, the wiring, the node names and the size floors. Nothing about
+  rules, stats, prices, contents, saves, social features or art changed.
+
+- **The A2 Bag.** The Inventory screen (`InventoryScreen`, the Hub door BAG) is drawn to the A2 language in
+  `InventoryScreenA2.cs`: the back disc and the word BAG, the shared top bar slimmed to Gold and Shards (no rank card,
+  no Dust pill), one cream panel with a lit category rail (112 wide, tabs 84 high), a tan well of the existing painted
+  item tiles and one detail card: name, one body line, at most four number rows, the tier as four diamonds with its
+  word, a labelled aspect strip of painted badges, and one control. An item nobody wears gets EQUIP as the one orange
+  Primary; a worn item gets UNEQUIP and CHANGE HERO as two Secondary buttons and no Primary. The words and the control
+  rule are plain functions in `BagPick` (`BagA2Switch.cs` in Core). The switch is `BagA2Switch.Enabled`, on by
+  default, and `EMBERFALL_BAG_A2_OFF` gives the old screen back; the old build and the hero picker stay in
+  `InventoryScreen.cs` and are shared. Node names (`Header/Back`, `Rail0` and up, `Cell_<key>`, `Detail`, `Equip`) are
+  unchanged. Capture targets are `BagDefault`, `BagRelic`, `BagWorn` and `BagFew`, each with a `Legacy` twin.
+  `R64BagChecks.cs` pins the switch, the control rule, the words, the wiring and the size floors. Nothing about rules,
+  stats, prices, contents, saves or art changed. Not verified on a phone.
+
+- **Painted icons on the A2 screens.** The Orders, Hero Detail, Heroes, Formation and Store A2 screens draw the painted
+  pieces the game already owns (gold, shards, chest, check, lock, the order and offer marks and the six aspect badges)
+  through `A2Icons` and the existing `UiKit` loader, with `IconsPick` holding the meaning to key tables. The switch is
+  `IconsPaintedSwitch`; `EMBERFALL_ICONS_PAINTED_OFF` gives every old code drawn glyph back, and the capture suffix
+  `+oldicons` draws that twin from the same build. The ten role marks are painted too: `IconsPick.RoleKey` maps nine
+  roles to pieces the game already owns and Marksman keeps its code drawn arrow, all drawn through `RoleImage` on the
+  Heroes, Hero Detail and Formation screens. Stars, the plus and cross marks and the seam stay code
+  drawn and are listed on the run's needs painted icons list. `R67IconsChecks.cs` and `R70RoleIconsChecks.cs` pin the
+  switch, the keys and their files, and the wiring. Nothing about rules, prices, contents, saves or art changed.
+
+- **The hero idle on the A2 Hero Detail tile** (`HeroIdleView.cs` in UI, `HeroIdleSwitch.cs` with `HeroIdlePick` in Core).
+  For a drawn, owned hero the portrait tile on the Stats and Skills tabs plays the hero's battle idle loop on the aspect
+  colour: one `RawImage` on the idle sheet whose `uvRect` moves to the frame's cell, the sprite kept to its own aspect,
+  scaled to the tile height less a margin, its feet at the tile foot through the clip's `footFraction`, looping for as
+  long as the page is shown. The clip is the battle's (`BattleAssets.UnitAnimClip`, read only); the timing is a copy of
+  `SpriteAnimator.Update` and `ApplyFrame` kept in `HeroIdlePick`, because `SpriteAnimator` writes a quad material and is
+  not edited. A pending hero, a hero not yet summoned, a missing or failing clip and the switch off all keep the framed
+  face portrait the tile always had; a bad clip logs one warning naming hero and path. The switch is `HeroIdleSwitch`,
+  on by default, and `EMBERFALL_HEROIDLE_OFF` gives the still portrait back; the capture suffix `+staticportrait` draws
+  that twin. The view loads only the on-screen hero's idle sheet, drops its texture and clip when the page hides or the
+  node is destroyed, and allocates nothing per frame; `BattleAssets` keeps its own clip cache, which the view does not
+  touch. The game has no reduce-motion setting, so none is honoured and none was added. Capture targets are
+  `HeroIdleDrawnStats`, `HeroIdleDrawnSkills`, `HeroIdlePendingStats` and `HeroIdlePendingSkills`, the `HeroIdleDrawnProbe`
+  uvRect probe and the `HeroIdleDrawnTimedB` pair of stills 0.4 s apart. `R71HeroIdleChecks.cs` pins the switch, the
+  frame, the UV cell and layout maths and the wiring. Nothing about rules, contents, saves or art changed. Editor
+  captures cannot show smoothness or phone performance, and the tile has not been run on a device.
+- **The idle figure is fitted to its tile and stands on a ground.** `Tools/hero-idle-fit.py` (offline, never run at game
+  time) reads every `*_idle.png` and its sidecar, takes the union of the pixels with alpha above 16 over the clip's frames
+  and writes the figure's top, bottom, left and right margins as cell fractions into `Resources/Sprites/Units/idle-fit.json`
+  (Resources beside the sidecars, so the loader folder is the same and the sidecars and sheets stay untouched; rerun the
+  tool when a sheet changes, `R73IdleFitChecks.cs` fails when an entry is missing or measured on another cell size).
+  `HeroIdleFit` (Core) holds the table and `HeroIdlePick.FitLayout` scales so the figure from the top of the head to its
+  feet fills 85 percent of the tile height (less when the figure is wider than the tile), stands the feet 6 percent of the
+  tile height above the tile foot and puts the figure's own centre, not the cell's, on the tile centre. `HeroIdleView`
+  adds a soft dark ellipse under the feet and a gentle white radial lift behind the figure, both from `TextureLab.Glow`.
+  A sprite with no entry, or `HeroIdleSwitch.Fit` off (`EMBERFALL_HEROIDLE_FIT_OFF`, capture suffix `+nofit`), keeps the
+  R71 tile exactly; the still portrait tiles are untouched. Extra capture targets: `HeroIdleAeronStats`,
+  `HeroIdleBrennaStats` and `HeroIdleKivaStats`.
+
+### Was: In progress
+
+## In progress
+
+A branch is named here when it holds work worth naming, and only while it is unmerged.
+
+None is live. The R26 polish, the R28 screens and the R29 formation are merged, and the captures
+they owed were taken (the tester's sets for each run).
+
+Otherwise none. The R4 economy proposal is merged and described under **The economy curve** and **The
+campaign power curve, and the walls**.
+
+### Was: Next (2026-10-24)
+
+## Next
+
+In order.
+
+1. **What the fidelity passes left.** Pass 3 closed C13 and every finding pass 2 recorded as left
+   for later. What remains is **G1, G2 and G3**, the three proposed primitives, none built: no
+   code for them exists in `Assets/Scripts/Core` and no hero in `heroes.json` uses them. They would
+   close groups 25, 30 and 23, and seven heroes ship an approximation in their place, measured as
+   follows. **G1 (a count of bodies the previous effect changed):** Kael's Take Down the Wall pays
+   one Rubble per cast where the text says per effect removed (10 Rubble from 10 casts that removed
+   nothing), and Quin's Return to Sender pays a flat 12 Energy where the text says per target.
+   **G2 (an inversion or a move recorded as a removal):** Siofra's Prediction Cost drained after 9
+   basics of 11 that inverted nothing, Oswin's Useful Scar gives every ally Guard Up, and Linnet's
+   Open Circuit pays its Energy without a reroute having moved anything. **G3 (a per-hit charge and
+   a crit-only scope):** Aster's Fracture and Quin's Delivered are wider than the hit their text
+   names, and Hale's Fresh Trail granted 19 Critical Damage turns against 14 new Quarry bodies.
+   The kits are therefore degraded in what they fire on, and **no output figure exists for any of
+   them**: the engine cannot yet record the thing the sentence counts, so the loss cannot be
+   measured until the primitive does. Kael and Siofra are the likeliest to matter. One more
+   unmeasured suspicion: a counter the per-target budget refuses still spends the Resolve its
+   effect carries (Caldus's Defined Duty is the shipped shape). The file holds 25 capabilities and
+   36 clauses. **Groups 20 and 22 stay marked as different in kind rather than as debt**, because an
+   information layer and a movement system are games this one is not.
+2. **The UI design system, what is left.** The look is general: every screen is built on `EmberforgeUI`
+   and the layout work is done. R42 (2026-10-24) fixed the layout (`EmberforgeUI.ClearCornerOrnament`,
+   kit currency icons through `UiKit.Currency`, `UISkin.Panel` and `UIBuilder.Frame` retired from
+   Leaderboards, GuildDungeon, WaveResult and `ItemCard`, bodies that stretch to the bottom edge in
+   Store, Hero detail and LiveEvents, `ShopDoors.MinCardHeight`, `HubOverflowMenu.Show` above the
+   nav). R43 to R45 imported and wired the art: the five item silhouettes through `ItemCard.SlotIcon`
+   (the weapon mark enlarged by `ItemCard.MarkScale`), the Hub rail icons through `HudSkin`, the six
+   aspect set icons through `UiKit.SetGlyph` on the Armory, the Archive and the Quartermaster,
+   `rift_portal` on the summon sequence, `xp_gem`, `avatar_ring`, `crown`, `lock`, `check`, the
+   floor pips and the echo pips, and the mannequin face through `Widgets`. R46 added the Wayfarers
+   Road reward icons for idle hours, slag and the hero copy (`UiKitSwitch`, `WayfarersRoadScreen.IconFor`,
+   the slag plate, and the Store Pass tab, which draws the same marks), captured the Guild screens
+   and Bag, and shifted the Hero detail armor slots so the right column clears CHANGE BANNER on a
+   20:9 canvas. Every screen changed in R44 and R45 was opened at 1920x1200 and 2400x1080 in R46
+   and found free of clipping. Left on purpose: Settings, Account, Events and Profile are scroll
+   pages; the Coda cell stays out of `CurrencyStrip` (the rule above); the GuildLadder ATTEMPT
+   button keeps the 108 touch minimum and so overflows its row. **What remains is art and one
+   unviewed set of states.** Art: the Summon idle screen still draws two flat rings (the rift
+   portal exists only on the summon sequence); the Slag, `check` and `echo_pip` marks are the
+   weakest drawings; five road icons (gold, energy, summon, chest, relic) are imported and mapped
+   in `UiKitMap` but no reward kind uses them; the hub rank bar still has no `xp_gem`; hero art is
+   Pinoy's. Unviewed: the GuildLadder states and the Account screen at 1920x1200 and 2400x1080
+   after the R46 fixes were not opened one by one.
+3. **The dormancy tripwires that will now stay dormant.** Eleven are guarded as dormant because
+   nothing reaches them: `EvasionUp`, `Interrupt`, `LedgerMitigates`, `maxHpCap`,
+   `ShieldBrokenByCaster`, `ScaleByLastMoved`, and the link family `LinkedUnit` (as a target),
+   `OnLinkedUnitTargeted`, `AllLinkedUnits`, `linkAmountPower` and `linkFromCaster`. `PerTarget` came
+   off the list since the last count, lit by Rheia's Rewrite the Outcome; `HpTransfer`,
+   `GuaranteedCrit`, `AccuracyDown`, `Splash`, `OnDodge` and the standing `TargetBan` came off
+   earlier. **The roster is authored, so no future kit will light the remainder** - each is a
+   feature the engine has and the content does not use, which is a decision to make rather than a
+   wait, and `ShieldBrokenByCaster` in particular is the near-miss: `Docs/ENGINE-GAPS.md` group 32
+   is Arno asking for exactly it, from a side of the event where the condition cannot be read. A
+   tripwire is **flipped, never deleted**, so a lit one asserts the feature IS used and names the
+   content using it, and goes red again the day that content stops.
+4. **The campaign yardstick is the owner's call.** Measured on 2026-10-24 and changed nowhere: the
+   reference player (never converts, never ascends) is inside its band at all 72 stages, x1.107 to
+   x1.226 from chapter 2 on. The fusing player reads x1.19 to x3.19 across chapter 2 and about x6 to
+   x7 from chapter 3 on, which is the plateau the ascension tier 2 multiplier of 1.5 was set to
+   give. `Tools/solve-recommended-power.ps1` does not converge on current content (its third pass
+   leaves the reference walk stuck at 6-6), so it cannot be used to retune until it does. Whether
+   a fusing player at x6 to x7 is the intended feel is a decision, not a defect.
+
+### Was: Blocked (2026-10-24)
+
+## Blocked
+
+- **Chapters 3 to 6's art**, on Pinoy. The stages exist and field his enemies as pending
+  mannequins; no enemy sheet has been delivered for chapters 3 to 6, and chapter 1's
+  `lost_villager` and `wild_bear` are still owed. `DESIGN-WORLD`'s
+  contested-region proposal for chapter 3 is moot: his chapter 3 is City of Strangers.
+- **An APK that has run on a device**, on having an Android device. A release APK builds (R46), and nothing has run it.
+- **iOS**, on a Mac and an Apple developer account. Neither exists.
+
+### Was: the instruments and Later lines that were restated
+
+- Build-check: "Measured 2026-10-24 on the tree this file describes, the full check with the 60-walk guard: exit 0 in 218 s, 4,404 [ok] lines, 0 failures."
+- Validator: "0 fail, 0 warn, 0 info (2026-10-24)."
+- Build targets: "Android is still the target; no layout differs between them." (the sentence after it is new).
+- Texture compression: "The APK has not been measured: Android reads its own importer overrides, and the 855 MB may still be true there. Measure an APK the same way before sizing the work."
+- **An APK**, once there is a device.
+- **iOS**, once there is a Mac and a developer account.
