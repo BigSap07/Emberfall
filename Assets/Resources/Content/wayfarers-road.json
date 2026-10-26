@@ -25,8 +25,12 @@
   // with the player. slag: Slag, a fixed amount, free (earned) Slag. selector: one hero of that many
   // stars the player picks, a plain earned copy, NEVER Sealed. cosmetic: paid track only.
   //
-  // THE PAID TRACK is data and a locked row on screen, behind PassPaidSwitch (define EMBERFALL_PASS_PAID,
-  // which stays off). There is no purchase path: nothing in the game can unlock it.
+  // THE PAID TRACK is data: one fixed reward on every tier, shown on the tile in full before the pass is
+  // bought. Its row is drawn behind PassPaidSwitch (define EMBERFALL_PASS_PAID, which stays off). It is
+  // claimed with WayfarersRoad.ClaimPaid, which grants only when the premium pass is bought for this
+  // season (StoreOffers, WayfarersRoadState.PaidSeason); otherwise it refuses PaidLocked. Everything it
+  // grants goes through PurchaseGrants.Apply, so hourglasses are Sealed Gold and the tier 30 selector is
+  // a Sealed 5-star copy. Dust is the frontier's repeat-clear payout per sweep, as on the free track.
   //
   // buyTier: a tier can be bought with Valor or Coda (earned currencies only), priced in days of that
   // purse's income (SinkPricing), at most maxPerSeason a season.
@@ -71,12 +75,35 @@
   ],
 
   "paid": [
-    { "tier": 1,  "kind": "cosmetic",  "label": "Road banner" },
+    { "tier": 1,  "kind": "hourglass", "amount": 2 },
+    { "tier": 2,  "kind": "hourglass", "amount": 2 },
+    { "tier": 3,  "kind": "dust",      "amount": 7 },
+    { "tier": 4,  "kind": "dust",      "amount": 7 },
     { "tier": 5,  "kind": "hourglass", "amount": 2 },
-    { "tier": 10, "kind": "hourglass", "amount": 3 },
-    { "tier": 15, "kind": "cosmetic",  "label": "Portrait frame" },
-    { "tier": 20, "kind": "hourglass", "amount": 4 },
-    { "tier": 25, "kind": "hourglass", "amount": 6 },
+    { "tier": 6,  "kind": "dust",      "amount": 7 },
+    { "tier": 7,  "kind": "dust",      "amount": 7 },
+    { "tier": 8,  "kind": "hourglass", "amount": 2 },
+    { "tier": 9,  "kind": "dust",      "amount": 7 },
+    { "tier": 10, "kind": "hourglass", "amount": 8 },
+    { "tier": 11, "kind": "hourglass", "amount": 2 },
+    { "tier": 12, "kind": "dust",      "amount": 7 },
+    { "tier": 13, "kind": "dust",      "amount": 7 },
+    { "tier": 14, "kind": "hourglass", "amount": 2 },
+    { "tier": 15, "kind": "hourglass", "amount": 2 },
+    { "tier": 16, "kind": "dust",      "amount": 7 },
+    { "tier": 17, "kind": "hourglass", "amount": 2 },
+    { "tier": 18, "kind": "dust",      "amount": 7 },
+    { "tier": 19, "kind": "dust",      "amount": 7 },
+    { "tier": 20, "kind": "hourglass", "amount": 12 },
+    { "tier": 21, "kind": "dust",      "amount": 7 },
+    { "tier": 22, "kind": "dust",      "amount": 7 },
+    { "tier": 23, "kind": "hourglass", "amount": 2 },
+    { "tier": 24, "kind": "dust",      "amount": 7 },
+    { "tier": 25, "kind": "dust",      "amount": 7 },
+    { "tier": 26, "kind": "hourglass", "amount": 2 },
+    { "tier": 27, "kind": "dust",      "amount": 7 },
+    { "tier": 28, "kind": "dust",      "amount": 7 },
+    { "tier": 29, "kind": "hourglass", "amount": 2 },
     { "tier": 30, "kind": "selector",  "stars": 5, "label": "Sealed 5-star copy" }
   ]
 }

@@ -502,12 +502,17 @@ namespace Emberfall.DevHarness
 
             // Claims.
             PassRewardDef t1 = cfg.PaidAt(1), t5 = cfg.PaidAt(5), t30 = cfg.PaidAt(30);
+            // R72: the shipped paid track has no cosmetic tier while the Road banner and Portrait frame have no art,
+            // so tier 1 is turned into one for this claim only, to keep the cosmetic path pinned; put back below.
+            PassRewardKind t1Kind = t1 != null ? t1.Kind : PassRewardKind.Cosmetic;
+            if (t1 != null) t1.Kind = PassRewardKind.Cosmetic;
             PassResult c1 = WayfarersRoad.ClaimPaid(s, 1, null, now);
             long goldBefore = s.Profile.Gold;
             PassResult c5 = WayfarersRoad.ClaimPaid(s, 5, null, now);
             long expected = s.IdleYield((long)Math.Round(t5.Amount * 3600.0)).Gold;
             Check(t1 != null && t1.Kind == PassRewardKind.Cosmetic && c1.Success && st.HasClaimedPaid(1) && c1.Gold == 0,
                   "a cosmetic tier is claimed and grants nothing");
+            if (t1 != null) t1.Kind = t1Kind;
             Check(c5.Success && s.Profile.Gold == goldBefore + expected && s.Profile.Sealed.Gold == goldBefore + expected && expected > 0 && s.Profile.Shards == 0,
                   "A PAID HOURGLASS IS SEALED GOLD: tier 5 pays " + t5.Amount + " hours = " + expected + " Gold, all Sealed, no Shards");
             before = StoreSnapshot(s);

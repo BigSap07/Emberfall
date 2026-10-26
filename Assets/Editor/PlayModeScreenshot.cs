@@ -112,6 +112,7 @@ namespace Emberfall.EditorTools
         private const string StoreA2ForceKey = "PlayModeScreenshot.StoreA2Force";
         private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
         private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
+        private const string PassPageKey = "PlayModeScreenshot.PassPage";
         private const string KitForceKey ="PlayModeScreenshot.UiKitForce";
         private const string KitWasKey = "PlayModeScreenshot.UiKitWas";
 
@@ -845,6 +846,13 @@ namespace Emberfall.EditorTools
             int iconsForce = 0;
             if (target.EndsWith("+oldicons")) { iconsForce = 2; target = target.Substring(0, target.Length - 9); suffix = "+oldicons" + suffix; }
             // Screen:<Name>+staticportrait (R71) forces the hero idle switch OFF: the Hero Detail tile with its still portrait.
+            // Screen:StorePass+page3 (R72) opens the Store Pass on that page (1 to 6): the page is data for OpenStoreView, nothing else changes.
+            int passPage = 0;
+            for (int pg = 2; pg <= 6; pg++)
+            {
+                string pgSuffix = "+page" + pg;
+                if (target.EndsWith(pgSuffix)) { passPage = pg; target = target.Substring(0, target.Length - pgSuffix.Length); suffix = pgSuffix + suffix; }
+            }
             int heroIdleForce = 0;
             if (target.EndsWith("+staticportrait")) { heroIdleForce = 2; target = target.Substring(0, target.Length - 15); suffix = "+staticportrait" + suffix; }
             int kitForce = 0;
@@ -935,6 +943,7 @@ namespace Emberfall.EditorTools
             ApplyIconsForce();
             SessionState.SetInt(HeroIdleForceKey, heroIdleForce);
             ApplyHeroIdleForce();
+            SessionState.SetInt(PassPageKey, passPage);
             SessionState.SetBool(VerifiedKey, false);
             SessionState.SetString(TargetKey, target);
             SessionState.SetInt(WidthKey, width);
@@ -1690,6 +1699,7 @@ namespace Emberfall.EditorTools
                 HeroIdleSwitch.Enabled = HeroIdleSwitch.ShippedDefault;
                 SessionState.SetInt(HeroIdleForceKey, 0);
             }
+            SessionState.SetInt(PassPageKey, 0);
             R46Restore();
             R28bRestore();
             SessionState.SetInt(ReplayStageKey, 0);
@@ -4331,7 +4341,12 @@ namespace Emberfall.EditorTools
                     else store.PickForCapture("starter_pact", "brenna_the_remaining_wall");
                     break;
             }
-            if (name == "StorePass" || name == "StorePassPremium") store.OpenTab(StoreScreen.Tab.Pass);
+            if (name == "StorePass" || name == "StorePassPremium")
+            {
+                store.OpenTab(StoreScreen.Tab.Pass);
+                int passPage = SessionState.GetInt(PassPageKey, 0);
+                if (passPage > 1) store.PageForCapture(passPage - 1);
+            }
         }
 
         // THE R17 SINKS: the Quartermaster and the Relic Shop's upgrades. A separate block, kept apart

@@ -21,8 +21,9 @@ namespace Emberfall.Core.Session
 
     /// <summary>
     /// THE PAID TRACK'S SWITCH: OFF, and it stays off. With it off the paid track is not drawn. With it
-    /// on the paid track is drawn as a LOCKED row, and it is still locked: there is no purchase path,
-    /// no field in the save that could hold an unlock, and WayfarersRoad.ClaimPaid refuses every call.
+    /// on the paid track is drawn as a row of fixed rewards. The switch only draws the row: it never
+    /// grants. WayfarersRoad.ClaimPaid grants when the premium pass is bought for this season
+    /// (WayfarersRoadState.PaidSeason), through PurchaseGrants.Apply, and refuses PaidLocked otherwise.
     /// Build it on by defining EMBERFALL_PASS_PAID.
     /// </summary>
     public static class PassPaidSwitch
