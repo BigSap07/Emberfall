@@ -73,6 +73,8 @@ namespace Emberfall.DevHarness
             string solvePrereqsMode = null;
             bool parityStudy = false;
             string parityMode = null;
+            bool talentsAudit = false;
+            string talentsAuditMode = null, talentsAuditOut = null;
             string reconcileStage = null, reconcileLevels = null;
             string only = null;
             string contentDir = null;
@@ -153,6 +155,14 @@ namespace Emberfall.DevHarness
                     if (i + 1 < args.Length && !args[i + 1].StartsWith("-") && !Directory.Exists(args[i + 1])) parityMode = args[++i];
                     continue;
                 }
+                // R65TalentsAudit.cs: --talents-audit [serial] [outdir], a reading that writes raw CSV.
+                if (args[i] == "--talents-audit")
+                {
+                    talentsAudit = true;
+                    if (i + 1 < args.Length && args[i + 1] == "serial") { talentsAuditMode = "serial"; i++; }
+                    if (i + 1 < args.Length && !args[i + 1].StartsWith("-")) talentsAuditOut = args[++i];
+                    continue;
+                }
                 if (args[i] == "--ceil-reconcile")
                 {
                     reconcile = true;
@@ -189,6 +199,8 @@ namespace Emberfall.DevHarness
             if (solvePrereqs) return RunSolvePrereqs(contentDir, solvePrereqsMode);
             // Nor the parity study (ParityStudy.cs): it measures and writes nothing.
             if (parityStudy) return RunParityStudy(contentDir, parityMode);
+            // Nor the talents audit (R65TalentsAudit.cs): a reading that writes only its own CSV.
+            if (talentsAudit) return RunTalentsAudit(contentDir, talentsAuditOut, talentsAuditMode);
 
             Console.OutputEncoding = Encoding.UTF8;
             Line("EMBERFALL CORE HARNESS");

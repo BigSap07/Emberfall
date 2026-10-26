@@ -1,0 +1,5 @@
+sweep_seeds=400
+dark_seeds=200
+np_seeds=20
+np_stages=72
+np_waves=12
