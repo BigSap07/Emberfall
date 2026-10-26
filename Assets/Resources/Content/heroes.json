@@ -9115,7 +9115,7 @@
             {
               "kind": "Damage",
               "target": "BroadcastSubject",
-              "power": 1.2
+              "power": 3.0
             },
             {
               "kind": "EnergyGain",
@@ -12554,7 +12554,7 @@
             {
               "kind": "Damage",
               "target": "RedirectDestination",
-              "power": 0.25
+              "power": 0.5
             },
             {
               "kind": "EnergyGain",
@@ -12829,7 +12829,7 @@
               "kind": "ApplyStatus",
               "target": "BroadcastSubject",
               "status": "Vulnerable",
-              "magnitude": 0.3,
+              "magnitude": 0.5,
               "duration": 3,
               "chance": 1,
               "bypassResist": true,
@@ -13494,7 +13494,7 @@
               "ability": "active",
               "effectIndex": 2,
               "field": "magnitude",
-              "delta": 0.1
+              "delta": 0.2
             }
           ],
           "description": "Immaculate Record records a larger share of each blow the Subject takes from Altheon."
@@ -13772,7 +13772,7 @@
               "ability": "passive1",
               "effectIndex": 0,
               "field": "power",
-              "delta": 0.9
+              "delta": 3.5
             }
           ],
           "description": "Priority stores a far larger share of the healing, and the blow Aminah lands when it releases is much heavier for it."
@@ -14077,13 +14077,13 @@
               "ability": "basic",
               "effectIndex": 1,
               "field": "ignoreDefense",
-              "delta": 0.1
+              "delta": 0.25
             },
             {
               "ability": "active",
               "effectIndex": 1,
               "field": "ignoreDefense",
-              "delta": 0.1
+              "delta": 0.25
             }
           ],
           "appends": [
