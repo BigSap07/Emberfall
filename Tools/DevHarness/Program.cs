@@ -396,6 +396,8 @@ namespace Emberfall.DevHarness
 
             // R67: the painted icons on the A2 screens (R67IconsChecks.cs).
             CheckR67Icons(contentDir);
+            // R70: the role marks drawn from painted pieces the game already owns (R70RoleIconsChecks.cs).
+            CheckR70RoleIcons(contentDir);
             // R28 UI: the Leaderboards screen and the REMINDERS card, read and run (R28UiChecks.cs).
             CheckR28Ui(content, contentDir);
             // R28 builder b: the guild dungeon ladder screen and the rewarded ad block, as built (R28AdsLadderUiChecks.cs).

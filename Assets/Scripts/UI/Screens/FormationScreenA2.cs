@@ -710,8 +710,8 @@ namespace Emberfall.UI.Screens
             Image roleFill = UIBuilder.Panel("Fill", role, A2Kit.Ink, 9);
             roleFill.raycastTarget = false;
             UIBuilder.FillParent(roleFill.rectTransform, 0f);
-            Image glyph = UIBuilder.Img("Glyph", role, RoleGlyph(def.Role, 48), A2Kit.TextOnDark);
-            UIBuilder.FillParent(glyph.rectTransform, 6f);
+            Image glyph = RoleImage("Glyph", role, def.Role, A2Kit.TextOnDark);
+            UIBuilder.FillParent(glyph.rectTransform, A2Icons.Size(IconsPick.RoleKey(def.Role), 6f, 2f));
 
             // The one state mark: a check when in the squad, a padlock when not yet summoned.
             RectTransform mark = UIBuilder.Node("Mark", body);
@@ -744,6 +744,13 @@ namespace Emberfall.UI.Screens
             }
 
             _a2Tiles.Add(view);
+        }
+
+        /// <summary>The role mark (R70): the painted piece IconsPick.RoleKey names, drawn white, or the code drawn glyph in
+        /// its old tint when the icons switch is off or the role has no painted piece (Marksman). The caller sizes it.</summary>
+        internal static Image RoleImage(string name, Transform parent, HeroRole role, Color oldTint)
+        {
+            return A2Icons.Img(name, parent, IconsPick.RoleKey(role), RoleGlyph(role, 48), oldTint);
         }
 
         internal static Sprite RoleGlyph(HeroRole role, int size)
@@ -836,7 +843,7 @@ namespace Emberfall.UI.Screens
             UIBuilder.BestFit(name, 28, 44);
             UIBuilder.Box(name.rectTransform, 218f, -22f, 330f, 54f, new Vector2(0f, 1f));
 
-            Image roleGlyph = UIBuilder.Img("RoleGlyph", panel.rectTransform, RoleGlyph(def.Role, 48), A2Kit.InkSoft);
+            Image roleGlyph = RoleImage("RoleGlyph", panel.rectTransform, def.Role, A2Kit.InkSoft);
             UIBuilder.Box(roleGlyph.rectTransform, 218f, -92f, 30f, 30f, new Vector2(0f, 1f));
             Text role = A2Kit.Label("Role", panel.rectTransform, def.Role.ToString(), 26, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             UIBuilder.Box(role.rectTransform, 258f, -88f, 250f, 36f, new Vector2(0f, 1f));

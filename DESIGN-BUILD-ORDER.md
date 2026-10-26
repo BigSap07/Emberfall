@@ -124,9 +124,11 @@ about reasoning.
   pieces the game already owns (gold, shards, chest, check, lock, the order and offer marks and the six aspect badges)
   through `A2Icons` and the existing `UiKit` loader, with `IconsPick` holding the meaning to key tables. The switch is
   `IconsPaintedSwitch`; `EMBERFALL_ICONS_PAINTED_OFF` gives every old code drawn glyph back, and the capture suffix
-  `+oldicons` draws that twin from the same build. Role badges, stars, the plus and cross marks and the seam stay code
-  drawn and are listed on the run's needs painted icons list. `R67IconsChecks.cs` pins the switch, the keys
-  and their files, and the wiring. Nothing about rules, prices, contents, saves or art changed.
+  `+oldicons` draws that twin from the same build. The ten role marks are painted too: `IconsPick.RoleKey` maps nine
+  roles to pieces the game already owns and Marksman keeps its code drawn arrow, all drawn through `RoleImage` on the
+  Heroes, Hero Detail and Formation screens. Stars, the plus and cross marks and the seam stay code
+  drawn and are listed on the run's needs painted icons list. `R67IconsChecks.cs` and `R70RoleIconsChecks.cs` pin the
+  switch, the keys and their files, and the wiring. Nothing about rules, prices, contents, saves or art changed.
 
 ## The instruments
 

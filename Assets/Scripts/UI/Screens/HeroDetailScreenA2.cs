@@ -432,7 +432,7 @@ namespace Emberfall.UI.Screens
             // Role and aspect on one line.
             RectTransform line = UIBuilder.Node("RoleLine", info);
             A2Place(line, 58f, 34f, 0f);
-            Image roleGlyph = UIBuilder.Img("RoleGlyph", line, FormationScreen.RoleGlyph(def.Role, 48), A2Kit.InkSoft);
+            Image roleGlyph = FormationScreen.RoleImage("RoleGlyph", line, def.Role, A2Kit.InkSoft);
             UIBuilder.Box(roleGlyph.rectTransform, -190f, 0f, 30f, 30f, new Vector2(0.5f, 0.5f));
             Text role = A2Kit.Label("Role", line, UITheme.RoleName(def.Role), 26, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             UIBuilder.Box(role.rectTransform, -150f, 0f, 160f, 34f, new Vector2(0.5f, 0.5f));

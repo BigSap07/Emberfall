@@ -369,8 +369,8 @@ namespace Emberfall.UI.Screens
             Image roleFill = UIBuilder.Panel("Fill", role, A2Kit.Ink, 9);
             roleFill.raycastTarget = false;
             UIBuilder.FillParent(roleFill.rectTransform, 0f);
-            Image glyph = UIBuilder.Img("Glyph", role, FormationScreen.RoleGlyph(def.Role, 48), A2Kit.TextOnDark);
-            UIBuilder.FillParent(glyph.rectTransform, 6f);
+            Image glyph = FormationScreen.RoleImage("Glyph", role, def.Role, A2Kit.TextOnDark);
+            UIBuilder.FillParent(glyph.rectTransform, A2Icons.Size(IconsPick.RoleKey(def.Role), 6f, 2f));
 
             // The one state mark: a check when in the squad, a padlock when not yet summoned, nothing otherwise.
             int markKind = HeroesPick.Mark(locked, !locked && App.Session.Profile.IsDeployed(hero.Uid));
@@ -466,7 +466,7 @@ namespace Emberfall.UI.Screens
             UIBuilder.BestFit(name, 28, 44);
             UIBuilder.Box(name.rectTransform, textX, -24f, textW, 56f, new Vector2(0f, 1f));
 
-            Image roleGlyph = UIBuilder.Img("RoleGlyph", panel.rectTransform, FormationScreen.RoleGlyph(def.Role, 48), A2Kit.InkSoft);
+            Image roleGlyph = FormationScreen.RoleImage("RoleGlyph", panel.rectTransform, def.Role, A2Kit.InkSoft);
             UIBuilder.Box(roleGlyph.rectTransform, textX, -96f, 30f, 30f, new Vector2(0f, 1f));
             Text role = A2Kit.Label("Role", panel.rectTransform, def.Role.ToString(), 26, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             UIBuilder.Box(role.rectTransform, textX + 40f, -92f, textW - 40f, 36f, new Vector2(0f, 1f));

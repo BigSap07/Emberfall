@@ -69,13 +69,36 @@ namespace Emberfall.Core.Session
             }
         }
 
+        /// <summary>
+        /// THE ROLE TABLE (R70): the painted piece the game already owns for each of the ten roles, in one place. Marksman
+        /// has no fitting piece and answers null, so its code drawn arrow stays (the explicit code fallback). Every other
+        /// role is a different piece, so no two roles share a picture. The keys are paths under Resources/Art/UIKit.
+        /// </summary>
+        public static string RoleKey(HeroRole role)
+        {
+            switch (role)
+            {
+                case HeroRole.Bulwark: return "items/plate";
+                case HeroRole.Vanguard: return "items/helm";
+                case HeroRole.Striker: return "items/weapon";
+                case HeroRole.Breaker: return "nav_forge";
+                case HeroRole.Stalker: return "items/boots";
+                case HeroRole.Binder: return "items/accessory";
+                case HeroRole.Warden: return "nav_relics";
+                case HeroRole.Mender: return "xp_gem";
+                case HeroRole.Tinkerer: return "energy";
+                default: return null;
+            }
+        }
+
         /// <summary>Every key the table can answer with, for the harness's file check.</summary>
         public static string[] AllKeys()
         {
             return new[]
             {
                 Gold, Shards, Chest, Check, Lock, "nav_campaign", "crown", "xp_gem", "nav_summon", "nav_heroes",
-                "hourglass", "nav_pass", "nav_relics"
+                "hourglass", "nav_pass", "nav_relics",
+                "items/plate", "items/helm", "items/weapon", "nav_forge", "items/boots", "items/accessory", "energy"
             };
         }
     }
