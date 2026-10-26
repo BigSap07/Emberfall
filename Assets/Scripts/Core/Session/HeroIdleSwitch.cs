@@ -128,6 +128,10 @@ namespace Emberfall.Core.Session
         {
             switch (aspect)
             {
+                // Read off the captures: Gale's pale mist swallowed Aeron's cream robes (+0.14), Verdant's lit shaft behind a pale
+                // stone figure was busy (+0.06). Ember, Tide, Umbra and Lumen read well at the base.
+                case Emberfall.Core.Data.Aspect.Gale: return 0.14f;
+                case Emberfall.Core.Data.Aspect.Verdant: return 0.06f;
                 default: return 0f;
             }
         }
