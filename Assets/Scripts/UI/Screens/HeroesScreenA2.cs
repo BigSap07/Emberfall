@@ -333,6 +333,7 @@ namespace Emberfall.UI.Screens
             UIBuilder.FillParent(roleFill.rectTransform, 0f);
             Image glyph = FormationScreen.RoleImage("Glyph", role, def.Role, A2Kit.TextOnDark);
             UIBuilder.FillParent(glyph.rectTransform, A2Icons.Size(IconsPick.RoleKey(def.Role), 6f, 2f));
+            FormationScreen.DressRoleChip(roleFill, glyph, def.Role);
 
             // The one state mark: a check when in the squad, a padlock when not yet summoned, nothing otherwise.
             int markKind = HeroesPick.Mark(locked, !locked && App.Session.Profile.IsDeployed(hero.Uid));

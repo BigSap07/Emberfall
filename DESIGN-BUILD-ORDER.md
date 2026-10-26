@@ -59,7 +59,10 @@ about reasoning.
   `EMBERFALL_ICONS_NEWMARKS_OFF` for the newest marks) draws painted icons through `A2Icons` and
   `IconsPick`, role marks included; `HeroIdleSwitch` (`EMBERFALL_HEROIDLE_OFF`, with
   `EMBERFALL_HEROIDLE_FIT_OFF` and `EMBERFALL_HEROIDLE_BACKDROP_OFF`) plays a drawn hero's idle loop,
-  fitted to its tile and on an aspect backdrop, on the Hero Detail Stats and Skills tabs. Every
+  fitted to its tile and on an aspect backdrop, on the Hero Detail Stats and Skills tabs;
+  `P1PolishSwitch` (`EMBERFALL_P1POLISH_OFF`) sets the Hub's rail, nav and map captions at 22
+  (`HubStyle.PinSize`), spreads the Events Track quest pane (`EventsGapFit`) and draws the Marksman
+  role chip light with a dark mark (`FormationScreen.DressRoleChip`). Every
   other screen (Hub, Campaign, Battle, Summon, Forge, Armory, Quartermaster, the Guild pages,
   Account, Settings and the rest) keeps the earlier Emberforge look under the A2 skin. Every
   `ScreenId` has at least one capture target.

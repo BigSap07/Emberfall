@@ -428,6 +428,8 @@ namespace Emberfall.DevHarness
             CheckR73IdleFit(contentDir);
             // R76: the imported icons and backdrops and the four places that draw them (R76ArtImportChecks.cs).
             CheckR76ArtImport(contentDir);
+            // P1: the Hub small text, the Events Track spacing and the Marksman chip (P1PolishChecks.cs).
+            CheckP1Polish(contentDir);
             // R28 UI: the Leaderboards screen and the REMINDERS card, read and run (R28UiChecks.cs).
             CheckR28Ui(content, contentDir);
             // R28 builder b: the guild dungeon ladder screen and the rewarded ad block, as built (R28AdsLadderUiChecks.cs).

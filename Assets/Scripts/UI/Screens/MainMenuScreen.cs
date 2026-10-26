@@ -327,6 +327,7 @@ namespace Emberfall.UI.Screens
             handle.Label = EmberforgeUI.Title("Text", handle.Root, label, HubStyle.FontLabel,
                                               Emberforge.TextBody, TextAnchor.MiddleCenter);
             UIBuilder.FillParent(handle.Label.rectTransform, Emberforge.Space8);
+            HubStyle.PinSize(handle.Label, HubStyle.SmallText);   // P1 polish: 22, no shrinking
             UIBuilder.Outlined(handle.Label, Emberforge.Outline, Emberforge.StrokeThin);
 
             // The map is WIDER than the window at most aspects this game targets, because its
@@ -524,7 +525,7 @@ namespace Emberfall.UI.Screens
             // A caption under the disc, in the Store door's own style, so the door reads as Events and not as one more icon.
             Text eventsCaption = EmberforgeUI.Label("EventsCaption", _eventsButton.Root, "EVENTS", UITheme.FontTiny - 6,
                                                     Emberforge.TextGold, TextAnchor.LowerCenter);
-            UIBuilder.Box(eventsCaption.rectTransform, 0f, -2f, HubStyle.TouchMin, 22f, new Vector2(0.5f, 0f));
+            PlaceRailCaption(eventsCaption);
             UIBuilder.Outlined(eventsCaption, Emberforge.Outline, Emberforge.StrokeThin);
             eventsCaption.raycastTarget = false;
             RefreshEventsBadge();
@@ -545,7 +546,7 @@ namespace Emberfall.UI.Screens
                 Recede(_storeButton);
                 Text caption = EmberforgeUI.Label("StoreCaption", _storeButton.Root, "STORE", UITheme.FontTiny - 6,
                                                   Emberforge.TextGold, TextAnchor.LowerCenter);
-                UIBuilder.Box(caption.rectTransform, 0f, -2f, HubStyle.TouchMin, 22f, new Vector2(0.5f, 0f));
+                PlaceRailCaption(caption);
                 UIBuilder.Outlined(caption, Emberforge.Outline, Emberforge.StrokeThin);
                 caption.raycastTarget = false;
                 slot++;
@@ -570,6 +571,25 @@ namespace Emberfall.UI.Screens
             Recede(more);
         }
 
+        /// <summary>
+        /// A rail caption under its disc. P1 polish: at 22 the caption sits in the gap between this disc and the next
+        /// (the root is TouchMin tall and the disc RailDisc, so the root's bottom edge is half the difference below the
+        /// disc), with its top just under the disc's rim, and keeps its size. With the switch off it is the old 22 high
+        /// box at the root's bottom edge.
+        /// </summary>
+        private static void PlaceRailCaption(Text caption)
+        {
+            if (!P1PolishSwitch.Enabled)
+            {
+                UIBuilder.Box(caption.rectTransform, 0f, -2f, HubStyle.TouchMin, 22f, new Vector2(0.5f, 0f));
+                return;
+            }
+            float underDisc = (HubStyle.TouchMin - HubStyle.RailDisc) * 0.5f - 2f;
+            UIBuilder.Box(caption.rectTransform, 0f, underDisc - HubStyle.RailCaptionHeightP1, HubStyle.TouchMin,
+                          HubStyle.RailCaptionHeightP1, new Vector2(0.5f, 0f));
+            caption.alignment = TextAnchor.MiddleCenter;
+            HubStyle.PinSize(caption, HubStyle.SmallText);
+        }
         /// <summary>R51: a rail door is the Hub's third tier, so its plate and glyph sit at
         /// HubStyle.RailAlpha. The dot and the caption are separate graphics and stay full strength.</summary>
         private static void Recede(HudElement element)

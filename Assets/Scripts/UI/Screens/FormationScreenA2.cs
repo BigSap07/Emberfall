@@ -713,6 +713,7 @@ namespace Emberfall.UI.Screens
             UIBuilder.FillParent(roleFill.rectTransform, 0f);
             Image glyph = RoleImage("Glyph", role, def.Role, A2Kit.TextOnDark);
             UIBuilder.FillParent(glyph.rectTransform, A2Icons.Size(IconsPick.RoleKey(def.Role), 6f, 2f));
+            DressRoleChip(roleFill, glyph, def.Role);
 
             // The one state mark: a check when in the squad, a padlock when not yet summoned.
             RectTransform mark = UIBuilder.Node("Mark", body);
@@ -754,6 +755,19 @@ namespace Emberfall.UI.Screens
             return A2Icons.Img(name, parent, IconsPick.RoleKey(role), RoleGlyph(role, 48), oldTint);
         }
 
+        /// <summary>
+        /// P1 polish: the Marksman chip. The painted bow is a mid-brown line, 2.1 to 1 on the dark chip, and a tint can only
+        /// darken it, so the chip goes light (A2Kit.Cream with an ink edge) and the mark is darkened by
+        /// P1Contrast.MarkTint, 10 to 1 by P1Contrast.NewRatio. Every other role, the old glyph and the switch off are left as drawn.
+        /// </summary>
+        internal static void DressRoleChip(Image chipFill, Image glyph, HeroRole role)
+        {
+            if (!P1PolishSwitch.Enabled || role != HeroRole.Marksman) return;
+            if (!IconsPaintedSwitch.Enabled || IconsPick.RoleKey(role) == null) return;
+            chipFill.color = A2Kit.Cream;
+            UIBuilder.Frame("Edge", chipFill.rectTransform, A2Kit.Ink, 9, 3);
+            glyph.color = new Color(P1Contrast.MarkTint, P1Contrast.MarkTint, P1Contrast.MarkTint, glyph.color.a);
+        }
         internal static Sprite RoleGlyph(HeroRole role, int size)
         {
             switch (role)

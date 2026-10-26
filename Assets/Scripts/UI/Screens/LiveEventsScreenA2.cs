@@ -49,6 +49,8 @@ namespace Emberfall.UI.Screens
         private const float A2QuestGap = 6f;
         private const float A2OfferHeight = 276f;
         private const float A2OfferInset = 18f;
+        private const float A2QuestProgressRight = 256f;      // the progress figure's right edge, measured from the row's right edge
+        private const float A2QuestProgressWidthP1 = 210f;    // P1 polish: room for "100,000 / 100,000" at the 22 floor on one line
         private const float A2OfferGap = 16f;
 
         // ------------------------------------------------------------------ state
@@ -399,6 +401,14 @@ namespace Emberfall.UI.Screens
             RectTransform host = UIBuilder.Node("QuestRows", content);
             UIBuilder.Sized(host, 0f, open.Count * (A2QuestRow + A2QuestGap));
             for (int i = 0; i < open.Count; i++) BuildA2QuestRow(host, open[i], i * (A2QuestRow + A2QuestGap));
+
+            // P1 polish: whole rows in the viewport, and the room left over spread as even gaps instead of one hole above the offers.
+            if (P1PolishSwitch.Enabled)
+            {
+                EventsGapFit fit = _a2Detail.gameObject.AddComponent<EventsGapFit>();
+                fit.Bind(_a2Detail, (RectTransform)_a2Detail.Find("Next"), heading.rectTransform, count.rectTransform,
+                         scroll.GetComponent<RectTransform>(), listTop, A2OfferHeight + A2OfferGap, open.Count, A2QuestRow, A2QuestGap);
+            }
         }
 
         private void BuildA2QuestRow(RectTransform host, LiveQuestView q, float y)
@@ -412,9 +422,10 @@ namespace Emberfall.UI.Screens
 
             System.Globalization.CultureInfo inv = System.Globalization.CultureInfo.InvariantCulture;
             Text line = A2Text("Line", row, q.Line, 26, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
-            A2Top(line.rectTransform, 16f, 420f, 0f, A2QuestRow);
+            A2Top(line.rectTransform, 16f, P1PolishSwitch.Enabled ? A2QuestProgressRight + A2QuestProgressWidthP1 + 8f : 420f, 0f, A2QuestRow);
             Text progress = A2Text("Progress", row, q.Progress.ToString("N0", inv) + " / " + q.Target.ToString("N0", inv), 24, q.Done ? A2Kit.GoodStroke : A2Kit.InkSoft, TextAnchor.MiddleRight, A2Kit.BodyBold);
-            UIBuilder.Box(progress.rectTransform, -256f, 0f, 150f, A2QuestRow, new Vector2(1f, 0.5f));
+            UIBuilder.Box(progress.rectTransform, -A2QuestProgressRight, 0f, P1PolishSwitch.Enabled ? A2QuestProgressWidthP1 : 150f, A2QuestRow, new Vector2(1f, 0.5f));
+            if (P1PolishSwitch.Enabled) progress.horizontalOverflow = HorizontalWrapMode.Overflow;   // never a second line
             Text pts = A2Text("Pts", row, "+" + q.Points + " PTS", 24, A2Kit.InkSoft, TextAnchor.MiddleRight, A2Kit.BodyBold);
             UIBuilder.Box(pts.rectTransform, -120f, 0f, 128f, A2QuestRow, new Vector2(1f, 0.5f));
             if (q.CanClaim)

@@ -177,7 +177,8 @@ namespace Emberfall.UI
             element.Caption = EmberforgeUI.Label("Label", element.Root, caption, HubStyle.FontCaption,
                                                  Emberforge.TextBody, TextAnchor.UpperCenter);
             UIBuilder.Box(element.Caption.rectTransform, 0f, -(HubStyle.NavIcon + HubStyle.NavIconGap),
-                          HubStyle.NavCellWidth, HubStyle.NavCaptionHeight, new Vector2(0.5f, 1f));
+                          HubStyle.NavCellWidth, HubStyle.NavCaptionBoxHeight, new Vector2(0.5f, 1f));
+            HubStyle.PinSize(element.Caption, HubStyle.SmallText);   // P1 polish: 22, no shrinking
             // Outlined rather than shadowed: this row sits on the painting's foreground, which is
             // the brightest part of the map, and a drop shadow on one side does not hold a word
             // off a light background the way a stroke all the way round does.

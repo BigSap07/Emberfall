@@ -160,6 +160,11 @@ namespace Emberfall.UI
         /// <summary>Bottom navigation.</summary>
         public const float NavIconGap = 6f;
         public const float NavCaptionHeight = 24f;
+        /// <summary>P1 polish: the Hub's small text floor, and the rects that carry it. NavCaptionHeightP1 is the nav
+        /// caption's box at that size; the cell is NavCellHeight tall, so the box ends inside it.</summary>
+        public const int SmallText = 22;
+        public const float NavCaptionHeightP1 = 30f;
+        public const float RailCaptionHeightP1 = 30f;
         public const int NavRingThickness = 4;
         public const float NavGlyphInset = 26f;
 
@@ -277,6 +282,26 @@ namespace Emberfall.UI
         public static float LabelWidthFor(string label)
         {
             return Mathf.Max(LabelMinWidth, LabelPadX + label.Length * LabelCharWidth);
+        }
+
+        /// <summary>
+        /// P1 polish: sets a Hub label to exactly `size` after A2Skin.Style has scaled it and given it a best-fit floor.
+        /// The label keeps that size (no shrinking to fit) and never wraps, so a word that is too wide shows as overflow
+        /// in a capture instead of dropping back to a smaller size. Does nothing with the switch off.
+        /// </summary>
+        public static void PinSize(Text label, int size)
+        {
+            if (!Emberfall.Core.Session.P1PolishSwitch.Enabled || label == null) return;
+            label.resizeTextForBestFit = false;
+            label.fontSize = size;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+
+        /// <summary>The nav caption's box height: the old 24, or NavCaptionHeightP1 with the polish switch on.</summary>
+        public static float NavCaptionBoxHeight
+        {
+            get { return Emberfall.Core.Session.P1PolishSwitch.Enabled ? NavCaptionHeightP1 : NavCaptionHeight; }
         }
     }
 }
