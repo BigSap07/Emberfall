@@ -146,6 +146,18 @@ about reasoning.
   uvRect probe and the `HeroIdleDrawnTimedB` pair of stills 0.4 s apart. `R71HeroIdleChecks.cs` pins the switch, the
   frame, the UV cell and layout maths and the wiring. Nothing about rules, contents, saves or art changed. Editor
   captures cannot show smoothness or phone performance, and the tile has not been run on a device.
+- **The idle figure is fitted to its tile and stands on a ground.** `Tools/hero-idle-fit.py` (offline, never run at game
+  time) reads every `*_idle.png` and its sidecar, takes the union of the pixels with alpha above 16 over the clip's frames
+  and writes the figure's top, bottom, left and right margins as cell fractions into `Resources/Sprites/Units/idle-fit.json`
+  (Resources beside the sidecars, so the loader folder is the same and the sidecars and sheets stay untouched; rerun the
+  tool when a sheet changes, `R73IdleFitChecks.cs` fails when an entry is missing or measured on another cell size).
+  `HeroIdleFit` (Core) holds the table and `HeroIdlePick.FitLayout` scales so the figure from the top of the head to its
+  feet fills 85 percent of the tile height (less when the figure is wider than the tile), stands the feet 6 percent of the
+  tile height above the tile foot and puts the figure's own centre, not the cell's, on the tile centre. `HeroIdleView`
+  adds a soft dark ellipse under the feet and a gentle white radial lift behind the figure, both from `TextureLab.Glow`.
+  A sprite with no entry, or `HeroIdleSwitch.Fit` off (`EMBERFALL_HEROIDLE_FIT_OFF`, capture suffix `+nofit`), keeps the
+  R71 tile exactly; the still portrait tiles are untouched. Extra capture targets: `HeroIdleAeronStats`,
+  `HeroIdleBrennaStats` and `HeroIdleKivaStats`.
 
 ## The instruments
 

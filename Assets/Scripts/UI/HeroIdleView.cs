@@ -22,7 +22,7 @@ namespace Emberfall.UI
     ///
     /// THE FIT (R73). When Tools/hero-idle-fit.py has measured the sprite (HeroIdleFit), the figure's real opaque height, not the
     /// cell's, fills about 85 percent of the tile, the feet stand on the tile foot line, the figure's own centre sits on the tile
-    /// centre. A sprite with no entry, or
+    /// centre and a soft dark ellipse lies under the feet with a gentle radial lift behind the figure. A sprite with no entry, or
     /// HeroIdleSwitch.Fit off, keeps the R71 tile exactly.
     ///
     /// MEMORY. Only the hero on screen has its idle sheet referenced by this view; Release drops the texture and the clip when the
@@ -37,6 +37,8 @@ namespace Emberfall.UI
 
         private RectTransform _tile;
         private RectTransform _cell;
+        private RectTransform _shadow;
+        private RectTransform _lift;
         private HeroIdleFit.Margins _margins;
         private bool _fit;
         private static bool _fitLoaded;
@@ -92,6 +94,13 @@ namespace Emberfall.UI
             node.gameObject.AddComponent<RectMask2D>();
             HeroIdleFit.Margins margins = new HeroIdleFit.Margins();
             bool fit = HeroIdleSwitch.Fit && FitFor(sprite, out margins);
+            RectTransform lift = null;
+            RectTransform shadow = null;
+            if (fit)
+            {
+                lift = GroundImage("Lift", node, TextureLab.Glow(128, 1.3f), new Color(1f, 1f, 1f, LiftAlpha));
+                shadow = GroundImage("Shadow", node, TextureLab.Glow(128, 1.35f), new Color(0f, 0f, 0f, ShadowAlpha));
+            }
             RectTransform cell = UIBuilder.Node("IdleCell", node);
             RawImage raw = cell.gameObject.AddComponent<RawImage>();
             raw.raycastTarget = false;
@@ -105,11 +114,17 @@ namespace Emberfall.UI
             view._clip = clip;
             view._fit = fit;
             view._margins = margins;
+            view._lift = lift;
+            view._shadow = shadow;
             view._mirror = visual.SpriteMirror;
             view._foot = HeroIdlePick.Foot(clip.FootFraction, visual.SpriteFootFraction);
             view.Show(0);
             return view;
         }
+
+        /// <summary>Strength of the radial lift at the tile centre (white over the aspect colour) and of the shadow at its core.</summary>
+        private const float LiftAlpha = 0.2f;
+        private const float ShadowAlpha = 0.55f;
 
         private static bool FitFor(string sprite, out HeroIdleFit.Margins margins)
         {
@@ -120,6 +135,16 @@ namespace Emberfall.UI
                 HeroIdleFit.Load(file != null ? file.text : null);
             }
             return HeroIdleFit.TryGet(sprite, out margins);
+        }
+
+        private static RectTransform GroundImage(string name, RectTransform parent, Sprite sprite, Color color)
+        {
+            RectTransform rt = UIBuilder.Node(name, parent);
+            Image img = rt.gameObject.AddComponent<Image>();
+            img.sprite = sprite;
+            img.color = color;
+            img.raycastTarget = false;
+            return rt;
         }
 
         private void Update()
@@ -168,8 +193,11 @@ namespace Emberfall.UI
                 if (HeroIdlePick.FitLayout(tileW, tileH, cw, ch, _foot, _mirror, _margins, out width, out height, out bottom, out offsetX, out footY, out figureW))
                 {
                     PlaceCell(width, height, offsetX, bottom);
+                    PlaceGround(figureW, footY);
                     return;
                 }
+                _lift.gameObject.SetActive(false);
+                _shadow.gameObject.SetActive(false);
             }
             if (!HeroIdlePick.Layout(tileW, tileH, Margin, cw, ch, _foot, out width, out height, out bottom)) return;
             PlaceCell(width, height, 0f, bottom);
@@ -182,6 +210,23 @@ namespace Emberfall.UI
             _cell.pivot = new Vector2(0.5f, 0f);
             _cell.sizeDelta = new Vector2(width, height);
             _cell.anchoredPosition = new Vector2(x, bottom);
+        }
+
+        /// <summary>The lift covers the tile (a soft ellipse, clear at the edges); the shadow lies under the feet at the tile centre.</summary>
+        private void PlaceGround(float figureW, float footY)
+        {
+            _lift.gameObject.SetActive(true);
+            _lift.anchorMin = Vector2.zero;
+            _lift.anchorMax = Vector2.one;
+            _lift.offsetMin = Vector2.zero;
+            _lift.offsetMax = Vector2.zero;
+            float w = figureW * 0.9f;
+            _shadow.gameObject.SetActive(true);
+            _shadow.anchorMin = new Vector2(0.5f, 0f);
+            _shadow.anchorMax = new Vector2(0.5f, 0f);
+            _shadow.pivot = new Vector2(0.5f, 0.5f);
+            _shadow.sizeDelta = new Vector2(w, w * 0.22f);
+            _shadow.anchoredPosition = new Vector2(0f, footY);
         }
 
         /// <summary>Back to the first frame at time zero. The capture probe samples a loop from a known start; nothing at run time calls it.</summary>
