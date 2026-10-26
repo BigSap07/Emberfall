@@ -114,6 +114,7 @@ namespace Emberfall.EditorTools
         private const string TalentsA2ForceKey = "PlayModeScreenshot.TalentsA2Force";
         private const string SocialForceKey = "PlayModeScreenshot.SocialForce";
         private const string BagA2ForceKey = "PlayModeScreenshot.BagA2Force";
+        private const string FusionCeremonyForceKey = "PlayModeScreenshot.FusionCeremonyForce";
         private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
         private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
         private const string PassPageKey = "PlayModeScreenshot.PassPage";
@@ -181,6 +182,7 @@ namespace Emberfall.EditorTools
             ApplyHeroesForce();
             ApplyHeroDetailForce();
             ApplyOrdersForce();
+            ApplyFusionCeremonyForce();
             ApplyStoreA2Force();
             ApplyEventsA2Force();
             ApplyTalentsA2Force();
@@ -258,6 +260,14 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(OrdersForceKey, 0);
             if (force != 0) OrdersA2Switch.Enabled = force == 1;
+        }
+
+        /// <summary>F1: the same for the fusion ceremony switch (1 on, 2 off), set only by the F1 ceremony targets.</summary>
+        private static void ApplyFusionCeremonyForce()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(FusionCeremonyForceKey, 0);
+            if (force != 0) FusionCeremonySwitch.Enabled = force == 1;
         }
 
         /// <summary>R61: the same for the Events A2 switch (1 on, 2 off), set only by the R61 state targets.</summary>
@@ -987,6 +997,8 @@ namespace Emberfall.EditorTools
             ApplyHeroDetailForce();
             SessionState.SetInt(OrdersForceKey, R59Force(target));
             ApplyOrdersForce();
+            SessionState.SetInt(FusionCeremonyForceKey, F1Force(target));
+            ApplyFusionCeremonyForce();
             SessionState.SetInt(StoreA2ForceKey, R60Force(target));
             ApplyStoreA2Force();
             SessionState.SetInt(EventsA2ForceKey, R61Force(target));
@@ -1741,6 +1753,11 @@ namespace Emberfall.EditorTools
             {
                 OrdersA2Switch.Enabled = OrdersA2Switch.ShippedDefault;
                 SessionState.SetInt(OrdersForceKey, 0);
+            }
+            if (SessionState.GetInt(FusionCeremonyForceKey, 0) != 0)
+            {
+                FusionCeremonySwitch.Enabled = FusionCeremonySwitch.ShippedDefault;
+                SessionState.SetInt(FusionCeremonyForceKey, 0);
             }
             if (SessionState.GetInt(StoreA2ForceKey, 0) != 0)
             {
@@ -2669,6 +2686,112 @@ namespace Emberfall.EditorTools
             Shoot(name, frame, slot);
         }
 
+        // ================================================================== F1: the fusion ceremony
+        //
+        // A filmstrip of the ceremony that plays a conversion on the Fusion page, on a fresh profile on the scratch identity
+        // with the convert tab's fodder granted (FusionConvertSubject) and a recipe offered the way a player taps it:
+        //
+        //   Screen:CeremonyLegacy   FusionCeremonySwitch forced off: the old one tap CONVERT, shot with its toast
+        //   Screen:CeremonyHold     the ring part way round the CONVERT Primary (the Commit phase, drawn without a finger)
+        //   Screen:CeremonyNNN      a real conversion, then the ceremony held at NNN hundredths of a second on its own clock
+        //
+        // Every conversion here is GameSession.Convert through the page's own path; the result is whatever the roll gives,
+        // so the hero differs between shots. Each commit logs whether the save on disk already holds the result.
+
+        private static bool IsF1Target(string name)
+        {
+            if (name == "CeremonyLegacy" || name == "CeremonyHold") return true;
+            return name.Length == 11 && name.StartsWith("Ceremony")
+                   && char.IsDigit(name[8]) && char.IsDigit(name[9]) && char.IsDigit(name[10]);
+        }
+
+        private static int F1Force(string target)
+        {
+            string name = target.StartsWith("Screen:") ? target.Substring(7) : target;
+            int at = name.IndexOf('@');
+            if (at >= 0) name = name.Substring(0, at);
+            if (!IsF1Target(name)) return 0;
+            return name == "CeremonyLegacy" ? 2 : 1;
+        }
+
+        private static void PumpF1(GameApp app, string name, int frame, int slot)
+        {
+            const int ShowAt = 10;
+            const int OfferAt = ShowAt + 30;
+            const int CommitAt = ShowAt + 70;
+            const int ShotAt = ShowAt + 140;
+            if (frame < ShowAt) return;
+
+            if (frame == ShowAt)
+            {
+                if (!EditorScratchIdentity.IsScratch)
+                {
+                    Debug.LogError("PlayModeScreenshot: " + name + " converts heroes, so it only runs on the scratch identity. Skipping.");
+                    SessionState.SetInt(StageKey, slot + 1);
+                    return;
+                }
+                GameSession session = app.Session;
+                PlayerProfile fresh = GameSession.CreateNewProfile(session.Content, TimeUtil.NowUnix());
+                Onboarding.MarkComplete(fresh);
+                SaveService.Save(fresh);
+                app.AdoptSaveFromDisk();
+                HeroInstance subject = FusionConvertSubject(app);
+                if (subject == null)
+                {
+                    Debug.LogError("PlayModeScreenshot: no convert subject for " + name + ". Skipping.");
+                    SessionState.SetInt(StageKey, slot + 1);
+                    return;
+                }
+                app.Router.Fusion.ShowHero(subject);
+                app.Router.Show(ScreenId.Fusion);
+                Debug.Log("PlayModeScreenshot: showing " + name + ", FusionCeremonySwitch.Enabled=" + FusionCeremonySwitch.Enabled
+                          + ", target " + subject.Def.Aspect);
+                return;
+            }
+
+            if (frame == OfferAt)
+            {
+                int bodies = app.Router.Fusion.CaptureOfferRecipe();
+                Debug.Log("PlayModeScreenshot: CEREMONY " + name + " offered " + bodies + " bodies");
+                return;
+            }
+
+            if (frame == CommitAt)
+            {
+                Canvas.ForceUpdateCanvases();
+                if (name == "CeremonyHold")
+                {
+                    bool shown = app.Router.Fusion.CaptureHold(0.6f);
+                    Debug.Log("PlayModeScreenshot: CEREMONY " + name + " hold ring at 60 percent, shown=" + shown);
+                    return;
+                }
+                int memoryBefore = app.Session.Profile.Heroes.Count;
+                PlayerProfile diskBefore = SaveService.Load(app.Session.Content);
+                int diskBeforeCount = diskBefore != null ? diskBefore.Heroes.Count : -1;
+                float at = name == "CeremonyLegacy" ? 0f : int.Parse(name.Substring(8)) / 100f;
+                Emberfall.UI.Ceremony.CeremonyPlayer ceremony = app.Router.Fusion.CaptureCommit(at);
+                // The kill test without the kill: the save on disk is read back in the same frame the conversion ran.
+                PlayerProfile disk = SaveService.Load(app.Session.Content);
+                int diskCount = disk != null ? disk.Heroes.Count : -1;
+                int memoryAfter = app.Session.Profile.Heroes.Count;
+                Debug.Log("PlayModeScreenshot: CEREMONY " + name + " committed, playing=" + (ceremony != null)
+                          + (ceremony != null ? ", frozen at " + at.ToString("0.00") + " s, phase " + ceremony.Phase
+                             + ", inputs " + ceremony.InputCount + ", idle loop " + ceremony.HasIdleLoop : "")
+                          + ", heroes in memory " + memoryBefore + " -> " + memoryAfter + ", heroes in the save on disk " + diskBeforeCount + " -> " + diskCount
+                          + (ceremony != null ? (diskCount == memoryAfter ? " (SAVED BEFORE THE CEREMONY)" : " (NOT YET SAVED)") : " (legacy: queued save)"));
+                return;
+            }
+
+            if (frame == ShotAt - 20) Canvas.ForceUpdateCanvases();
+            if (frame < ShotAt) KeepGameViewFresh(frame);
+            if (frame == ShotAt)
+            {
+                Debug.Log("PlayModeScreenshot: shot of " + name + ", router shows "
+                          + (app.Router.Current != null ? app.Router.Current.Id.ToString() : "nothing"));
+                Shoot(name, frame, slot);
+            }
+        }
+
         // ================================================================== R59: the Daily Orders screen
         //
         // Four states of the A2 Daily Orders screen, each with a Legacy twin that forces OrdersA2Switch off and shows the page
@@ -3275,6 +3398,7 @@ namespace Emberfall.EditorTools
             if (IsR58Target(name)) { PumpR58(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsR71Target(name)) { PumpR71(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsR59Target(name)) { PumpR59(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
+            if (IsF1Target(name)) { PumpF1(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (TapTests.IsTarget(name)) { TapTests.Pump(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             // R24: BattleSkin is Battle with Azure Kael, an owned test skin, worn by the line's first hero.
             bool skinBattle = name == "BattleSkin";

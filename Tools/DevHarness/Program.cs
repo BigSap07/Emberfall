@@ -430,6 +430,8 @@ namespace Emberfall.DevHarness
             CheckR76ArtImport(contentDir);
             // P1: the Hub small text, the Events Track spacing and the Marksman chip (P1PolishChecks.cs).
             CheckP1Polish(contentDir);
+            // F1: the fusion ceremony, hold to commit and the shared ceremony player (F1CeremonyChecks.cs).
+            CheckF1Ceremony(contentDir);
             // R28 UI: the Leaderboards screen and the REMINDERS card, read and run (R28UiChecks.cs).
             CheckR28Ui(content, contentDir);
             // R28 builder b: the guild dungeon ladder screen and the rewarded ad block, as built (R28AdsLadderUiChecks.cs).

@@ -5,6 +5,8 @@ using Emberfall.Core.Data;
 using Emberfall.Core.Model;
 using Emberfall.Core.Progression;
 using Emberfall.Core.Session;
+using Emberfall.UI.Ceremony;
+using Emberfall.UI.Summon;
 
 namespace Emberfall.UI.Screens
 {
@@ -218,6 +220,11 @@ namespace Emberfall.UI.Screens
         private Text _pointsLabel;
         private UIButton _clearButton;
         private UIButton _actButton;
+
+        // F1, the fusion ceremony (FusionCeremonySwitch). Both stay null with the switch off, which is the page as it was.
+        private HoldToCommit _hold;
+        private CeremonyPlayer _ceremony;
+        private SfxSummonAudio _ceremonyAudio;
 
         // ------------------------------------------------------------------ doors in
 
@@ -666,6 +673,11 @@ namespace Emberfall.UI.Screens
             UIBuilder.Box(_actButton.Root, -UITheme.ScreenPadding, 16f, 560f, 88f,
                           new Vector2(1f, 0f));
             _actButton.OnClick(Act);
+
+            // F1: with the ceremony on, a conversion is committed by holding the Primary, not by tapping it. The ring is
+            // only live on the convert tab (Rebuild); ascension keeps its tap until F2.
+            if (FusionCeremonySwitch.Enabled)
+                _hold = HoldToCommit.Attach(_actButton, 560f, 88f, A2Kit.StarGold, CanCommitConvert, DoConvertCeremony);
         }
 
         // ------------------------------------------------------------------ show and repaint
@@ -783,6 +795,7 @@ namespace Emberfall.UI.Screens
             _clearButton.Root.gameObject.SetActive(_convertTab);
             _pointsRoot.gameObject.SetActive(_convertTab);
             _pointsLabel.gameObject.SetActive(_convertTab);
+            if (_hold != null) _hold.SetActive(_convertTab);
 
             if (_convertTab) RefreshConvert();
             else RefreshAscend();
@@ -972,7 +985,7 @@ namespace Emberfall.UI.Screens
             _pointsLabel.color = points >= required ? UITheme.Success : Emberforge.TextGold;
 
             string blocker = session.ConversionBlocker(_target, _bodies);
-            _statusNote.text = blocker != null ? blocker : "";
+            _statusNote.text = blocker != null ? blocker : _hold != null ? HoldHint : "";
             _clearButton.Interactable = _bodies.Count > 0;
             _actButton.SetText("CONVERT TO " + Article(_target).ToUpperInvariant() + " "
                                + _target.ToString().ToUpperInvariant() + " 5-STAR");
@@ -1143,7 +1156,16 @@ namespace Emberfall.UI.Screens
 
         private void Act()
         {
-            if (_convertTab) DoConvert();
+            if (_convertTab)
+            {
+                // F1: the click that ends a completed hold is not a second conversion, and a plain tap only says how.
+                if (_hold != null)
+                {
+                    if (!_hold.ConsumeCommitted() && _actButton.Interactable) App.Notify(HoldHint);
+                    return;
+                }
+                DoConvert();
+            }
             else DoAscend();
         }
 
@@ -1203,6 +1225,171 @@ namespace Emberfall.UI.Screens
                 _convertTab = false;
             }
             Rebuild();
+        }
+
+        // ------------------------------------------------------------------ F1: the conversion ceremony
+
+        /// <summary>What the status line says when a conversion is ready and the ceremony is on.</summary>
+        private const string HoldHint = "Hold the button to convert. Letting go early costs nothing.";
+
+        /// <summary>Whether a hold may start: the convert tab, a recipe the rule accepts, and no ceremony already playing.</summary>
+        private bool CanCommitConvert()
+        {
+            if (!_convertTab || (_ceremony != null && _ceremony.Running)) return false;
+            return App.Session.ConversionBlocker(_target, _bodies) == null;
+        }
+
+        /// <summary>
+        /// The conversion with the ceremony on, run when a hold completes. THE GAME DECIDES FIRST: GameSession.Convert
+        /// runs with the same bodies and the same seed as DoConvert, and the save is written at once with SaveNow rather
+        /// than queued, so the result is on disk before the ceremony draws a frame and killing the app mid-ceremony
+        /// loses nothing. The ceremony is then handed the decided result to play; it cannot change it.
+        /// </summary>
+        private void DoConvertCeremony()
+        {
+            if (!CanCommitConvert()) return;
+
+            // Where each spent body sits on the page, read before Convert takes the bodies away.
+            List<CeremonyInput> inputs = CeremonyInputs();
+
+            // The same seed as DoConvert, built the same way.
+            int seed = App.Session.Profile.TotalSummons * 7919
+                     + App.Session.Profile.Heroes.Count * 104729
+                     + _bodies.Count * 31
+                     + Mathf.RoundToInt(Time.unscaledTime * 1000f);
+
+            ConversionResult result = App.Session.Convert(_target, _bodies, seed, TimeUtil.NowUnix());
+            if (!result.Success)
+            {
+                App.Notify(result.Message);
+                Rebuild();
+                return;
+            }
+
+            App.SaveNow();
+            _bodies.Clear();
+            App.RefreshHud();
+            Rebuild();
+            PlayCeremony(result, inputs);
+        }
+
+        private List<CeremonyInput> CeremonyInputs()
+        {
+            List<CeremonyInput> inputs = new List<CeremonyInput>();
+            // The grid scrolls, so a spent body can sit in a row scrolled out of sight. Each body rises from where its
+            // cell is, held inside the visible part of the well, so none starts off screen or under the mask.
+            ScrollRect scroll = _fodderGrid.GetComponentInParent<ScrollRect>();
+            RectTransform view = scroll != null && scroll.viewport != null ? scroll.viewport : _fodderGrid;
+            for (int i = 0; i < _bodies.Count; i++)
+            {
+                HeroInstance hero = _bodies[i];
+                if (hero == null || hero.Def == null) continue;
+                RectTransform cell = _fodderGrid.Find(hero.Uid) as RectTransform;
+                CeremonyInput input = new CeremonyInput();
+                input.Def = hero.Def;
+                input.Stars = hero.Def.Stars;
+                input.WorldFrom = InsideView(view, cell);
+                inputs.Add(input);
+            }
+            return inputs;
+        }
+
+        private static Vector3 InsideView(RectTransform view, RectTransform cell)
+        {
+            Rect r = view.rect;
+            Vector3 local = new Vector3(r.center.x, r.center.y, 0f);
+            if (cell != null)
+                local = view.InverseTransformPoint(cell.TransformPoint(new Vector3(cell.rect.center.x, cell.rect.center.y, 0f)));
+            const float Inset = 60f;
+            float x = r.width > 2f * Inset ? Mathf.Clamp(local.x, r.xMin + Inset, r.xMax - Inset) : r.center.x;
+            float y = r.height > 2f * Inset ? Mathf.Clamp(local.y, r.yMin + Inset, r.yMax - Inset) : r.center.y;
+            return view.TransformPoint(new Vector3(x, y, 0f));
+        }
+
+        private void PlayCeremony(ConversionResult result, List<CeremonyInput> inputs)
+        {
+            if (_ceremony == null) _ceremony = CeremonyPlayer.Build(App.OverlayLayer);
+            if (_ceremonyAudio == null) _ceremonyAudio = new SfxSummonAudio(App.Audio);
+
+            CeremonyReveal reveal = new CeremonyReveal();
+            reveal.Hero = result.Hero;
+            reveal.Visual = result.Instance != null
+                ? HeroSkins.VisualFor(result.Hero.Visual, HeroSkins.Worn(App.Session.Profile, result.Instance, App.Session.Content))
+                : result.Hero.Visual;
+            reveal.Stars = result.Hero.Stars;
+            reveal.IsNew = result.IsNew;
+            reveal.Tag = CeremonyTiming.Tag(result.IsNew);
+            // A duplicate is what an ascension spends, so the tag says where it went. The page no longer jumps to the
+            // ascend tab, because the aftermath's one Primary brings the player back to convert again.
+            bool ascendReady = !result.IsNew && result.Instance != null
+                               && App.Session.PreviewAscension(result.Instance).Possible;
+            reveal.TagNote = result.IsNew ? "JOINS YOUR HEROES" : ascendReady ? "ASCENSION IS READY" : "A COPY FOR ASCENSION";
+            reveal.ContinueLabel = "CONTINUE";
+            _ceremony.Play(inputs, reveal, _ceremonyAudio, Rebuild);
+        }
+
+        public override void OnHide()
+        {
+            // The result is already granted and saved, so a page going away mid-ceremony loses nothing by not finishing.
+            if (_ceremony != null) _ceremony.Abort();
+        }
+
+        public override bool TryStepBack()
+        {
+            if (_ceremony == null || !_ceremony.Running) return false;
+            // Back skips like a tap, and at the aftermath it is the CONTINUE. Before the skip point it does nothing.
+            if (_ceremony.Phase == CeremonyPhase.Aftermath) _ceremony.Continue();
+            else _ceremony.Skip();
+            return true;
+        }
+
+        // ------------------------------------------------------------------ capture hooks (PlayModeScreenshot, F1)
+
+        /// <summary>Offers bodies the way a player would tap them until the chosen recipe is met: the target aspect's
+        /// heroes first, then generic fodder where the aspect is seeded. Returns how many bodies are offered.</summary>
+        public int CaptureOfferRecipe()
+        {
+            GameSession session = App.Session;
+            PlayerProfile profile = session.Profile;
+            bool seeded = session.IsSeedAspect(_target);
+            _bodies.Clear();
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int i = 0; i < profile.Heroes.Count; i++)
+                {
+                    HeroInstance hero = profile.Heroes[i];
+                    if (hero.Def == null || hero.Def.Stars >= 5 || hero.Def.Stars < 1) continue;
+                    bool matches = hero.Def.Aspect == _target;
+                    if ((pass == 0) != matches || (!matches && !seeded)) continue;
+                    while (OfferedOf(hero) < SpareOf(hero) && session.ConversionBlocker(_target, _bodies) != null)
+                        _bodies.Add(hero);
+                }
+            }
+            Rebuild();
+            return _bodies.Count;
+        }
+
+        /// <summary>Shows the hold ring part filled, with no finger, for the Commit frame. False with the ceremony off.</summary>
+        public bool CaptureHold(float fill)
+        {
+            if (_hold == null) return false;
+            _hold.ShowFill(fill);
+            return true;
+        }
+
+        /// <summary>Runs the real conversion exactly as a completed hold (ceremony on) or a tap (ceremony off) would, then
+        /// holds the ceremony at freezeAt on its own clock. Returns the ceremony, or null when none is playing.</summary>
+        public CeremonyPlayer CaptureCommit(float freezeAt)
+        {
+            if (_hold == null)
+            {
+                DoConvert();
+                return null;
+            }
+            DoConvertCeremony();
+            if (_ceremony == null || !_ceremony.Running) return null;
+            _ceremony.FreezeAt(freezeAt);
+            return _ceremony;
         }
 
         // ------------------------------------------------------------------ small shared things
