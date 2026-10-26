@@ -265,19 +265,49 @@ namespace Emberfall.UI
         // ------------------------------------------------------------------ buttons
 
         /// <summary>
+        /// R68: the face of a button kind. Quiet is a light tan plate (the well colour) with the dark brown outline
+        /// and brown text, so it reads as quiet beside a Primary or a Secondary and never as a dark pill.
+        /// </summary>
+        public static Color FaceOf(A2ButtonKind kind)
+        {
+            switch (kind)
+            {
+                case A2ButtonKind.Primary: return Ember;
+                case A2ButtonKind.Secondary: return Teal;
+                default: return CreamWell;
+            }
+        }
+
+        public static Color BevelOf(A2ButtonKind kind)
+        {
+            switch (kind)
+            {
+                case A2ButtonKind.Primary: return EmberBevel;
+                case A2ButtonKind.Secondary: return TealBevel;
+                default: return CreamWellInset;
+            }
+        }
+
+        /// <summary>Light text on the coloured faces, dark brown on the tan Quiet plate.</summary>
+        public static Color LabelColorOf(A2ButtonKind kind)
+        {
+            return kind == A2ButtonKind.Quiet ? Ink : TextOnDark;
+        }
+
+        /// <summary>The Quiet label carries no shadow (an invisible one), the coloured faces keep theirs.</summary>
+        public static Color LabelShadowOf(A2ButtonKind kind)
+        {
+            return kind == A2ButtonKind.Quiet ? WithAlpha(InkDeep, 0f) : WithAlpha(InkDeep, 0.7f);
+        }
+
+        /// <summary>
         /// An A2 button: a solid face over a darker bevel, the label in Lilita One, a press that sinks the
         /// face onto its bevel. Returns the UIButton handle every screen already uses (OnClick, SetText,
         /// Interactable). Kind decides the colours and is read back by the button hierarchy check.
         /// </summary>
         public static UIButton Button(string name, Transform parent, string text, int fontSize, A2ButtonKind kind)
         {
-            Color face, bevel;
-            switch (kind)
-            {
-                case A2ButtonKind.Primary: face = Ember; bevel = EmberBevel; break;
-                case A2ButtonKind.Secondary: face = Teal; bevel = TealBevel; break;
-                default: face = Ink; bevel = InkDeep; break;
-            }
+            Color face = FaceOf(kind), bevel = BevelOf(kind);
 
             UIButton handle = new UIButton();
             handle.Root = UIBuilder.Node(name, parent);
@@ -295,9 +325,9 @@ namespace Emberfall.UI
             handle.Button.targetGraphic = handle.Background;
             handle.Button.transition = Selectable.Transition.None;
 
-            handle.Label = Label("Text", handle.Background.rectTransform, text, fontSize, TextOnDark, TextAnchor.MiddleCenter, Display);
+            handle.Label = Label("Text", handle.Background.rectTransform, text, fontSize, LabelColorOf(kind), TextAnchor.MiddleCenter, Display);
             UIBuilder.FillParent(handle.Label.rectTransform, 10f, 0f, 10f, 0f);
-            UIBuilder.Shadowed(handle.Label, WithAlpha(InkDeep, 0.7f), 2f);
+            UIBuilder.Shadowed(handle.Label, LabelShadowOf(kind), 2f);
 
             A2ButtonSkin skin = handle.Root.gameObject.AddComponent<A2ButtonSkin>();
             skin.Bind(handle.Background, kind);
@@ -315,19 +345,19 @@ namespace Emberfall.UI
             if (button == null || button.Root == null) return;
             A2ButtonSkin skin = button.Root.GetComponent<A2ButtonSkin>();
             if (skin == null || skin.Kind == kind) return;
-            Color bevel;
-            switch (kind)
-            {
-                case A2ButtonKind.Primary: bevel = EmberBevel; break;
-                case A2ButtonKind.Secondary: bevel = TealBevel; break;
-                default: bevel = InkDeep; break;
-            }
+            Color bevel = BevelOf(kind);
             if (button.Frame != null) button.Frame.color = bevel;
             Transform edge = button.Background != null ? button.Background.rectTransform.Find("Edge") : null;
             if (edge != null)
             {
                 Image edgeImage = edge.GetComponent<Image>();
                 if (edgeImage != null) edgeImage.color = kind == A2ButtonKind.Quiet ? InkDeep : WithAlpha(InkDeep, 0.85f);
+            }
+            if (button.Label != null)
+            {
+                button.Label.color = LabelColorOf(kind);
+                Shadow shadow = button.Label.GetComponent<Shadow>();
+                if (shadow != null) shadow.effectColor = LabelShadowOf(kind);
             }
             skin.Bind(button.Background, kind);
         }
@@ -470,13 +500,7 @@ namespace Emberfall.UI
             // Rest: 6 units of bevel show below the face. Down: the face sinks to 1.
             rt.offsetMin = new Vector2(0f, _down ? 1f : 6f);
             rt.offsetMax = new Vector2(0f, _down ? -5f : 0f);
-            Color baseColor;
-            switch (_kind)
-            {
-                case A2ButtonKind.Primary: baseColor = A2Kit.Ember; break;
-                case A2ButtonKind.Secondary: baseColor = A2Kit.Teal; break;
-                default: baseColor = A2Kit.Ink; break;
-            }
+            Color baseColor = A2Kit.FaceOf(_kind);
             _face.color = _interactable ? baseColor : Color.Lerp(baseColor, new Color(0.55f, 0.52f, 0.5f, 1f), _disabledMix);
         }
     }
