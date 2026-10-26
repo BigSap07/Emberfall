@@ -395,6 +395,8 @@ namespace Emberfall.DevHarness
             CheckR60Store(contentDir);
             // R61: the A2 Events screen (R61EventsChecks.cs).
             CheckR61Events(contentDir);
+            // R62: the A2 Talents screen (R62TalentsChecks.cs).
+            CheckR62Talents(contentDir);
 
             // R67: the painted icons on the A2 screens (R67IconsChecks.cs).
             CheckR67Icons(contentDir);

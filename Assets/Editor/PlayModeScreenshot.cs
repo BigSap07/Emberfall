@@ -111,6 +111,7 @@ namespace Emberfall.EditorTools
         private const string OrdersForceKey = "PlayModeScreenshot.OrdersForce";
         private const string StoreA2ForceKey = "PlayModeScreenshot.StoreA2Force";
         private const string EventsA2ForceKey = "PlayModeScreenshot.EventsA2Force";
+        private const string TalentsA2ForceKey = "PlayModeScreenshot.TalentsA2Force";
         private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
         private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
         private const string PassPageKey = "PlayModeScreenshot.PassPage";
@@ -180,6 +181,7 @@ namespace Emberfall.EditorTools
             ApplyOrdersForce();
             ApplyStoreA2Force();
             ApplyEventsA2Force();
+            ApplyTalentsA2Force();
             ApplyIconsForce();
             ApplyHeroIdleForce();
             EditorApplication.update += Pump;
@@ -260,6 +262,14 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(EventsA2ForceKey, 0);
             if (force != 0) EventsA2Switch.Enabled = force == 1;
+        }
+
+        /// <summary>R62: the same for the Talents A2 switch (1 on, 2 off), set only by the R62 state targets.</summary>
+        private static void ApplyTalentsA2Force()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(TalentsA2ForceKey, 0);
+            if (force != 0) TalentsA2Switch.Enabled = force == 1;
         }
 
         /// <summary>R60: the same for the Store A2 switch (1 on, 2 off), set only by the R60 state targets.</summary>
@@ -958,6 +968,8 @@ namespace Emberfall.EditorTools
             ApplyStoreA2Force();
             SessionState.SetInt(EventsA2ForceKey, R61Force(target));
             ApplyEventsA2Force();
+            SessionState.SetInt(TalentsA2ForceKey, R62Force(target));
+            ApplyTalentsA2Force();
             SessionState.SetInt(IconsForceKey, iconsForce);
             ApplyIconsForce();
             SessionState.SetInt(HeroIdleForceKey, heroIdleForce);
@@ -1712,6 +1724,11 @@ namespace Emberfall.EditorTools
             {
                 EventsA2Switch.Enabled = EventsA2Switch.ShippedDefault;
                 SessionState.SetInt(EventsA2ForceKey, 0);
+            }
+            if (SessionState.GetInt(TalentsA2ForceKey, 0) != 0)
+            {
+                TalentsA2Switch.Enabled = TalentsA2Switch.ShippedDefault;
+                SessionState.SetInt(TalentsA2ForceKey, 0);
             }
             if (SessionState.GetInt(IconsForceKey, 0) != 0)
             {
@@ -3241,7 +3258,17 @@ namespace Emberfall.EditorTools
                     case "Campaign": id = ScreenId.Campaign; break;
                     case "Heroes": id = ScreenId.Heroes; break;
                     case "HeroDetail": id = ScreenId.HeroDetail; break;
-                    case "Talents": id = ScreenId.Talents; break;
+                    case "Talents":
+                    case "TalentsA2Default":
+                    case "TalentsA2Runnable":
+                    case "TalentsA2Locked":
+                    case "TalentsA2Costly":
+                    case "TalentsA2Hero":
+                    case "TalentsA2DefaultLegacy":
+                    case "TalentsA2RunnableLegacy":
+                    case "TalentsA2LockedLegacy":
+                    case "TalentsA2CostlyLegacy":
+                    case "TalentsA2HeroLegacy": id = ScreenId.Talents; break;
                     case "Fusion": id = ScreenId.Fusion; break;
                     case "FusionConvert": id = ScreenId.Fusion; break;
                     case "Formation": id = ScreenId.Formation; break;
@@ -3453,9 +3480,9 @@ namespace Emberfall.EditorTools
                 // subject is ascended ONCE, through the same GameSession.Ascend the forge calls
                 // and with the copy it charges granted first: two cards live, one shut, which is
                 // every state the page has in one frame.
-                if (name == "Talents")
+                if (name == "Talents" || IsR62Target(name))
                 {
-                    HeroInstance subject = TalentSubject(app);
+                    HeroInstance subject = IsR62Target(name) ? R62Subject(app, R62Core(name)) : TalentSubject(app);
                     if (subject == null)
                     {
                         Debug.LogWarning("PlayModeScreenshot: no owned hero authors talents, skipping Talents.");
@@ -3832,6 +3859,7 @@ namespace Emberfall.EditorTools
 
             if (IsStoreScreen(name)) PumpStore(app, name, frame, showAt);
             if (IsR61Target(name) && frame == showAt + 70) LogR61(app, name);
+            if (IsR62Target(name) && frame == showAt + 30) app.Router.Talents.SelectForCapture(R62Selection(R62Core(name)));
 
             // R46: a plain screen target must be photographing its own screen. A batch of 45 once came back with the
             // Hub where Settings, Account or Inventory had been shown ("showing X" was logged and nothing threw), so
@@ -4122,6 +4150,166 @@ namespace Emberfall.EditorTools
             for (int i = 0; i < buttons.Length; i++) if (buttons[i].gameObject.activeInHierarchy && buttons[i].interactable) liveButtons++;
             Debug.Log("PlayModeScreenshot: STORE GRAPHICS " + name + " active visible " + live + ", text with words " + shown + ", live buttons " + liveButtons);
             Debug.Log("PlayModeScreenshot: STORE FLAGS " + name + " StoreA2Switch.Enabled=" + StoreA2Switch.Enabled + ", IsA2=" + store.IsA2);
+        }
+
+        // ================================================================== R62: the A2 Talents screen
+        //
+        // Five states, each with a Legacy twin that forces TalentsA2Switch off and shows the page as it was before R62 on the same
+        // seeded profile. Kael (a starter 5-star) is ascended once, so talents I and II are open and III is shut:
+        //
+        //   Screen:TalentsA2Default    Kael, talent I running and lit (RUNNING chip, no button)
+        //   Screen:TalentsA2Runnable   Kael, talent II lit (the one Primary, RUN THIS TALENT)
+        //   Screen:TalentsA2Locked     Kael, talent III lit (a Secondary ASCEND TO TIER n and the hint)
+        //   Screen:TalentsA2Costly     Nysera, ascended once, no pick, talent I lit (the audited cost plate and the Primary)
+        //   Screen:TalentsA2Hero       a second 5-star with talent II running and lit, so the hero strip carries two discs
+        //
+        // Each shot logs the fonts, the smallest size, the visible graphics, the buttons and the smallest touch target.
+
+        private static string R62Core(string name)
+        {
+            string core = name.EndsWith("Legacy") ? name.Substring(0, name.Length - 6) : name;
+            switch (core)
+            {
+                case "TalentsA2Default":
+                case "TalentsA2Runnable":
+                case "TalentsA2Locked":
+                case "TalentsA2Costly":
+                case "TalentsA2Hero": return core;
+            }
+            return null;
+        }
+
+        private static bool IsR62Target(string name)
+        {
+            return R62Core(name) != null;
+        }
+
+        private static int R62Force(string target)
+        {
+            string name = target.StartsWith("Screen:") ? target.Substring(7) : target;
+            if (!IsR62Target(name)) return 0;
+            return name.EndsWith("Legacy") ? 2 : 1;
+        }
+
+        /// <summary>The talent node lit for reading once the page is up.</summary>
+        private static int R62Selection(string core)
+        {
+            switch (core)
+            {
+                case "TalentsA2Runnable": return 2;
+                case "TalentsA2Locked": return 3;
+            }
+            return 1;
+        }
+
+        /// <summary>An owned copy of this 5-star, ascended once through the same calls the forge makes. Null when the hero is not in the content.</summary>
+        private static HeroInstance R62Owned(GameApp app, string defId, string skipId)
+        {
+            HeroInstance hero = null;
+            List<HeroInstance> owned = app.Session.Profile.Heroes;
+            for (int i = 0; i < owned.Count && hero == null; i++)
+                if (owned[i].DefId == defId) hero = owned[i];
+            if (hero == null)
+            {
+                HeroDef def = null;
+                List<HeroDef> heroes = app.Session.Content.Heroes;
+                for (int i = 0; i < heroes.Count && def == null; i++)
+                {
+                    if (defId != null) { if (heroes[i].Id == defId) def = heroes[i]; continue; }
+                    if (heroes[i].Stars >= 5 && heroes[i].Talents.Count >= HeroDef.MaxTalents && heroes[i].Id != skipId
+                        && heroes[i].Id != "kael_the_unyielding" && heroes[i].Id != "nysera_the_missing_arrow") def = heroes[i];
+                }
+                if (def == null) return null;
+                hero = app.Session.GrantHeroDirect(def, 0);
+                if (hero == null) return null;
+            }
+            if (hero.Ascension == 0)
+            {
+                for (int guard = 0; guard < 8 && app.Session.AscensionBlocker(hero) != null; guard++)
+                    app.Session.GrantHeroDirect(hero.Def, 0);
+                AscensionResult result = app.Session.Ascend(hero);
+                if (!result.Success)
+                    Debug.LogWarning("PlayModeScreenshot: could not ascend " + hero.Def.Name + " for the talent page - " + result.Message);
+            }
+            return hero;
+        }
+
+        private static HeroInstance R62Subject(GameApp app, string core)
+        {
+            if (core == "TalentsA2Costly")
+            {
+                HeroInstance nysera = R62Owned(app, "nysera_the_missing_arrow", null);
+                if (nysera == null) { Debug.LogWarning("PlayModeScreenshot: TALENTS Nysera is not in the content, the costly state is skipped."); return null; }
+                app.Session.SelectTalent(nysera, 0);
+                return nysera;
+            }
+            HeroInstance kael = TalentSubject(app);
+            if (kael == null || core != "TalentsA2Hero") return kael;
+            HeroInstance other = R62Owned(app, null, kael.DefId);
+            if (other == null) { Debug.LogWarning("PlayModeScreenshot: TALENTS no second 5-star with talents, the hero shot shows Kael alone."); return kael; }
+            app.Session.SelectTalent(other, 2);
+            return other;
+        }
+
+        private static void LogR62(GameApp app, string name)
+        {
+            bool legacy = name.EndsWith("Legacy");
+            TalentsScreen screen = app.Router.Talents;
+            if (screen == null) { Debug.LogWarning("PlayModeScreenshot: TALENTS no Talents page for " + name); return; }
+            UnityEngine.UI.Text[] texts = screen.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            Dictionary<string, int> byFont = new Dictionary<string, int>();
+            int smallest = int.MaxValue;
+            int shown = 0;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                string fontName = texts[i].font != null ? texts[i].font.name : "none";
+                int n;
+                byFont.TryGetValue(fontName, out n);
+                byFont[fontName] = n + 1;
+                if (!legacy && !fontName.StartsWith("Nunito") && !fontName.StartsWith("LilitaOne") && texts[i].gameObject.activeInHierarchy)
+                    Debug.Log("PlayModeScreenshot: TALENTS FONTS other font '" + fontName + "' on " + texts[i].transform.parent.name + "/"
+                              + texts[i].name + " text '" + texts[i].text + "'");
+                if (texts[i].gameObject.activeInHierarchy && texts[i].text.Length > 0)
+                {
+                    shown++;
+                    int size = texts[i].resizeTextForBestFit ? texts[i].resizeTextMinSize : texts[i].fontSize;
+                    if (size < smallest) smallest = size;
+                    if (!legacy && size < 22)
+                        Debug.Log("PlayModeScreenshot: TALENTS SMALL TEXT " + size + " on " + texts[i].transform.parent.name + "/"
+                                  + texts[i].name + " '" + texts[i].text + "'");
+                }
+            }
+            string summary = "";
+            foreach (KeyValuePair<string, int> pair in byFont) summary += pair.Key + "=" + pair.Value + " ";
+            Debug.Log("PlayModeScreenshot: " + A2Kit.FontReport() + ", FontsLoaded=" + A2Kit.FontsLoaded);
+            Debug.Log("PlayModeScreenshot: TALENTS FONTS " + name + " on screen (" + texts.Length + " Text components, " + shown + " with text): "
+                      + summary.Trim() + ", smallest active size " + smallest);
+            UnityEngine.UI.Graphic[] graphics = screen.GetComponentsInChildren<UnityEngine.UI.Graphic>(false);
+            int live = 0;
+            for (int i = 0; i < graphics.Length; i++) if (graphics[i].gameObject.activeInHierarchy && graphics[i].color.a > 0.01f) live++;
+            UnityEngine.UI.Button[] buttons = screen.GetComponentsInChildren<UnityEngine.UI.Button>(false);
+            int liveButtons = 0;
+            int smallestHit = int.MaxValue;
+            Canvas canvas = screen.GetComponentInParent<Canvas>();
+            float scale = canvas != null && canvas.rootCanvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+            if (scale <= 0f) scale = 1f;
+            Vector3[] corners = new Vector3[4];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (!buttons[i].gameObject.activeInHierarchy || !buttons[i].interactable) continue;
+                liveButtons++;
+                RectTransform rt = buttons[i].transform as RectTransform;
+                if (rt == null) continue;
+                rt.GetWorldCorners(corners);
+                float small = Mathf.Min(Mathf.Abs(corners[2].x - corners[0].x), Mathf.Abs(corners[2].y - corners[0].y)) / scale;
+                if (small < smallestHit) smallestHit = Mathf.RoundToInt(small);
+                if (!legacy && small < 48f)
+                    Debug.Log("PlayModeScreenshot: TALENTS SMALL TARGET " + Mathf.RoundToInt(small) + " on " + buttons[i].name);
+            }
+            Debug.Log("PlayModeScreenshot: TALENTS GRAPHICS " + name + " active visible " + live + ", text with words " + shown + ", live buttons " + liveButtons
+                      + ", smallest touch target " + smallestHit);
+            Debug.Log("PlayModeScreenshot: TALENTS FLAGS " + name + " TalentsA2Switch.Enabled=" + TalentsA2Switch.Enabled + ", IsA2=" + screen.IsA2
+                      + (screen.IsA2 ? ", selected " + screen.SelectedForCapture : ""));
         }
 
         // ================================================================== R61: the A2 Events screen
@@ -5119,7 +5307,8 @@ namespace Emberfall.EditorTools
             string file = "screen_" + name + SessionState.GetString(SuffixKey, "") + ".png";
             // The talent page measures on its own frames, and a capture that fired mid-trial
             // would photograph "Measuring..." or a reading still on its first batch.
-            if (name == "Talents" && GameApp.Instance != null) GameApp.Instance.Router.Talents.FinishTrialForCapture();
+            if ((name == "Talents" || IsR62Target(name)) && GameApp.Instance != null) GameApp.Instance.Router.Talents.FinishTrialForCapture();
+            if (IsR62Target(name) && GameApp.Instance != null) LogR62(GameApp.Instance, name);
             if (name == "SettingsCredits" && GameApp.Instance != null) GameApp.Instance.Router.Settings.ScrollToEndForCapture();
             ButtonHierarchyCheck.Report(file);   // R53: one BUTTONCHECK line per capture, read by Tools/button-check-table.ps1
             ScreenCapture.CaptureScreenshot(OutputPath(file), 1);

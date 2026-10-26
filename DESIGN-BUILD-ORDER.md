@@ -135,6 +135,23 @@ about reasoning.
   nothing about rules, rewards, prices, contents, saves or art changed. Capture targets are `EventsA2Default`,
   `EventsA2Idle` and `EventsA2Track`, each with a `Legacy` twin. `R61EventsChecks.cs` pins the switch, the one
   Primary, the node names and the size floors.
+- **The A2 Talents screen** (`TalentsScreenA2.cs`, the A2 half of the partial `TalentsScreen`; the old `Build`,
+  `OnShow`, `Update` and `LateUpdate` stay beside it and route to the A2 half through one-line checks). The switch is
+  `TalentsA2Switch` in Core, on by default, and `EMBERFALL_TALENTS_A2_OFF` gives the old screen back. The frame is the
+  Heroes frame (back disc, TALENTS, Gold and Shards pills through `SlimTopBar`) over two panels. The left panel is the
+  hero strip, the round portrait, the name and the three numbered round nodes (I left, III right, II below); the
+  running talent is marked with a check and the selected node is ringed teal. The right panel is the selected talent: its
+  name, the "Changes:" line, an effects well with one icon row per figure (a long well scrolls and says MORE BELOW),
+  the reading, the Costs Output plate for an audited talent, and one control. `TalentsPick` holds the states, roles,
+  icon ids, words and size constants: a talent that can be run has the one orange Primary RUN THIS TALENT, the running
+  talent shows a teal RUNNING chip and no Primary, a locked talent shows a Secondary ASCEND and says why. "Run no
+  talent" is a Quiet link, replaced by a plain line while no talent runs. The taps still go through
+  `GameSession.SelectTalent`, and the words and readings come from the helpers both halves share (`ReadingLine`,
+  `NoTalentsText`, `CollectStripHeroes`); `TalentMath`, `TalentText`, `TalentAudit` and `TalentTrial` are untouched.
+  Most effect icons are code drawn placeholder glyphs (`A2Glyph`) until the painted set has them. Capture targets are
+  `TalentsA2Default`, `TalentsA2Runnable`, `TalentsA2Locked`, `TalentsA2Costly` and `TalentsA2Hero`, each with a
+  `Legacy` twin. `R62TalentsChecks.cs` pins the switch, the roles, the words, the node names and the size floors.
+  Nothing about rules, stats, prices, contents, saves or art changed.
 
 - **Painted icons on the A2 screens.** The Orders, Hero Detail, Heroes, Formation and Store A2 screens draw the painted
   pieces the game already owns (gold, shards, chest, check, lock, the order and offer marks and the six aspect badges)

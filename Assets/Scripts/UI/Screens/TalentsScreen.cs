@@ -60,10 +60,13 @@ namespace Emberfall.UI.Screens
     /// empty panel. They are top-anchored and as tall as the tallest of the three needs, and the
     /// none row follows directly under them.
     ///
+    /// THE A2 RING (R62, TalentsA2Switch) is the other half of this partial class, TalentsScreenA2.cs. Everything above and
+    /// below is the pre R62 screen and is built only while that switch is off.
+    ///
     /// NO GAME LOGIC HERE. The rule is GameSession.SelectTalent, the numbers are TalentMath and
     /// AbilityMath, the measurement is TalentTrial, and this page draws what they return.
     /// </summary>
-    public sealed class TalentsScreen : UIScreen
+    public sealed partial class TalentsScreen : UIScreen
     {
         public override ScreenId Id { get { return ScreenId.Talents; } }
 
@@ -180,6 +183,7 @@ namespace Emberfall.UI.Screens
 
         protected override void Build()
         {
+            if (TalentsA2Switch.Enabled) { BuildA2(); return; }
             EmberforgeUI.Ground(Root);
             RectTransform header = ScreenChrome.ForgedHeader(Root, "TALENTS", Router, out _headerSubtitle);
             ScreenChrome.HeaderHelp(header, delegate { App.Modal.ShowNotice("TALENTS", _pageHelp, "OK", null); });
@@ -410,6 +414,7 @@ namespace Emberfall.UI.Screens
 
         public override void OnShow()
         {
+            if (_a2) { OnShowA2(); return; }
             App.RefreshHud();
             List<HeroInstance> owned = App.Session.Profile.Heroes;
             if (_hero == null || App.Session.Profile.FindHeroByUid(_hero.Uid) != _hero)
@@ -462,18 +467,29 @@ namespace Emberfall.UI.Screens
         /// </summary>
         private void ShowNoTalents(HeroInstance hero)
         {
+            string title, body, help;
+            NoTalentsText(hero, out title, out body, out help);
+            _emptyTitle.text = title;
+            _emptyBody.text = body;
+            _emptyButton.Root.gameObject.SetActive(_stripHeroes.Count == 0);
+            _pageHelp = help;
+        }
+
+        /// <summary>The words of the no-talents state (both halves of this screen say them the same way). The body reads the strip's
+        /// count, so it is only right after the strip was collected.</summary>
+        private void NoTalentsText(HeroInstance hero, out string title, out string body, out string help)
+        {
             int fives = _stripHeroes.Count;
             string name = hero != null && hero.Def != null ? hero.Def.Name : "This hero";
             int stars = hero != null && hero.Def != null ? hero.Def.Stars : 0;
-            _emptyTitle.text = name.ToUpperInvariant() + " HAS NO TALENTS";
+            title = name.ToUpperInvariant() + " HAS NO TALENTS";
             // What the player has and where to go. Why talents are a 5-star's alone is a rule, and
             // it is behind the page's "?" with the others.
-            _emptyBody.text = fives > 0
+            body = fives > 0
                 ? "Pick one of your " + fives + (fives == 1 ? " 5-star" : " 5-stars") + " above."
                 : "You do not hold a 5-star yet.";
-            _emptyButton.Root.gameObject.SetActive(fives == 0);
-            _pageHelp = "Talents belong to the thirty 5-star heroes, three to each."
-                      + (stars > 0 ? " " + name + " is a " + stars + "-star, and that kit is complete as it stands." : "");
+            help = "Talents belong to the thirty 5-star heroes, three to each."
+                 + (stars > 0 ? " " + name + " is a " + stars + "-star, and that kit is complete as it stands." : "");
         }
 
         /// <summary>
@@ -640,20 +656,7 @@ namespace Emberfall.UI.Screens
         {
             for (int i = _stripContent.childCount - 1; i >= 0; i--) Destroy(_stripContent.GetChild(i).gameObject);
             _stripCells.Clear();
-            _stripHeroes.Clear();
-
-            // Deployed first, in line order, then the bench in collection order: the heroes whose
-            // pick other players meet are the ones to check first.
-            PlayerProfile profile = App.Session.Profile;
-            List<HeroInstance> line = profile.TeamHeroes();
-            for (int i = 0; i < line.Count; i++)
-                if (line[i].Def != null && line[i].Def.Talents.Count > 0) _stripHeroes.Add(line[i]);
-            for (int i = 0; i < profile.Heroes.Count; i++)
-            {
-                HeroInstance h = profile.Heroes[i];
-                if (h.Def == null || h.Def.Talents.Count == 0 || _stripHeroes.Contains(h)) continue;
-                _stripHeroes.Add(h);
-            }
+            CollectStripHeroes();
 
             for (int i = 0; i < _stripHeroes.Count; i++)
             {
@@ -673,6 +676,25 @@ namespace Emberfall.UI.Screens
                 UIBuilder.Box(pick.rectTransform, 0f, 0f, StripCell - 6f, 17f, new Vector2(0.5f, 0f));
                 UIBuilder.Outlined(pick, Emberforge.Outline, Emberforge.StrokeThin);
                 _stripCells.Add(cell);
+            }
+        }
+
+        /// <summary>The 5-stars that carry talents, in the order the strip shows them (both halves of this screen read it).</summary>
+        private void CollectStripHeroes()
+        {
+            _stripHeroes.Clear();
+
+            // Deployed first, in line order, then the bench in collection order: the heroes whose
+            // pick other players meet are the ones to check first.
+            PlayerProfile profile = App.Session.Profile;
+            List<HeroInstance> line = profile.TeamHeroes();
+            for (int i = 0; i < line.Count; i++)
+                if (line[i].Def != null && line[i].Def.Talents.Count > 0) _stripHeroes.Add(line[i]);
+            for (int i = 0; i < profile.Heroes.Count; i++)
+            {
+                HeroInstance h = profile.Heroes[i];
+                if (h.Def == null || h.Def.Talents.Count == 0 || _stripHeroes.Contains(h)) continue;
+                _stripHeroes.Add(h);
             }
         }
 
@@ -807,6 +829,17 @@ namespace Emberfall.UI.Screens
             _noneLabel.color = none ? Emberforge.TextGold : Emberforge.TextQuiet;
             _noneCard.Button.Button.interactable = !none;
 
+            BuildPageHelp(running, lockedSlots);
+        }
+
+        /// <summary>
+        /// The page's help text, behind its "?". Shared by both halves of this class: the rules do not depend on which look
+        /// draws them, and the A2 screen opens exactly this text.
+        /// </summary>
+        private void BuildPageHelp(int running, int lockedSlots)
+        {
+            bool none = running == 0;
+
             // THE PAGE'S RULES, behind its "?". Every sentence below used to be printed on the
             // page - in the none bar and in two footer lines - and each one explains a rule rather
             // than saying what the player has, what it costs or what they get.
@@ -864,6 +897,7 @@ namespace Emberfall.UI.Screens
 
         private void Update()
         {
+            if (_a2) { UpdateA2(); return; }
             if (Root == null || !Root.gameObject.activeInHierarchy) return;
             if (_trial == null || _trial.Finished) return;
             _trial.Step(TrialBudgetMs);
@@ -873,6 +907,7 @@ namespace Emberfall.UI.Screens
 
         private void LateUpdate()
         {
+            if (_a2) { LateUpdateA2(); return; }
             if (Root == null || !Root.gameObject.activeInHierarchy) return;
             for (int i = 0; i < _cards.Count; i++)
             {
@@ -906,7 +941,13 @@ namespace Emberfall.UI.Screens
                 ShowReading(view, _trial.Readings[view.Selection], bare);
             }
 
-            if (!_trial.Finished || _trialLogged) return;
+            LogTrialDone();
+        }
+
+        /// <summary>The console line, once, when the trial finishes.</summary>
+        private void LogTrialDone()
+        {
+            if (_trial == null || _hero == null || !_trial.Finished || _trialLogged) return;
             _trialLogged = true;
             Debug.Log("TalentsScreen: measured " + _hero.Def.Name + " - " + _trial.FightsRun + " fights, "
                       + _trial.SimulationMs.ToString("0", CultureInfo.InvariantCulture) + " ms of simulation over "
@@ -928,12 +969,20 @@ namespace Emberfall.UI.Screens
         /// </summary>
         private void ShowReading(CardView view, TalentReading r, TalentReading bare)
         {
-            if (r.Fights < 2)
-            {
-                view.Measured.text = "Measuring in your line...";
-                view.Measured.color = Emberforge.TextQuiet;
-                return;
-            }
+            int tone;
+            view.Measured.text = ReadingLine(r, bare, out tone);
+            view.Measured.color = tone == ReadingGains ? UITheme.Success : tone == ReadingLoses ? UITheme.Danger : Emberforge.TextQuiet;
+        }
+
+        private const int ReadingQuiet = 0;
+        private const int ReadingGains = 1;
+        private const int ReadingLoses = 2;
+
+        /// <summary>The words of one reading, and its tone (quiet, gains, loses); each half of the screen colours the tone itself.</summary>
+        private string ReadingLine(TalentReading r, TalentReading bare, out int tone)
+        {
+            tone = ReadingQuiet;
+            if (r.Fights < 2) return "Measuring in your line...";
 
             long delta = (long)System.Math.Round(r.Delta);
             float percent = bare.MeanOutput > 0 ? (float)(r.Delta / bare.MeanOutput) * 100f : 0f;
@@ -944,27 +993,21 @@ namespace Emberfall.UI.Screens
             switch (r.Verdict)
             {
                 case TalentVerdict.Gains:
-                    view.Measured.color = UITheme.Success;
-                    view.Measured.text = "In your line: " + pct + " of " + _hero.Def.Name + "'s own output ("
-                                       + signed + " a fight)" + tail;
-                    break;
+                    tone = ReadingGains;
+                    return "In your line: " + pct + " of " + _hero.Def.Name + "'s own output ("
+                         + signed + " a fight)" + tail;
                 case TalentVerdict.Loses:
-                    view.Measured.color = UITheme.Danger;
-                    view.Measured.text = "In your line: " + pct + " of " + _hero.Def.Name + "'s own output ("
-                                       + signed + " a fight)" + tail;
-                    break;
+                    tone = ReadingLoses;
+                    return "In your line: " + pct + " of " + _hero.Def.Name + "'s own output ("
+                         + signed + " a fight)" + tail;
                 case TalentVerdict.Unreached:
-                    view.Measured.color = Emberforge.TextQuiet;
-                    view.Measured.text = "In your line: nothing it needs happened in " + r.Fights + " fights"
-                                       + tail;
-                    break;
+                    return "In your line: nothing it needs happened in " + r.Fights + " fights"
+                         + tail;
                 default:
                     // Still under the line, after as many fights as the trial will give it: say
                     // what the estimate is and how often the talent changed a fight at all.
-                    view.Measured.color = Emberforge.TextQuiet;
-                    view.Measured.text = "In your line: " + pct + " (unclear, changed " + r.Changed
-                                       + " of " + r.Fights + " fights)" + tail;
-                    break;
+                    return "In your line: " + pct + " (unclear, changed " + r.Changed
+                         + " of " + r.Fights + " fights)" + tail;
             }
         }
 
@@ -1015,7 +1058,7 @@ namespace Emberfall.UI.Screens
         {
             if (_trial == null) return;
             while (!_trial.Finished) { _trial.Step(1000.0); _trialFrames++; }
-            RefreshReadings();
+            if (_a2) RefreshReadingsA2(); else RefreshReadings();
         }
 
         public bool TrialFinished { get { return _trial == null || _trial.Finished; } }

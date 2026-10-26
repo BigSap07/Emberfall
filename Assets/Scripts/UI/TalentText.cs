@@ -3,6 +3,7 @@ using System.Globalization;
 using UnityEngine;
 using Emberfall.Core.Data;
 using Emberfall.Core.Progression;
+using Emberfall.Core.Session;
 
 namespace Emberfall.UI
 {
@@ -51,6 +52,10 @@ namespace Emberfall.UI
         public TalentFigureBasis Basis = TalentFigureBasis.Exact;
 
         public Color Tint;
+
+        /// <summary>R62: the glyph the A2 screen draws beside this figure (TalentsPick.Icon*). Never read by the old screen and
+        /// never part of the words.</summary>
+        public int Icon = TalentsPick.IconDot;
     }
 
     /// <summary>
@@ -133,7 +138,9 @@ namespace Emberfall.UI
                     {
                         TalentFigureBasis basis;
                         string figure = FieldChange(c, stats, cfg, out basis);
+                        int count = lines.Count;
                         Add(lines, c.AbilityName, figure, ChangeTint(c), basis);
+                        if (lines.Count > count && c.Before != null) lines[count].Icon = TalentsPick.IconFor(c.Before.Kind, c.Before.Status);
                         break;
                     }
                     case TalentChangeKind.OwnerField:
@@ -166,7 +173,9 @@ namespace Emberfall.UI
             if (figure.Length == 0) return;
             string when = ConditionFigure(effect);
             if (when.Length > 0) figure += ", " + when;
+            int count = lines.Count;
             Add(lines, where, figure, tint, basis);
+            if (lines.Count > count) lines[count].Icon = TalentsPick.IconFor(effect.Kind, effect.Status);
         }
 
         /// <summary>
