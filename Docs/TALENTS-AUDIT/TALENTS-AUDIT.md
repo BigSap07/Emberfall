@@ -8,18 +8,17 @@ Seeds: normal play 20 per (line, stage, wave battle) over 72 stages and 12 waves
 
 | class | count |
 |---|---|
-| GAIN | 62 |
+| GAIN | 67 |
 | UTILITY | 6 |
-| SITUATIONAL | 12 |
-| DEAD | 9 |
+| SITUATIONAL | 13 |
+| DEAD | 3 |
 | NEVER FIRES | 1 |
 | LOSES | 0 |
 | total | 90 |
 
 | cause (every row that was investigated: DEAD, NEVER FIRES, LOSES, and the two named traps) | count |
 |---|---|
-| NUMBERS | 9 |
-| KIT CONFLICT | 2 |
+| UNLABELLED | 4 |
 
 The literal reading, a pooled normal-play gain beyond two standard errors with no floor: 87 of 90 talents (86 on both lines separately). The classes above are stricter on purpose, see the floor below, because a gain of a quarter of a percent is statistically certain at this many fights and still invisible.
 
@@ -40,14 +39,14 @@ The same readings under other floors (counts of talents per class):
 | floor | GAIN | UTILITY | SITUATIONAL | DEAD | NEVER FIRES | LOSES |
 |---|---|---|---|---|---|---|
 | 0.25% | 75 | 2 | 10 | 2 | 1 | 0 |
-| 0.50% | 73 | 3 | 9 | 4 | 1 | 0 |
-| 1.00% | 62 | 6 | 12 | 9 | 1 | 0 |
+| 0.50% | 74 | 3 | 9 | 3 | 1 | 0 |
+| 1.00% | 67 | 6 | 13 | 3 | 1 | 0 |
 | 2.00% | 48 | 11 | 16 | 14 | 1 | 0 |
 
 ## Known traps
 
 - **Kael III (Salvaged Materials): REFUTED.** Normal play +1515.0 (+32.18%, t 132.2), sweep +6068 (t 24.7). It is a gain, not a trap. Class GAIN. The Rubble authoring question remains (see the Pinoy list).
-- **Mireth I (Deeper Erasure): REFUTED as a loss, CONFIRMED as inert.** Normal play +1.4 (+0.02%, t 9.8), never negative; the dark room reads +3296 (t 477.5). Class SITUATIONAL, cause KIT CONFLICT.
+- **Mireth I (Deeper Erasure): REFUTED as a loss, CONFIRMED as inert.** Normal play +1.4 (+0.02%, t 9.8), never negative; the dark room reads +3296 (t 477.5). Class SITUATIONAL, cause .
 - **LOSES today: 0 rows.** The only pooled normal-play output loss is Nysera I (-2.8 (-0.05%, t -1.4)), which buys a visible effect, so it is UTILITY.
 
 ### The six known losers, measured now
@@ -68,8 +67,6 @@ The parity study listed seven costly talents with six material. Which six is not
 
 One question per hero, KIT CONFLICT rows only. R66 must not change these.
 
-- **Mireth I (Deeper Erasure).** The Missing Page removes two enemy buffs instead of one and Absence Has Weight holds more stacks, but campaign enemies seldom hold buffs, so it changes 3 percent of fights and about 0.02 percent of output. It does not lose output; it is just invisible. Should Mireth gain a way to put buffs on enemies to remove (odd for a thief of names), or should the talent pay out on Marks and debuffs she already sees?
-- **Rheia I (Endless Revision).** Rewrite the Outcome's extra blow lands on an enemy whose Attack Down it rewrote, but no campaign enemy ever holds Attack Down (enemies debuff heroes, not themselves), so in normal play it never fires. Should Rheia bring her own Attack Down (a cheap one on her basic or active, so the talent has something to rewrite), or should the talent be rewritten to pay off on Attack Up, which she already strips from enemies?
 - **Kael III (Salvaged Materials), known.** Rubble is a stack Kael gains from every blow and can now hold five instead of four. It measures as a gain today, so the old trap is gone, but the question stays: is Rubble meant to be a visible stack the player spends, or a hidden damage ramp? If spent, what does it buy at five?
 
 Also worth one decision, not a hero question: Hale II, Elyra III, Kael II, Mireth I and II, Seraphine II and Rheia II and III read only in a dark room where an enemy buffs or debuffs itself, which campaign enemies seldom do. Their class is SITUATIONAL and their situation is named in the table.
@@ -83,14 +80,14 @@ Output is the subject's own damage, healing and shielding, paired seed for seed 
 | aeron_the_unbroken_stride | I | OnTurnDebtRepaid | OwnRule Interest Owed | GAIN | - | +234.8 (+4.6%, t 39.7, n 34560) | applied:Slow +3.68/battle / applied:Vulnerable +3.68/battle / vis.status.enemy +6.87/battle | No fix needed. |
 | aeron_the_unbroken_stride | II | None | Append to Momentum Breaker: TurnShift; Append to Momentum Breaker: ApplyStatus Vulnerable | GAIN | - | +60.4 (+1.2%, t 29.9, n 34560) | - | No fix needed. |
 | aeron_the_unbroken_stride | III | OnEnemyTurnEnd | OwnRule Unpaid Action | GAIN | - | +168.4 (+3.3%, t 25.5, n 34560) | applied:Silence +2.40/battle / applied:Vulnerable +2.64/battle / ally deaths -0.11/battle | No fix needed. |
-| altheon_the_first_witness | I | None | EffectField Immaculate Record.magnitude 0.3->0.4 | DEAD (output change +0.96% (t 28.5) in normal play is under the 1% floor and nothing visible moves) | NUMBERS | +70.1 (+1.0%, t 28.5, n 34560) | - | Raise the Immaculate Record delta from +0.1 to about +0.2 and re-read; keep the text. |
+| altheon_the_first_witness | I | None | EffectField Immaculate Record.magnitude 0.3->0.5 | GAIN | - | +123.6 (+1.7%, t 38.2, n 34560) | - | No fix needed. |
 | altheon_the_first_witness | II | OnAppliedStatusExpired | OwnRule Secondary Record | GAIN | - | +213.3 (+2.9%, t 54.0, n 34560) | victory +2.2pp | No fix needed. |
 | altheon_the_first_witness | III | OnLedgerCapped | OwnRule Final Record | SITUATIONAL (visible change on the balance line only) | - | +71.3 (+1.0%, t 25.9, n 34560) | lost:Resolve +1.08/battle | Keep. Name the situation on the card, or widen the trigger (see evidence). |
-| aminah_the_true_measure | I | None | EffectField Restore the Balance.magnitude 0.5->0.85; EffectField No Wasted Recovery.power 0.56->1.46 | DEAD (output change +0.53% (t 29.7) in normal play is under the 1% floor and nothing visible moves) | NUMBERS | +53.0 (+0.5%, t 29.7, n 34560) | - | Lift the bank cap under the talent (check that the override field exists) or raise the release strike further; re-read. |
+| aminah_the_true_measure | I | None | EffectField Restore the Balance.magnitude 0.5->0.85; EffectField No Wasted Recovery.power 0.56->4.06 | GAIN | - | +139.3 (+1.4%, t 55.3, n 34560) | - | No fix needed. |
 | aminah_the_true_measure | II | None | Append to No Wasted Recovery: Heal; Append to No Wasted Recovery: Heal; Append to Restore the Balance: Heal | GAIN | - | +544.5 (+5.4%, t 165.9, n 34560) | - | No fix needed. |
 | aminah_the_true_measure | III | None | Append to No Wasted Recovery: Heal; Append to No Wasted Recovery: Cleanse | GAIN | - | +247.9 (+2.5%, t 95.9, n 34560) | - | No fix needed. |
 | arden_the_precise_measure | I | None | EffectField Find the Measure.duration 2->3; EffectField Find the Measure.targetmaxhpratio 0.02->0.025; EffectField Find the Measure.attackcap 2->2.1 | GAIN | - | +131.7 (+2.6%, t 31.6, n 34560) | - | No fix needed. |
-| arden_the_precise_measure | II | None | EffectField Find the Measure.ignoredefense 0->0.1; EffectField Define the Weak Point.ignoredefense 0->0.1; Append to Exact Calculation: EnergyGain | DEAD (output change +0.48% (t 16.2) in normal play is under the 1% floor and nothing visible moves) | NUMBERS | +24.6 (+0.5%, t 16.2, n 34560) | - | Raise ignoredefense from 0.1 to about 0.25 and re-read. |
+| arden_the_precise_measure | II | None | EffectField Find the Measure.ignoredefense 0->0.25; EffectField Define the Weak Point.ignoredefense 0->0.25; Append to Exact Calculation: EnergyGain | GAIN | - | +68.6 (+1.3%, t 30.4, n 34560) | - | No fix needed. |
 | arden_the_precise_measure | III | OnAppliedStatusExpired | OwnRule Final Calculation | GAIN | - | +119.0 (+2.3%, t 29.1, n 34560) | - | No fix needed. |
 | brenna_the_remaining_wall | I | None | EffectField Stubborn Blow.magnitude 0.18->0.33; EffectField Stand Again.storedcap 0.08->0.14 | GAIN | - | +157.6 (+3.4%, t 46.5, n 34560) | - | No fix needed. |
 | brenna_the_remaining_wall | II | None | EffectField Deep Resolve.power 0.4->0.9; Append to Deep Resolve: ApplyStatus Guard | GAIN | - | +146.3 (+3.2%, t 59.3, n 34560) | applied:Guard +1.77/battle / gained:Guard +1.25/battle / vis.status.ally +1.89/battle | No fix needed. |
@@ -103,7 +100,7 @@ Output is the subject's own damage, healing and shielding, paired seed for seed 
 | cyrra_the_burden_bearer | III | None | EffectField Bury the Burden.power 0.8->1.2 | GAIN | - | +296.5 (+4.4%, t 83.9, n 34560) | victory +2.4pp | No fix needed. |
 | dahlia_the_wayward_hymn | I | None | EffectField Scattered Choir.duration 2->3; Append to Broken Rhythm: EnergyGain | GAIN | - | +92.3 (+1.3%, t 49.9, n 34560) | - | No fix needed. |
 | dahlia_the_wayward_hymn | II | None | Append to Broken Rhythm: Heal | GAIN | - | +112.3 (+1.6%, t 105.4, n 34560) | - | No fix needed. |
-| dahlia_the_wayward_hymn | III | OnAppliedStatusExpired | OwnRule Final Cadence | DEAD (real only in the synthetic sweep arena; in normal play +0.54% (t 22.4) is under the 1% floor and nothing visible moves) | NUMBERS | +36.8 (+0.5%, t 22.4, n 34560) | - | Raise the strike power or the Energy restore on Final Cadence; re-read. |
+| dahlia_the_wayward_hymn | III | OnAppliedStatusExpired | OwnRule Final Cadence | GAIN | - | +105.7 (+1.5%, t 49.6, n 34560) | - | No fix needed. |
 | darian_the_hidden_bulwark | I | None | EffectField Bastion of Secrecy.duration 2->3; EffectField Bastion of Secrecy.selfhpratio 0.12->0.17; EffectField Bastion of Secrecy.duration 2->3; EffectField Bastion of Secrecy.selfhpratio 0.12->0.17; EffectField Bastion of Secrecy.storedcap 0.15->0.3; EffectField Bastion of Secrecy.duration 2->3 | GAIN | - | +1087.9 (+14.9%, t 133.7, n 34560) | ally deaths -0.15/battle / applied:Resolve +1.11/battle / ally deaths -0.13/battle | No fix needed. |
 | darian_the_hidden_bulwark | II | OnAllyShieldBreak | OwnRule Shared Burden | SITUATIONAL (visible change on the balance line only) | - | +48.5 (+0.7%, t 16.1, n 34560) | vis.status.ally +1.53/battle | Keep. Name the situation on the card, or widen the trigger (see evidence). |
 | darian_the_hidden_bulwark | III | OnAppliedAllyStatusExpired | OwnRule False Opening; Append to Hidden Counter: Damage Resolve2 | GAIN | - | +419.6 (+5.7%, t 67.3, n 34560) | applied:Resolve2 +2.30/battle / ally deaths -0.16/battle / gained:Resolve2 +2.41/battle | No fix needed. |
@@ -120,7 +117,7 @@ Output is the subject's own damage, healing and shielding, paired seed for seed 
 | isara_the_second_chance | II | None | Append to What Survives: Heal | GAIN | - | +108.7 (+1.2%, t 37.7, n 34560) | - | No fix needed. |
 | isara_the_second_chance | III | OnAllyWouldDie | OwnRule Second Chance | GAIN | - | +196.2 (+2.1%, t 44.9, n 34560) | ally deaths -0.14/battle | No fix needed. |
 | isolde_the_slow_fading | I | OnAppliedStatusExpired | OwnRule Deeper Trace; EffectField Exposed Vein.magnitude 0.35->0.5 | GAIN | - | +391.9 (+6.4%, t 79.0, n 34560) | ally deaths -0.11/battle / ally deaths -0.15/battle / victory +2.9pp | No fix needed. |
-| isolde_the_slow_fading | II | OnEnemyDefeated | OwnRule Revealed Consequence | DEAD (real only in the synthetic sweep arena; in normal play +0.41% (t 15.7) is under the 1% floor and nothing visible moves) | NUMBERS | +25.5 (+0.4%, t 15.7, n 34560) | - | Give the moved record a payoff on arrival (an immediate hit on the new target) or raise the Cinder gain; re-read. |
+| isolde_the_slow_fading | II | OnEnemyDefeated | OwnRule Revealed Consequence | DEAD (real only in the synthetic sweep arena; in normal play +0.41% (t 15.7) is under the 1% floor and nothing visible moves) | UNLABELLED | +25.5 (+0.4%, t 15.7, n 34560) | - | TBD in R66 (see cause). |
 | isolde_the_slow_fading | III | OnAppliedStatusExpired | OwnRule Final Revelation | UTILITY | - | +20.5 (+0.3%, t 5.5, n 34560) | applied:Resolve +1.19/battle / gained:Resolve +1.19/battle / lost:Resolve +1.90/battle | Keep. Say the visible effect on the card, no number change. |
 | kael_the_unyielding | I | AfterBasicAttack | OwnRule Measured Demolition | GAIN | - | +215.8 (+4.6%, t 20.7, n 34560) | applied:EffectResistDown +2.77/battle / applied:Vulnerable +2.97/battle / vis.status.enemy +5.58/battle | No fix needed. |
 | kael_the_unyielding | II | None | Append to Take Down the Wall: ApplyStatus Mark; Append to Take Down the Wall: ApplyStatus Vulnerable | SITUATIONAL (real in its dark room (room s_triple alone), under the floor in normal play) | - | +5.1 (+0.1%, t 11.1, n 34560) | - | Keep. Name the situation on the card, or widen the trigger (see evidence). |
@@ -134,19 +131,19 @@ Output is the subject's own damage, healing and shielding, paired seed for seed 
 | merek_the_sequence_thief | I | None | Append to Interjecting Clause (Anticipated): EnergyGain; Append to Interjecting Clause (Anticipated): TurnShift; Append to Interjecting Clause (Anticipated): ApplyStatus Vulnerable | GAIN | - | +452.9 (+6.4%, t 78.0, n 34560) | applied:Vulnerable +2.97/battle / ally deaths -0.10/battle / shift.by.subject +1.56/battle | No fix needed. |
 | merek_the_sequence_thief | II | None | Append to Stolen Interval: ApplyStatus DefenseDown; Append to Stolen Interval: ApplyStatus DefenseDown | GAIN | - | +172.7 (+2.4%, t 52.0, n 34560) | applied:DefenseDown +5.41/battle / ally deaths -0.11/battle / victory +2.3pp | No fix needed. |
 | merek_the_sequence_thief | III | RoundStart | OwnRule No First Move | GAIN | - | +556.6 (+7.8%, t 70.0, n 34560) | applied:Vulnerable +9.17/battle / ally deaths -0.36/battle / victory +6.7pp | No fix needed. |
-| mireth_the_erased_name | I | None | EffectField The Missing Page.hits 1->2; EffectField Absence Has Weight.maxstacks 3->5 | SITUATIONAL (real in its dark room (room s_buffer alone), under the floor in normal play) | KIT CONFLICT | +1.4 (+0.0%, t 9.8, n 34560) | - | Not an R66 number fix: needs authoring (see the Pinoy list). |
+| mireth_the_erased_name | I | None | EffectField The Missing Page.hits 1->2; EffectField Absence Has Weight.maxstacks 3->5 | SITUATIONAL (real in its dark room (room s_buffer alone), under the floor in normal play) | - | +1.4 (+0.0%, t 9.8, n 34560) | - | Keep. Name the situation on the card, or widen the trigger (see evidence). |
 | mireth_the_erased_name | II | None | Append to The Missing Page: ApplyStatus Vulnerable; Append to The Missing Page: EnergyGain; Append to The Missing Page: EnergyGain | SITUATIONAL (real in its dark room (room s_buffer alone), under the floor in normal play) | - | +15.6 (+0.2%, t 18.3, n 34560) | - | Keep. Name the situation on the card, or widen the trigger (see evidence). |
 | mireth_the_erased_name | III | BattleStart | OwnRule No Record Remains; Append to The Missing Page: RemoveStatus Mark; Append to The Missing Page: Damage | GAIN | - | +90.7 (+1.3%, t 20.9, n 34560) | - | No fix needed. |
 | nereia_the_field_medic | I | OnStatusExpired | OwnRule Deeper Reservoir; EffectField Relief Circuit.storedcap 0.2->0.25 | GAIN | - | +122.2 (+1.5%, t 44.6, n 34560) | - | No fix needed. |
 | nereia_the_field_medic | II | OnStatusExpired | OwnRule Shared Reserve | GAIN | - | +212.9 (+2.5%, t 69.6, n 34560) | - | No fix needed. |
 | nereia_the_field_medic | III | None | Append to Triage Buffer: Damage; Append to Change of Course: Damage | GAIN | - | +157.5 (+1.9%, t 23.0, n 34560) | - | No fix needed. |
 | nysera_the_missing_arrow | I | None | EffectField Unseen Shot.duration 2->3; Append to Vanishing Mark: Dispel | UTILITY (pays output in the sweep arena, buys a visible effect there) | - | -2.8 (-0.0%, t -1.4, n 34560) | - | Keep. Say the visible effect on the card, no number change. |
-| nysera_the_missing_arrow | II | OnRedirectSent | OwnRule False Target | DEAD (real only in the synthetic sweep arena; in normal play +0.84% (t 13.2) is under the 1% floor and nothing visible moves) | NUMBERS | +48.6 (+0.8%, t 13.2, n 34560) | - | Raise the extra damage on the redirected enemy by about a third; re-read. |
+| nysera_the_missing_arrow | II | OnRedirectSent | OwnRule False Target | GAIN | - | +90.6 (+1.6%, t 23.9, n 34560) | - | No fix needed. |
 | nysera_the_missing_arrow | III | OnKill | OwnRule Last Known Position; Append to Vanishing Mark: ApplyStatus ArmorBreakUp | GAIN | - | +67.2 (+1.2%, t 33.4, n 34560) | applied:ArmorBreakUp +1.14/battle / gained:ArmorBreakUp +1.14/battle / lost:ArmorBreakUp +1.01/battle | No fix needed. |
 | oris_the_unwritten_path | I | None | EffectField Unfinished Note.power 1.5->1.8; EffectField Unfinished Note.power 1.5->1.8; EffectField Unfinished Note.magnitude 0.1->0.15 | GAIN | - | +150.1 (+2.2%, t 86.3, n 34560) | - | No fix needed. |
 | oris_the_unwritten_path | II | None | Append to Improvise the Way: EnergyGain; Append to Improvise the Way: EnergyGain | UTILITY | - | +55.5 (+0.8%, t 12.1, n 34560) | ally deaths -0.16/battle / ally deaths -0.12/battle / shift.by.subject +1.06/battle | Keep. Say the visible effect on the card, no number change. |
 | oris_the_unwritten_path | III | AfterBasicAttack | OwnRule Open Ending | GAIN | - | +1168.6 (+17.3%, t 124.8, n 34560) | ally deaths -0.31/battle / rounds -0.58 / shift.by.subject -1.02/battle | No fix needed. |
-| rheia_the_revision_scribe | I | None | EffectField Rewrite the Outcome.power 0.45->1 | NEVER FIRES (its condition is never met in 34560 normal-play fights or the sweep arena; the dark room (room s_selfdown with talren_the_wayfinder,oris_the_unwritten_path,arden_the_precise_measure,merek_the_sequence_thief) shows it works once the condition is met) | KIT CONFLICT | +0.0 (+0.0%, t 0.0, n 34560) | - | Not an R66 number fix: needs authoring (see the Pinoy list). |
+| rheia_the_revision_scribe | I | None | EffectField Rewrite the Outcome.power 0.45->1 | NEVER FIRES (its condition is never met in 34560 normal-play fights or the sweep arena; the dark room (room s_selfdown with talren_the_wayfinder,oris_the_unwritten_path,arden_the_precise_measure,merek_the_sequence_thief) shows it works once the condition is met) | UNLABELLED | +0.0 (+0.0%, t 0.0, n 34560) | - | TBD in R66 (see cause). |
 | rheia_the_revision_scribe | II | None | Append to Second Draft: ApplyStatus Vulnerable; Append to Second Draft: ApplyStatus AttackDown; Append to Second Draft: ApplyStatus DefenseUp | SITUATIONAL (real in its dark room (room s_selfdown with talren_the_wayfinder,oris_the_unwritten_path,arden_the_precise_measure,merek_the_sequence_thief), under the floor in normal play) | - | +15.1 (+0.2%, t 18.1, n 34560) | - | Keep. Name the situation on the card, or widen the trigger (see evidence). |
 | rheia_the_revision_scribe | III | None | EffectField Second Draft.power 1->1.8; EffectField Second Draft.hits 10->0 | SITUATIONAL (real in its dark room (room s_selfdown with talren_the_wayfinder,oris_the_unwritten_path,arden_the_precise_measure,merek_the_sequence_thief), under the floor in normal play) | - | +19.3 (+0.3%, t 17.6, n 34560) | - | Keep. Name the situation on the card, or widen the trigger (see evidence). |
 | rovan_the_adaptive_commander | I | None | Append to Pass the Guard: ApplyStatus EffectResistUp; Append to Pass the Guard: Shield | GAIN | - | +625.4 (+16.5%, t 124.4, n 34560) | ally deaths -0.11/battle / applied:EffectResistUp +1.66/battle / ally deaths -0.13/battle | No fix needed. |
@@ -164,9 +161,9 @@ Output is the subject's own damage, healing and shielding, paired seed for seed 
 | vaelis_the_unfixed_blade | I | None | EffectField Departure.power 0.45->1.35; Append to Leaving Cut: ApplyStatus EffectResistDown; Append to Departure: RemoveStatus EffectResistDown | GAIN | - | +258.0 (+4.9%, t 80.6, n 34560) | applied:EffectResistDown +1.00/battle | No fix needed. |
 | vaelis_the_unfixed_blade | II | None | Append to Passed Position: ApplyStatus Vulnerable; Append to Passed Position: ApplyStatus Vulnerable | GAIN | - | +528.4 (+10.1%, t 134.4, n 34560) | applied:Vulnerable +2.63/battle / ally deaths -0.11/battle / victory +2.0pp | No fix needed. |
 | vaelis_the_unfixed_blade | III | None | Append to Departure: EnergyGain; Append to Departure: EnergyGain | SITUATIONAL (real in its dark room (room s_soft_soft_big with isara_the_second_chance), under the floor in normal play) | - | +11.2 (+0.2%, t 11.8, n 34560) | - | Keep. Name the situation on the card, or widen the trigger (see evidence). |
-| velis_the_hollow_vow | I | None | EffectField Hollow the Wound.duration 2->3; EffectField Hollow the Wound.magnitude 0.6->0.75 | DEAD (no reading beyond noise anywhere) | NUMBERS | +0.6 (+0.0%, t 1.1, n 34560) | - | Give Hollowed a damage rider that does not depend on enemy healing, or accept it as a healer-enemy talent and say so on the card (R66 decides after reading the heal.enemy tally). |
-| velis_the_hollow_vow | II | OnEnemyHealed | OwnRule Starve the Light | DEAD (real only in the synthetic sweep arena; in normal play +0.71% (t 28.8) is under the 1% floor and nothing visible moves) | NUMBERS | +51.2 (+0.7%, t 28.8, n 34560) | - | Raise the Energy cost taken or the Vulnerable magnitude, or relax the below-half gate; re-read. |
+| velis_the_hollow_vow | I | None | EffectField Hollow the Wound.duration 2->3; EffectField Hollow the Wound.magnitude 0.6->0.75 | DEAD (no reading beyond noise anywhere) | UNLABELLED | +0.6 (+0.0%, t 1.1, n 34560) | - | TBD in R66 (see cause). |
+| velis_the_hollow_vow | II | OnEnemyHealed | OwnRule Starve the Light | SITUATIONAL (real gain in only 9 of 72 stages) | - | +79.6 (+1.1%, t 37.0, n 34560) | - | Keep. Name the situation on the card, or widen the trigger (see evidence). |
 | velis_the_hollow_vow | III | None | Append to Denied Return: ApplyStatus Vulnerable | GAIN | - | +1005.5 (+14.0%, t 141.0, n 34560) | applied:Vulnerable +5.74/battle / ally deaths -0.18/battle / vis.status.enemy +4.79/battle | No fix needed. |
 | zella_the_slow_argument | I | None | Append to Quiet Dose: ApplyStatus EffectResistDown; Append to Quiet Dose: ApplyStatus Vulnerable | UTILITY | - | +42.6 (+0.9%, t 31.1, n 34560) | applied:EffectResistDown +1.61/battle / applied:Vulnerable +1.61/battle / vis.status.enemy +3.18/battle | Keep. Say the visible effect on the card, no number change. |
-| zella_the_slow_argument | II | None | EffectField Counterargument.duration 1->2; Append to Counterargument: ApplyStatus DefenseDown | DEAD (real only in the synthetic sweep arena; in normal play +0.16% (t 8.1) is under the 1% floor and nothing visible moves) | NUMBERS | +7.5 (+0.2%, t 8.1, n 34560) | - | Make the Defense Down unconditional on the strike (keep the Silence rider on the condition); re-read. |
+| zella_the_slow_argument | II | None | EffectField Counterargument.duration 1->2; Append to Counterargument: ApplyStatus DefenseDown | DEAD (real only in the synthetic sweep arena; in normal play +0.16% (t 8.1) is under the 1% floor and nothing visible moves) | UNLABELLED | +7.5 (+0.2%, t 8.1, n 34560) | - | TBD in R66 (see cause). |
 | zella_the_slow_argument | III | OnAppliedDoTTick | OwnRule Settled Testimony | GAIN | - | +259.2 (+5.6%, t 78.4, n 34560) | applied:CritDamageUp +2.18/battle / applied:Focus +2.18/battle / gained:CritDamageUp +2.18/battle | No fix needed. |
