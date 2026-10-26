@@ -2075,7 +2075,7 @@ namespace Emberfall.EditorTools
         /// the power differs. Idempotent, so every target in a batch sees the same roster. The squad is then set for the state:
         /// Pick leaves two empty slots, the other two fill all five with the strongest.
         /// </summary>
-        private static void R55Seed(GameApp app, string state)
+        internal static void R55Seed(GameApp app, string state)
         {
             GameSession session = app.Session;
             PlayerProfile profile = session.Profile;
@@ -3275,6 +3275,7 @@ namespace Emberfall.EditorTools
             if (IsR58Target(name)) { PumpR58(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsR71Target(name)) { PumpR71(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsR59Target(name)) { PumpR59(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
+            if (TapTests.IsTarget(name)) { TapTests.Pump(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             // R24: BattleSkin is Battle with Azure Kael, an owned test skin, worn by the line's first hero.
             bool skinBattle = name == "BattleSkin";
             if (skinBattle) name = "Battle";
@@ -3944,7 +3945,7 @@ namespace Emberfall.EditorTools
         /// batches with the router logged on the right screen, so every plain target now asks for a canvas pass and a
         /// player loop every sixth frame between the show and the shot, as the R28a states always did.
         /// </summary>
-        private static void KeepGameViewFresh(int frame)
+        internal static void KeepGameViewFresh(int frame)
         {
             if (frame % 6 != 0) return;
             Canvas.ForceUpdateCanvases();
@@ -4712,7 +4713,7 @@ namespace Emberfall.EditorTools
         /// targets (SeedStore), then quests counted through LiveEvents.Record and claimed through the engine's claims, and
         /// the Event Track bought through the purchase flow exactly as the Buy button does. Scratch identity only.
         /// </summary>
-        private static void SeedLiveEvents(GameApp app, string name)
+        internal static void SeedLiveEvents(GameApp app, string name)
         {
             if (!EditorScratchIdentity.IsScratch)
             {
@@ -5157,7 +5158,7 @@ namespace Emberfall.EditorTools
         /// borders and four different pip counts side by side, which is the whole of the item
         /// card's rarity read.
         /// </summary>
-        private static void PopulateItems(GameApp app)
+        internal static void PopulateItems(GameApp app)
         {
             GameSession session = app.Session;
             ArmorConfig config = session.Content != null ? session.Content.Armor : null;
@@ -5229,7 +5230,7 @@ namespace Emberfall.EditorTools
         /// Returns null when the profile owns no hero that authors talents, and the caller skips
         /// the shot rather than faking one.
         /// </summary>
-        private static HeroInstance TalentSubject(GameApp app)
+        internal static HeroInstance TalentSubject(GameApp app)
         {
             List<HeroInstance> owned = app.Session.Profile.Heroes;
             if (owned == null) return null;
@@ -5575,6 +5576,13 @@ namespace Emberfall.EditorTools
 
             if (frame == _audioSummonDoneAt + PaintDelay - 5) Canvas.ForceUpdateCanvases();
             if (frame == _audioSummonDoneAt + PaintDelay) Shoot(name, frame, slot);
+        }
+
+        /// <summary>P2: a Tap* target takes its own captures through ShotOnDemand, so it only advances the schedule when its script is done.</summary>
+        internal static void TapTargetDone(int slot, int frame)
+        {
+            SessionState.SetInt(LastShotKey, frame);
+            SessionState.SetInt(StageKey, slot + 1);
         }
 
         /// <summary>Requests one screen's PNG and advances the schedule to the next screen.
