@@ -30,6 +30,17 @@ namespace Emberfall.Core.Session
 #endif
 
         public static bool Fit = FitShippedDefault;
+
+        // R76: the painted aspect backdrop (UIKit/bg) behind the figure, with a darkening wash over it. ON by default; define
+        // EMBERFALL_HEROIDLE_BACKDROP_OFF (or clear Backdrop) for the flat aspect colour tile R73 shipped, exactly. It only
+        // matters while the UI kit is on.
+#if EMBERFALL_HEROIDLE_BACKDROP_OFF
+        public static readonly bool BackdropShippedDefault = false;
+#else
+        public static readonly bool BackdropShippedDefault = true;
+#endif
+
+        public static bool Backdrop = BackdropShippedDefault;
     }
 
     /// <summary>
@@ -107,6 +118,42 @@ namespace Emberfall.Core.Session
 
         /// <summary>Empty canvas units kept either side of a figure that is wider than it is tall.</summary>
         public const float FitSidePad = 6f;
+
+        /// <summary>R76: how dark the wash over the painted backdrop is, black at this alpha, so the figure keeps standing out. The
+        /// base is the same for every aspect; ShadeExtra adds to it for an aspect whose backdrop read too bright on a capture.</summary>
+        public const float ShadeBase = 0.22f;
+
+        /// <summary>Extra darkening for one aspect, found by looking at its capture (zero means the base is enough).</summary>
+        public static float ShadeExtra(Emberfall.Core.Data.Aspect aspect)
+        {
+            switch (aspect)
+            {
+                default: return 0f;
+            }
+        }
+
+        public static float ShadeAlpha(Emberfall.Core.Data.Aspect aspect)
+        {
+            return ShadeBase + ShadeExtra(aspect);
+        }
+
+        /// <summary>R76: the UIKit key of the backdrop for an aspect, or null when the backdrop switch or the kit is off.</summary>
+        public static string BackdropKey(Emberfall.Core.Data.Aspect aspect)
+        {
+            return HeroIdleSwitch.Backdrop ? UiKitMap.IdleBackdrop(aspect.ToString()) : null;
+        }
+
+        /// <summary>R76: the size that covers the whole tile with an image of the given size, keeping its aspect (the overflow
+        /// is cropped by the tile mask, centred). False for a degenerate input.</summary>
+        public static bool CoverSize(float tileW, float tileH, float imageW, float imageH, out float width, out float height)
+        {
+            width = height = 0f;
+            if (tileW <= 0f || tileH <= 0f || imageW <= 0f || imageH <= 0f) return false;
+            float scale = Math.Max(tileW / imageW, tileH / imageH);
+            width = imageW * scale;
+            height = imageH * scale;
+            return true;
+        }
 
         /// <summary>
         /// The fit layout (R73). Margins are the figure's measured opaque union over all frames, as fractions of the cell

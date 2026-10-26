@@ -69,9 +69,9 @@ def meta_for(template, guid, max_size, opaque):
     s = re.sub(r"(buildTarget: Android\n(?:    .*\n)*?    textureFormat: )\d+", r"\g<1>%d" % ASTC_4x4, s)
     s = re.sub(r"(buildTarget: Standalone\n(?:    .*\n)*?    textureFormat: )\d+", r"\g<1>%d" % BC7, s)
     if opaque:
-        # A backdrop has no alpha channel: say so, so the importer does not look for one.
+        # A backdrop has no alpha channel: say so, so the importer does not look for one. alphaIsTransparency stays 1
+        # like every other kit meta (UiKitChecks requires it; it does nothing to an image without alpha).
         s = re.sub(r"  alphaUsage: \d+", "  alphaUsage: 0", s)
-        s = re.sub(r"  alphaIsTransparency: \d+", "  alphaIsTransparency: 0", s)
     return s
 
 

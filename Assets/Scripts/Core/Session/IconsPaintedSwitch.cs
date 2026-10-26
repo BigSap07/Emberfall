@@ -23,6 +23,17 @@ namespace Emberfall.Core.Session
 #endif
 
         public static bool Enabled = ShippedDefault;
+
+        // R76: the four marks painted from the R74 and R75 picks (the empty Formation seat plus, the skin and starter offer
+        // marks, the Marksman role mark). ON by default; define EMBERFALL_ICONS_NEWMARKS_OFF (or clear NewMarks) for the code
+        // glyphs those four places drew before R76, exactly. It only matters while Enabled is on.
+#if EMBERFALL_ICONS_NEWMARKS_OFF
+        public static readonly bool NewMarksShippedDefault = false;
+#else
+        public static readonly bool NewMarksShippedDefault = true;
+#endif
+
+        public static bool NewMarks = NewMarksShippedDefault;
     }
 
     /// <summary>
@@ -38,6 +49,16 @@ namespace Emberfall.Core.Session
         public const string Chest = "chest";
         public const string Check = "check";
         public const string Lock = "lock";
+        public const string PlusSeat = "plus_seat";
+        public const string OfferSkin = "offer_skin";
+        public const string OfferStarter = "offer_starter";
+        public const string RoleMarksman = "role_marksman";
+
+        /// <summary>R76: the mark on an empty Formation seat in place of the code drawn plus, or null with the new marks off.</summary>
+        public static string SeatKey()
+        {
+            return IconsPaintedSwitch.NewMarks ? PlusSeat : null;
+        }
 
         /// <summary>The Orders row mark by order kind. Spend gold (and anything unnamed) is the gold stack.</summary>
         public static string OrderKey(OrderKind kind)
@@ -53,8 +74,8 @@ namespace Emberfall.Core.Session
             }
         }
 
-        /// <summary>The Store row mark for an offer that has no card of its own, or null when no painted piece fits
-        /// (the starter pact has a card, a skin has no fitting mark).</summary>
+        /// <summary>The Store row mark for an offer that has no card of its own, or null when no painted piece fits.
+        /// R76: a skin and a starter offer have their own marks (the starter pact still shows its card where the kit has one).</summary>
         public static string OfferKey(StoreOfferKind kind)
         {
             switch (kind)
@@ -65,14 +86,16 @@ namespace Emberfall.Core.Session
                 case StoreOfferKind.Pass: return "nav_pass";
                 case StoreOfferKind.Contract: return "nav_heroes";
                 case StoreOfferKind.RelicChoice: return "nav_relics";
+                case StoreOfferKind.Skin: return IconsPaintedSwitch.NewMarks ? OfferSkin : null;
+                case StoreOfferKind.Starter: return IconsPaintedSwitch.NewMarks ? OfferStarter : null;
                 default: return null;
             }
         }
 
         /// <summary>
-        /// THE ROLE TABLE (R70): the painted piece the game already owns for each of the ten roles, in one place. Marksman
-        /// has no fitting piece and answers null, so its code drawn arrow stays (the explicit code fallback). Every other
-        /// role is a different piece, so no two roles share a picture. The keys are paths under Resources/Art/UIKit.
+        /// THE ROLE TABLE (R70): the painted piece the game owns for each of the ten roles, in one place. Marksman has had
+        /// its own bow since R76 (role_marksman, the R75 pick); with the new marks off it answers null and its code drawn
+        /// arrow stays (the explicit code fallback). Every role is a different piece, so no two roles share a picture. The keys are paths under Resources/Art/UIKit.
         /// </summary>
         public static string RoleKey(HeroRole role)
         {
@@ -87,6 +110,7 @@ namespace Emberfall.Core.Session
                 case HeroRole.Warden: return "nav_relics";
                 case HeroRole.Mender: return "xp_gem";
                 case HeroRole.Tinkerer: return "energy";
+                case HeroRole.Marksman: return IconsPaintedSwitch.NewMarks ? RoleMarksman : null;
                 default: return null;
             }
         }
@@ -98,7 +122,8 @@ namespace Emberfall.Core.Session
             {
                 Gold, Shards, Chest, Check, Lock, "nav_campaign", "crown", "xp_gem", "nav_summon", "nav_heroes",
                 "hourglass", "nav_pass", "nav_relics",
-                "items/plate", "items/helm", "items/weapon", "nav_forge", "items/boots", "items/accessory", "energy"
+                "items/plate", "items/helm", "items/weapon", "nav_forge", "items/boots", "items/accessory", "energy",
+                PlusSeat, OfferSkin, OfferStarter, RoleMarksman
             };
         }
     }

@@ -49,8 +49,12 @@ namespace Emberfall.DevHarness
                 if (key != null && Array.IndexOf(keys, key) < 0) offerBad += kind + " ";
             }
             Check(offerBad.Length == 0, "ICONS: every offer kind that has a painted mark maps to a listed key" + (offerBad.Length > 0 ? " (not listed: " + offerBad.Trim() + ")" : ""));
-            Check(IconsPick.OfferKey(StoreOfferKind.Skin) == null && IconsPick.OfferKey(StoreOfferKind.Starter) == null,
-                  "ICONS: a skin and the starter pact have no fitting painted mark, so their old glyph stays");
+            bool newMarks = IconsPaintedSwitch.NewMarks;
+            IconsPaintedSwitch.NewMarks = false;
+            bool oldOffers = IconsPick.OfferKey(StoreOfferKind.Skin) == null && IconsPick.OfferKey(StoreOfferKind.Starter) == null;
+            IconsPaintedSwitch.NewMarks = newMarks;
+            Check(oldOffers && IconsPick.OfferKey(StoreOfferKind.Skin) == IconsPick.OfferSkin && IconsPick.OfferKey(StoreOfferKind.Starter) == IconsPick.OfferStarter,
+                  "ICONS: a skin and a starter offer have their own painted marks since R76; with the new marks off their old glyph stays");
 
             // The five order kinds that read differently get five different marks, so two rows never look alike.
             string[] five = { IconsPick.OrderKey(OrderKind.Waves), IconsPick.OrderKey(OrderKind.Stage), IconsPick.OrderKey(OrderKind.Level),

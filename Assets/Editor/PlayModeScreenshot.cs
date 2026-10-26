@@ -277,6 +277,8 @@ namespace Emberfall.EditorTools
             int force = SessionState.GetInt(HeroIdleForceKey, 0);
             if (force == 1 || force == 2) HeroIdleSwitch.Enabled = force == 1;
             if (force == 3) HeroIdleSwitch.Fit = false; // R73: +nofit, the R71 tile (cell sized from the foot line, no ground)
+            if (force == 4) HeroIdleSwitch.Backdrop = false; // R76: +nobg, the R73 tile on the flat aspect colour
+            if (force == 5) IconsPaintedSwitch.NewMarks = false; // R76: +nomarks, the code drawn seat plus, skin and starter glyphs and Marksman arrow
         }
 
         private static void PollTriggerFile()
@@ -857,6 +859,9 @@ namespace Emberfall.EditorTools
             int heroIdleForce = 0;
             if (target.EndsWith("+staticportrait")) { heroIdleForce = 2; target = target.Substring(0, target.Length - 15); suffix = "+staticportrait" + suffix; }
             if (target.EndsWith("+nofit")) { heroIdleForce = 3; target = target.Substring(0, target.Length - 6); suffix = "+nofit" + suffix; }
+            // R76: +nobg is the BEFORE shot of the idle tile backdrop, +nomarks the BEFORE shot of the four new marks.
+            if (target.EndsWith("+nobg")) { heroIdleForce = 4; target = target.Substring(0, target.Length - 5); suffix = "+nobg" + suffix; }
+            if (target.EndsWith("+nomarks")) { heroIdleForce = 5; target = target.Substring(0, target.Length - 8); suffix = "+nomarks" + suffix; }
             int kitForce = 0;
             if (target.EndsWith("+kit")) { kitForce = 1; target = target.Substring(0, target.Length - 4); suffix = "+kit" + suffix; }
             else if (target.EndsWith("+plain")) { kitForce = 2; target = target.Substring(0, target.Length - 6); suffix = "+plain" + suffix; }
@@ -1700,6 +1705,8 @@ namespace Emberfall.EditorTools
             {
                 HeroIdleSwitch.Enabled = HeroIdleSwitch.ShippedDefault;
                 HeroIdleSwitch.Fit = HeroIdleSwitch.FitShippedDefault;
+                HeroIdleSwitch.Backdrop = HeroIdleSwitch.BackdropShippedDefault;
+                IconsPaintedSwitch.NewMarks = IconsPaintedSwitch.NewMarksShippedDefault;
                 SessionState.SetInt(HeroIdleForceKey, 0);
             }
             SessionState.SetInt(PassPageKey, 0);
@@ -2356,6 +2363,10 @@ namespace Emberfall.EditorTools
             if (name == "HeroIdleAeronStats") return "aeron_the_unbroken_stride";
             if (name == "HeroIdleBrennaStats") return "brenna_the_remaining_wall";
             if (name == "HeroIdleKivaStats") return "kiva_the_forsaken_oath";
+            // R76: one drawn hero for each aspect the R73 four do not cover (Ember is Kael, Gale Aeron, Verdant Brenna): Tide, Umbra, Lumen.
+            if (name == "HeroIdleTideStats") return "talren_the_wayfinder";
+            if (name == "HeroIdleUmbraStats") return "darian_the_hidden_bulwark";
+            if (name == "HeroIdleLumenStats") return "caldus_the_appointed_guard";
             return null;
         }
 

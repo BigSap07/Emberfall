@@ -278,7 +278,8 @@ namespace Emberfall.UI.Screens
                 Image dash = UIBuilder.Img("Dashes", art, TextureLab.DashedRoundedOutline(220, 220, 26, 4, 14, 10), A2Kit.Teal);
                 UIBuilder.FillParent(dash.rectTransform, 0f);
                 dash.type = Image.Type.Simple;
-                Image plus = UIBuilder.Img("Plus", art, TextureLab.Plus(96), A2Kit.TealBevel);
+                // R76: the painted bronze cross; the code drawn plus in its teal bevel when the new marks are off.
+                Image plus = A2Icons.Img("Plus", art, IconsPick.SeatKey(), TextureLab.Plus(96), A2Kit.TealBevel);
                 UIBuilder.Box(plus.rectTransform, 0f, 0f, 84f, 84f, new Vector2(0.5f, 0.5f));
             }
             else
@@ -747,7 +748,7 @@ namespace Emberfall.UI.Screens
         }
 
         /// <summary>The role mark (R70): the painted piece IconsPick.RoleKey names, drawn white, or the code drawn glyph in
-        /// its old tint when the icons switch is off or the role has no painted piece (Marksman). The caller sizes it.</summary>
+        /// its old tint when the icons switch is off or the role has no painted piece (Marksman with the R76 new marks off). The caller sizes it.</summary>
         internal static Image RoleImage(string name, Transform parent, HeroRole role, Color oldTint)
         {
             return A2Icons.Img(name, parent, IconsPick.RoleKey(role), RoleGlyph(role, 48), oldTint);

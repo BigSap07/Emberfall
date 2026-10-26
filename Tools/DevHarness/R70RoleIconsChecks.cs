@@ -48,7 +48,13 @@ namespace Emberfall.DevHarness
             Check(missingFile.Length == 0, "ROLES: every painted role key has a png under Resources/Art/UIKit" + (missingFile.Length > 0 ? " (missing " + missingFile.Trim() + ")" : ""));
             Check(notListed.Length == 0, "ROLES: every painted role key is listed in IconsPick.AllKeys" + (notListed.Length > 0 ? " (not listed: " + notListed.Trim() + ")" : ""));
             Check(distinct, "ROLES: no two roles share a painted piece");
-            Check(painted == 9 && fallback == 1 && fallbackRoles.Trim() == "Marksman", "ROLES: nine roles are painted and only Marksman keeps its code glyph (" + painted + " painted, fallback: " + fallbackRoles.Trim() + ")");
+            Check(painted == 10 && fallback == 0, "ROLES: all ten roles are painted since R76 gave Marksman its bow (" + painted + " painted, fallback: " + fallbackRoles.Trim() + ")");
+            bool marks = IconsPaintedSwitch.NewMarks;
+            IconsPaintedSwitch.NewMarks = false;
+            string marksmanOff = IconsPick.RoleKey(HeroRole.Marksman);
+            string otherOff = IconsPick.RoleKey(HeroRole.Bulwark);
+            IconsPaintedSwitch.NewMarks = marks;
+            Check(marksmanOff == null && otherOff == "items/plate", "ROLES: with the R76 new marks off only Marksman goes back to its code glyph and the nine other roles are untouched");
 
             // The screens: one helper draws the role mark through A2Icons, the old glyph code is still there for the fallback.
             string formation = Read(root, "Assets/Scripts/UI/Screens/FormationScreenA2.cs");

@@ -39,6 +39,8 @@ namespace Emberfall.UI
         private RectTransform _cell;
         private RectTransform _shadow;
         private RectTransform _lift;
+        private RectTransform _backdrop;
+        private Vector2 _backdropSize;
         private HeroIdleFit.Margins _margins;
         private bool _fit;
         private static bool _fitLoaded;
@@ -122,6 +124,39 @@ namespace Emberfall.UI
             return view;
         }
 
+        /// <summary>
+        /// R76: the painted backdrop of the hero's aspect behind the figure (UIKit/bg), covering the tile and cropped by its mask,
+        /// with a black wash over it so the figure keeps standing out. It goes under the lift, the shadow and the cell, so the R73
+        /// fit and ground are kept as they were. Does nothing (the flat aspect colour of the tile shows) with the backdrop switch
+        /// or the kit off, or when the file is missing.
+        /// </summary>
+        public void AddBackdrop(Aspect aspect)
+        {
+            string key = HeroIdlePick.BackdropKey(aspect);
+            Sprite sprite = key == null ? null : UiKit.Get(key);
+            if (sprite == null || _tile == null) return;
+            RectTransform back = GroundImage("Backdrop", _tile, sprite, Color.white);
+            back.SetAsFirstSibling();
+            RectTransform shade = GroundImage("BackdropShade", _tile, null, new Color(0f, 0f, 0f, HeroIdlePick.ShadeAlpha(aspect)));
+            shade.SetSiblingIndex(1);
+            UIBuilder.FillParent(shade, 0f);
+            _backdrop = back;
+            _backdropSize = new Vector2(sprite.rect.width, sprite.rect.height);
+            _laidW = -1f;
+            Show(_shown);
+        }
+
+        private void PlaceBackdrop(float tileW, float tileH)
+        {
+            float w, h;
+            if (_backdrop == null || !HeroIdlePick.CoverSize(tileW, tileH, _backdropSize.x, _backdropSize.y, out w, out h)) return;
+            _backdrop.anchorMin = new Vector2(0.5f, 0.5f);
+            _backdrop.anchorMax = new Vector2(0.5f, 0.5f);
+            _backdrop.pivot = new Vector2(0.5f, 0.5f);
+            _backdrop.sizeDelta = new Vector2(w, h);
+            _backdrop.anchoredPosition = Vector2.zero;
+        }
+
         /// <summary>Strength of the radial lift at the tile centre (white over the aspect colour) and of the shadow at its core.</summary>
         private const float LiftAlpha = 0.2f;
         private const float ShadowAlpha = 0.55f;
@@ -184,6 +219,7 @@ namespace Emberfall.UI
         {
             _laidW = tileW;
             _laidH = tileH;
+            PlaceBackdrop(tileW, tileH);
             float cw = _clip.FrameWidth > 0 ? _clip.FrameWidth : _clip.Texture.width / (float)_clip.Columns;
             float ch = _clip.FrameHeight > 0 ? _clip.FrameHeight : _clip.Texture.height / (float)_clip.Rows;
             float width, height, bottom;

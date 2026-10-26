@@ -390,7 +390,9 @@ namespace Emberfall.UI.Screens
                 visual = HeroSkins.VisualFor(visual, HeroSkins.Worn(session.Profile, _hero, session.Content));
             bool pending = visual == null || visual.SpritePending;
             if (!HeroIdlePick.WantsLoop(HeroIdleSwitch.Enabled, pending, locked)) return null;
-            return HeroIdleView.TryBuild(tile, def.Id, visual, 4f);
+            HeroIdleView view = HeroIdleView.TryBuild(tile, def.Id, visual, 4f);
+            if (view != null) view.AddBackdrop(def.Aspect);   // R76: the painted backdrop of the hero's aspect behind the figure
+            return view;
         }
 
         /// <summary>R71: lets go of the idle sheet when the page hides.</summary>
