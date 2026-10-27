@@ -263,7 +263,8 @@ namespace Emberfall.UI.Screens
             UIBuilder.Outlined(_lossLine, Emberforge.Outline, Emberforge.StrokeThin);
 
             // The answer wall's line after a loss at one (AnswerWalls.StatusLine), on the field just above the band's
-            // rule: the band has no free row, and the line is read before RETRY. Empty, so hidden, with the switch off.
+            // rule: the band has no free row, and the line is read before RETRY. Empty, so hidden, with either switch off
+            // (AnswerWallLinesSwitch is off by default since R86).
             _wallLine = EmberforgeUI.Label("WallLine", _band, "", UITheme.FontSmall, Emberforge.TextGold, TextAnchor.MiddleCenter);
             UIBuilder.Box(_wallLine.rectTransform, 0f, WallLineRise, 1800f, 34f, BottomCentre);
             _wallLine.rectTransform.anchorMin = _wallLine.rectTransform.anchorMax = TopCentre;

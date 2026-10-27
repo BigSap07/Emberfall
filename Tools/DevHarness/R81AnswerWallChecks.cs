@@ -33,9 +33,11 @@ namespace Emberfall.DevHarness
             Check(!AnswerWallSwitch.ShippedDefault && !AnswerWallSwitch.Enabled,
                   "SWITCH: AnswerWallSwitch is off as shipped (R80 measured it headless only, no playtest)");
 
-            bool was = AnswerWallSwitch.Enabled;
+            bool was = AnswerWallSwitch.Enabled, linesWas = AnswerWallLinesSwitch.Enabled;
             try
             {
+                // R86: the lines are off by default now; R81's checks of the line text run with them on, as R81 shipped.
+                AnswerWallLinesSwitch.Enabled = true;
                 R81Content(db);
                 R81Rollback(db);
                 R81Math(db);
@@ -48,6 +50,7 @@ namespace Emberfall.DevHarness
             finally
             {
                 AnswerWallSwitch.Enabled = was;
+                AnswerWallLinesSwitch.Enabled = linesWas;
             }
         }
 

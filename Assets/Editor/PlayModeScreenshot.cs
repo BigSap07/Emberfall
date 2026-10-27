@@ -3961,7 +3961,9 @@ namespace Emberfall.EditorTools
                     case "AbilityCard": id = ScreenId.HeroDetail; break;
                     case "StageCard": id = ScreenId.Campaign; break;
                     // R81 answer walls: the campaign page standing at wall 2-6 with the switch on, and the same with it off.
+                    // R86: WallCard runs with the lines off (the default), WallCardLines with R81's line drawn.
                     case "WallCard":
+                    case "WallCardLines":
                     case "WallCardOff": id = ScreenId.Campaign; break;
                     case "Orders":
                     case "OrdersHalf":
@@ -4038,7 +4040,9 @@ namespace Emberfall.EditorTools
                     case "WaveReplayResult":
                     case "WaveReplayHeal":
                     // R81: a wave lost at wall 2-6 with the answer walls switch on, and the same with it off.
+                    // R86: WallLost runs with the lines off (the default), WallLostLines with R81's line drawn.
                     case "WallLost":
+                    case "WallLostLines":
                     case "WallLostOff": id = ScreenId.WaveResult; break;
                     // The ability breakdown is a DIALOG over the hero page rather than a screen,
                     // so it routes to the page and opens the dialog a frame later, exactly as the
@@ -4264,6 +4268,8 @@ namespace Emberfall.EditorTools
                 }
                 // R81: the answer walls switch as the target asks, shipped default for every other target.
                 AnswerWallSwitch.Enabled = R81WallsOn(name);
+                // R86: the answer wall lines as the target asks, shipped default (off) for every other target.
+                AnswerWallLinesSwitch.Enabled = R86LinesOn(name);
                 // R28a: the Leaderboards and REMINDERS states put up their own backends and show their own screen (R28aCaptures).
                 int r28a = R28aCaptures.Open(app, name);
                 if (r28a == 2) { SessionState.SetInt(StageKey, slot + 1); return; }
@@ -4273,7 +4279,7 @@ namespace Emberfall.EditorTools
                     // started the way the Campaign screen starts it, with a stage and a seeded
                     // profile behind it.
                     // A replay is watched from a won mid-stage wave, so it seeds as one.
-                    _waveStageOverride = name == "WallLost" || name == "WallLostOff" ? R81WallStage : "";
+                    _waveStageOverride = IsWallLostTarget(name) ? R81WallStage : "";
                     StageDef waveStage = SeedWaveResult(app, name == "WaveReplay" || name == "WaveReplayResult" || name == "WaveReplayHeal" ? "WaveResult" : WaveBase(name));
                     if (waveStage == null)
                     {
@@ -4289,7 +4295,7 @@ namespace Emberfall.EditorTools
                 _shownId = id;
                 _shownPlain = r28a == 0 && id != ScreenId.MainMenu && !IsWaveResultTarget(name);
                 if (name == "StageCard") app.Router.Campaign.SelectStageForCapture(SessionState.GetString(BattleStageKey, ""));
-                if ((name == "WallCard" || name == "WallCardOff") && R81StandAtWall(app))
+                if ((name == "WallCard" || name == "WallCardLines" || name == "WallCardOff") && R81StandAtWall(app))
                     app.Router.Campaign.SelectStageForCapture(R81WallStage);
                 if (IsSinksScreen(name)) OpenSinksPicker(app, name);
                 if (name == "WayfarersRoadPicker") OpenRoadPicker(app);
@@ -6255,7 +6261,13 @@ namespace Emberfall.EditorTools
             return name == "WaveResult" || name == "WaveResultAuto" || name == "WaveResultCleared"
                    || name == "WaveResultLost" || name == "WaveReplay" || name == "WaveReplayResult"
                    || name == "WaveReplayHeal" || name == "WaveStatsLost" || name == "WaveStatsCleared"
-                   || name == "WallLost" || name == "WallLostOff";
+                   || IsWallLostTarget(name);
+        }
+
+        /// <summary>The R81 and R86 loss targets at the wall: lines off, lines on, walls off.</summary>
+        private static bool IsWallLostTarget(string name)
+        {
+            return name == "WallLost" || name == "WallLostLines" || name == "WallLostOff";
         }
 
         /// <summary>The wall the R81 targets stand at: 2-6, a front wall the starter line does not answer.</summary>
@@ -6265,9 +6277,17 @@ namespace Emberfall.EditorTools
         /// off, every other target at the shipped default.</summary>
         private static bool R81WallsOn(string name)
         {
-            if (name == "WallCard" || name == "WallLost") return true;
+            if (name == "WallCard" || name == "WallLost" || name == "WallCardLines" || name == "WallLostLines") return true;
             if (name == "WallCardOff" || name == "WallLostOff") return false;
             return AnswerWallSwitch.ShippedDefault;
+        }
+
+        /// <summary>R86: whether a target draws the answer wall lines: only the Lines twins, which show R81's line;
+        /// every other target, WallCard and WallLost included, runs at the shipped default (off).</summary>
+        private static bool R86LinesOn(string name)
+        {
+            if (name == "WallCardLines" || name == "WallLostLines") return true;
+            return AnswerWallLinesSwitch.ShippedDefault;
         }
 
         /// <summary>Rebuilds the scratch campaign to stand at the first battle of the R81 wall, the line at its own
@@ -6297,7 +6317,7 @@ namespace Emberfall.EditorTools
         {
             if (name == "WaveStatsLost") return "WaveResultLost";
             if (name == "WaveStatsCleared") return "WaveResultCleared";
-            if (name == "WallLost" || name == "WallLostOff") return "WaveResultLost";
+            if (IsWallLostTarget(name)) return "WaveResultLost";
             return name;
         }
 
