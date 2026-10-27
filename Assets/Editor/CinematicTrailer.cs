@@ -138,7 +138,7 @@ namespace Emberfall.EditorTools
         private const float TitleFrom = 50f;
 
         private const float LetterboxHeight = 110f;
-        private const int ReachableEvents = 130;
+        private const int ReachableEvents = 28;
         private const float BaseSpeed = 1.25f;
         private const float SlowSpeed = 0.35f;
 
@@ -301,7 +301,7 @@ namespace Emberfall.EditorTools
             List<int> weight = new List<int>();
             bool inSkill = false;
             int lead = -1, crits = 0, skills = 0;
-            for (int e = start; e < _result.Events.Count && e <= ReachableEvents; e++)
+            for (int e = start; e < _result.Events.Count && e <= start + ReachableEvents; e++)
             {
                 BattleEvent ev = _result.Events[e];
                 if (ev.Type == BattleEventType.AbilityCast) { inSkill = true; lead = e; continue; }
@@ -317,10 +317,10 @@ namespace Emberfall.EditorTools
                 leads.Add(from);
                 weight.Add(ev.Value * (ev.Critical || inSkill ? 2 : 1));
             }
-            // The three heaviest, kept in fight order; the slow motion spaces them out itself.
+            // The heavier two thirds, kept in fight order; the slow motion spaces them out itself.
             List<int> sorted = new List<int>(weight);
             sorted.Sort();
-            int bar = sorted.Count > 0 ? sorted[Mathf.Max(0, sorted.Count - 3)] : int.MaxValue;
+            int bar = sorted.Count > 0 ? sorted[sorted.Count / 3] : int.MaxValue;
             for (int i = 0; i < hits.Count; i++)
             {
                 if (weight[i] < bar) continue;
@@ -1079,7 +1079,7 @@ namespace Emberfall.EditorTools
         }
 
         /// <summary>Slow motion on up to three of the squad's biggest blows. It starts on the attack or cast that leads into the
-        /// blow and lets go a second and a half after the number lands, ramping both ways so nothing snaps.</summary>
+        /// blow and lets go about a second after the number lands, ramping both ways so nothing snaps.</summary>
         private void Slowdown(BattleScreen screen, int f, float t)
         {
             int played = screen.PlayedEventIndex;
@@ -1091,7 +1091,7 @@ namespace Emberfall.EditorTools
             if (_slowIndex >= 0)
             {
                 if (played >= _bigHits[_slowIndex] && _slowHitAt < 0) _slowHitAt = f;
-                bool over = (_slowHitAt >= 0 && f - _slowHitAt > 45) || f - _slowStart > 110;
+                bool over = (_slowHitAt >= 0 && f - _slowHitAt > 36) || f - _slowStart > 90;
                 if (over)
                 {
                     Debug.Log("CINEMATIC: slow motion " + _slowCount + " ends at frame " + f);
@@ -1100,7 +1100,7 @@ namespace Emberfall.EditorTools
                 }
                 else target = SlowSpeed;
             }
-            else if (_slowCount < 3 && f >= first && f <= last && f - _slowEnd > 75)
+            else if (_slowCount < 3 && f >= first && f <= last && f - _slowEnd > 50)
             {
                 for (int i = 0; i < _bigHits.Count; i++)
                 {
