@@ -2895,16 +2895,22 @@ namespace Emberfall.EditorTools
 
         /// <summary>R85: a hero with no drawn art and no portrait, the highest stars first, to stand in for a five-star whose
         /// art has not landed. Null when every hero has art.</summary>
+        /// <summary>R85: the stand-in for CeremonyMannNNN. The reveal's no-art path is the branch with no idle loop, taken
+        /// for a hero whose body sprite is pending: it draws PortraitFrame, which is the tinted mannequin only when the hero
+        /// has no portrait either. A hero with neither is preferred; every hero has a portrait today, so the fallback is the
+        /// highest-star hero with a pending body, and the log says which of the two the shot shows.</summary>
         private static HeroDef CeremonyStandIn(GameApp app)
         {
             HeroDef best = null;
+            bool bestBare = false;
             List<HeroDef> heroes = app.Session.Content.Heroes;
             for (int i = 0; i < heroes.Count; i++)
             {
                 HeroDef def = heroes[i];
                 bool pending = def.Visual == null || def.Visual.SpritePending;
-                if (!pending || Widgets.HasPortraitArt(def)) continue;
-                if (best == null || def.Stars > best.Stars) best = def;
+                if (!pending) continue;
+                bool bare = !Widgets.HasPortraitArt(def);
+                if (best == null || (bare && !bestBare) || (bare == bestBare && def.Stars > best.Stars)) { best = def; bestBare = bare; }
             }
             return best;
         }
@@ -3005,7 +3011,8 @@ namespace Emberfall.EditorTools
                         foreach (UnityEngine.UI.Image image in replay.GetComponentsInChildren<UnityEngine.UI.Image>(true))
                             if (image.name == "Mannequin" && image.gameObject.activeInHierarchy) mannequin = true;
                     Debug.Log("PlayModeScreenshot: CEREMONY " + name + " stand-in reveal "
-                              + (standIn != null ? standIn.Name + " (" + standIn.Stars + " stars, no drawn art)" : "none, every hero has art")
+                              + (standIn != null ? standIn.Name + " (" + standIn.Stars + " stars, body sprite pending, "
+                                 + (Widgets.HasPortraitArt(standIn) ? "has a portrait" : "no portrait") + ")" : "none, every hero has a body sprite")
                               + (replay != null ? ", frozen at " + replay.Time.ToString("0.00") + " s, phase " + replay.Phase
                                  + ", idle loop " + replay.HasIdleLoop + ", mannequin drawn " + mannequin : ""));
                 }
