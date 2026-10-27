@@ -336,6 +336,7 @@ namespace Emberfall.UI.Screens
         }
 
         private const string OwnedWordR82 = "YOURS";
+        private const float PackNameSpacingR82 = 0.85f;
         private const string OwnedHintR82 = "Wear it on the hero screen.";
 
         /// <summary>
@@ -598,6 +599,13 @@ namespace Emberfall.UI.Screens
             Text name = A2Kit.Label("Name", row, o.Name.ToUpperInvariant(), 30, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.Display);
             StripTop(name.rectTransform, textLeft, textRight, 6f, 38f);
             UIBuilder.BestFit(name, StorePick.MinTextSize, 30);
+            if (R82TextSwitch.Enabled && string.IsNullOrEmpty(o.LimitLabel))
+            {
+                // R82: a name too long for one line at the floor ("WAYFARER'S ROAD PREMIUM") lost its last word in a 38 high
+                // box. With no limit line under it, the name takes the row's height and wraps to a second line instead.
+                StripTop(name.rectTransform, textLeft, textRight, 4f, StorePick.RowHeight - 8f);
+                name.lineSpacing = PackNameSpacingR82;
+            }
             Text limit = A2Kit.Label("Limit", row, o.LimitLabel, StorePick.MinTextSize, A2Kit.InkSoft, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             StripTop(limit.rectTransform, textLeft, textRight, 44f, 28f);
             UIBuilder.BestFit(limit, StorePick.MinTextSize, StorePick.MinTextSize);

@@ -18,7 +18,7 @@ namespace Emberfall.EditorTools
     ///   A2AUDIT-TEXT &lt;file&gt; size=S path 'text'          a shown text whose rendered size is below 22
     ///   A2AUDIT-TARGET &lt;file&gt; size=S path                a live button whose short side is below 48
     ///   A2AUDIT-TRUNC &lt;file&gt; path 'text'                  a text that draws fewer characters than it holds (a lost line)
-    ///   A2AUDIT-OVERLAP &lt;file&gt; path under button 'text'    a text whose drawn glyphs fall inside a live button it is not part of
+    ///   A2AUDIT-OVERLAP &lt;file&gt; path under button 'text'    a text whose drawn glyphs fall inside a live button it is not part of and that draws over it
     ///
     /// The rendered size is the best fit size the generator used (or fontSize), times the node's own scale against the root
     /// canvas, so a label scaled by an animation reads at the size it is drawn. Editor only, it changes nothing on screen.
@@ -149,7 +149,8 @@ namespace Emberfall.EditorTools
             return got < want;
         }
 
-        /// <summary>The live button whose rect holds part of the text's drawn glyphs, when the text is not that button's own label.</summary>
+        /// <summary>The live button whose rect holds part of the text's drawn glyphs, when the text is not that button's own label
+        /// and the button draws over it.</summary>
         private static RectTransform OverlappedBy(Text t, List<RectTransform> live)
         {
             TextGenerator g = t.cachedTextGenerator;
@@ -171,6 +172,9 @@ namespace Emberfall.EditorTools
             {
                 RectTransform b = live[i];
                 if (t.transform.IsChildOf(b) || b.IsChildOf(t.transform)) continue;
+                // a text drawn OVER the button (a card or an overlay above a list) is not hidden by it; only a button drawn
+                // over the text can cover it
+                if (DrawsOver(t.transform, b)) continue;
                 b.GetWorldCorners(c);
                 Rect r = Rect.MinMaxRect(c[0].x, c[0].y, c[2].x, c[2].y);
                 // a scrim or a whole card that catches taps is not a control a label can collide with
@@ -181,6 +185,26 @@ namespace Emberfall.EditorTools
                     return b;
             }
             return null;
+        }
+
+        /// <summary>True when `a` draws after `b`: a higher sorting canvas, or later in the hierarchy under their common parent.</summary>
+        private static bool DrawsOver(Transform a, Transform b)
+        {
+            Canvas ca = a.GetComponentInParent<Canvas>(), cb = b.GetComponentInParent<Canvas>();
+            if (ca != null && cb != null && ca != cb && ca.sortingOrder != cb.sortingOrder) return ca.sortingOrder > cb.sortingOrder;
+            List<Transform> pa = Chain(a), pb = Chain(b);
+            int i = 0;
+            while (i < pa.Count && i < pb.Count && pa[i] == pb[i]) i++;
+            if (i >= pa.Count || i >= pb.Count) return false;
+            return pa[i].GetSiblingIndex() > pb[i].GetSiblingIndex();
+        }
+
+        /// <summary>The transforms from the scene root down to `t`.</summary>
+        private static List<Transform> Chain(Transform t)
+        {
+            List<Transform> up = new List<Transform>();
+            for (Transform x = t; x != null; x = x.parent) up.Insert(0, x);
+            return up;
         }
 
         private static string Path(Transform t)
