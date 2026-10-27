@@ -36,7 +36,10 @@ namespace Emberfall.EditorTools
             // Every domain load registers the restore, because a play mode entry reloads the domain and drops the handler
             // the first load added. It acts only while a note is there.
             if (preview) EditorApplication.quitting += RestoreFromNote;
-            EditorApplication.delayCall += OnFirstTick;
+            if (preview) Debug.Log("ApkTextureCap: " + ApkTexturePolicy.PreviewVariable + "=1 seen, the cap applies on the first editor tick");
+            // The update loop, not delayCall: under ScratchCaptures a delayCall from the first domain was seen to wait until
+            // play mode, after the capture's own ticks had started.
+            EditorApplication.update += OnFirstTick;
         }
 
         private static void RestoreFromNote()
@@ -47,7 +50,12 @@ namespace Emberfall.EditorTools
 
         private static void OnFirstTick()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            EditorApplication.update -= OnFirstTick;
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                Debug.Log("ApkTextureCap: first tick came in play mode, nothing applied or restored in this domain");
+                return;
+            }
             bool preview = ApkTexturePolicy.PreviewRequested(Environment.GetEnvironmentVariable(ApkTexturePolicy.PreviewVariable));
             if (preview)
             {
