@@ -1561,6 +1561,25 @@ namespace Emberfall.UI.Screens
             return _ceremony;
         }
 
+        /// <summary>R85: the mannequin reveal. Every fusable five-star has drawn art and an idle loop today, so no real
+        /// conversion reaches it; this replays the reveal of the ceremony already playing for a stand-in hero with no art,
+        /// through the same Play the page calls. Presentation only: nothing is granted, spent or saved here.</summary>
+        public CeremonyPlayer CaptureStandInReveal(HeroDef standIn, float freezeAt)
+        {
+            if (_ceremony == null || standIn == null) return null;
+            CeremonyReveal reveal = new CeremonyReveal();
+            reveal.Hero = standIn;
+            reveal.Visual = standIn.Visual;
+            reveal.Stars = standIn.Stars;
+            reveal.IsNew = true;
+            reveal.Tag = CeremonyTiming.Tag(true);
+            reveal.TagNote = "JOINS YOUR HEROES";
+            reveal.ContinueLabel = "CONTINUE";
+            _ceremony.Play(new List<CeremonyInput>(), reveal, _ceremonyAudio, Rebuild);
+            _ceremony.FreezeAt(freezeAt);
+            return _ceremony;
+        }
+
         // ------------------------------------------------------------------ capture hooks (PlayModeScreenshot, F2)
 
         /// <summary>Shows the hold ring part filled on the ascend tab, for the Commit frame. False with the ceremony off.</summary>

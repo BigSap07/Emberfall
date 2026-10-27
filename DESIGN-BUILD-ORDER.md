@@ -743,6 +743,13 @@ the totals against a straight sum over the events (`CheckBattleStatsClearedWave`
   `AscensionPreview`, `GameSession.TierLevelOf` and the hero; the extra beats are `AscensionTiming` in
   Core, inside `CeremonyTiming`'s clock. With the switch off, `DoAscend` is the old one tap path,
   unchanged. `CheckF2Ceremony` is the guard.
+- **A kill mid ceremony loses nothing, proved headless.** `CheckR85CeremonyGaps` serialises the save at
+  the decision of a NEW conversion, a DUPLICATE and the tier 1 to 2 ascension (four copies, talent III),
+  drops the session and reads it back through `SaveSerializer` alone; the DevHarness `--reload-save`
+  option does the same for the save file `PlayModeScreenshot` copies in a ceremony's commit frame. The
+  0.8 s skip rule is checked at its edges and tapped on a frozen ceremony at 0.79 and 0.80 s, and the
+  define probe compiles Core with `EMBERFALL_FUSION_CEREMONY_OFF` and `EMBERFALL_ASCENSION_CEREMONY_OFF`
+  and asserts both switches read off (`CeremonyProbe.cs`, through the probe's second partial slot).
 
 **The chapter 1 ladder is shorter than chapter 2's, deliberately.** It was 12 waves everywhere,
 which is 144 battles, which at a 40-battle sitting costs four sittings before difficulty has been

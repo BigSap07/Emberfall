@@ -2842,11 +2842,77 @@ namespace Emberfall.EditorTools
         // Every conversion here is GameSession.Convert through the page's own path; the result is whatever the roll gives,
         // so the hero differs between shots. Each commit logs whether the save on disk already holds the result.
 
+        // R85 closes F1's unverified paths with three more families, each frozen at NNN hundredths:
+        //   Screen:CeremonyDupNNN    the profile first owns every five-star of the target aspect, so the roll is a DUPLICATE
+        //   Screen:CeremonyMannNNN   a real conversion, then the reveal replayed for a stand-in hero with no drawn art
+        //                            (no fusable five-star lacks art today, so no roll reaches the mannequin)
+        //   Screen:CeremonySkipNNN   a real conversion, frozen at NNN, then one Skip: before 0.80 s it must not move
+        // Every ceremony commit also copies the save on disk to Tools/Screenshots/kill/<name>.json in the commit frame: that
+        // file is what a kill mid-ceremony leaves, and DevHarness --reload-save reloads it headless.
+
         private static bool IsF1Target(string name)
         {
             if (name == "CeremonyLegacy" || name == "CeremonyHold") return true;
-            return name.Length == 11 && name.StartsWith("Ceremony")
-                   && char.IsDigit(name[8]) && char.IsDigit(name[9]) && char.IsDigit(name[10]);
+            if (!name.StartsWith("Ceremony")) return false;
+            string rest = name.Substring(8);
+            if (rest.StartsWith("Dup")) rest = rest.Substring(3);
+            else if (rest.StartsWith("Mann") || rest.StartsWith("Skip")) rest = rest.Substring(4);
+            return IsThreeDigits(rest);
+        }
+
+        private static bool IsThreeDigits(string s)
+        {
+            return s.Length == 3 && char.IsDigit(s[0]) && char.IsDigit(s[1]) && char.IsDigit(s[2]);
+        }
+
+        /// <summary>The ceremony clock time a filmstrip target freezes at: its last three digits, in hundredths.</summary>
+        private static float CeremonyFreezeAt(string name)
+        {
+            return int.Parse(name.Substring(name.Length - 3), CultureInfo.InvariantCulture) / 100f;
+        }
+
+        /// <summary>R85: the save on disk, copied in the frame the ceremony starts. Nothing writes the save again before
+        /// CONTINUE, so this file is exactly what a kill mid-ceremony leaves behind. Logs the in-memory figures it must match.</summary>
+        private static void CeremonyKillSnapshot(GameApp app, string name, string subjectUid)
+        {
+            string dir = Path.Combine(Application.dataPath, "../Tools/Screenshots/kill");
+            Directory.CreateDirectory(dir);
+            string to = Path.GetFullPath(Path.Combine(dir, name + ".json"));
+            File.Copy(SaveService.FilePath, to, true);
+            PlayerProfile p = app.Session.Profile;
+            int copies = 0;
+            string subject = "";
+            for (int i = 0; i < p.Heroes.Count; i++)
+            {
+                copies += p.Heroes[i].Copies;
+                if (p.Heroes[i].Uid == subjectUid)
+                    subject = ", subject " + p.Heroes[i].DefId + " tier " + p.Heroes[i].Ascension + " copies " + p.Heroes[i].Copies
+                              + " talent slots " + p.Heroes[i].TalentSlotsUnlocked;
+            }
+            Debug.Log("PlayModeScreenshot: KILL SNAPSHOT " + name + " -> " + to + ", in memory: heroes " + p.Heroes.Count
+                      + ", copies " + copies + subject);
+        }
+
+        /// <summary>R85: a hero with no drawn art and no portrait, the highest stars first, to stand in for a five-star whose
+        /// art has not landed. Null when every hero has art.</summary>
+        /// <summary>R85: the stand-in for CeremonyMannNNN. The reveal's no-art path is the branch with no idle loop, taken
+        /// for a hero whose body sprite is pending: it draws PortraitFrame, which is the tinted mannequin only when the hero
+        /// has no portrait either. A hero with neither is preferred; every hero has a portrait today, so the fallback is the
+        /// highest-star hero with a pending body, and the log says which of the two the shot shows.</summary>
+        private static HeroDef CeremonyStandIn(GameApp app)
+        {
+            HeroDef best = null;
+            bool bestBare = false;
+            List<HeroDef> heroes = app.Session.Content.Heroes;
+            for (int i = 0; i < heroes.Count; i++)
+            {
+                HeroDef def = heroes[i];
+                bool pending = def.Visual == null || def.Visual.SpritePending;
+                if (!pending) continue;
+                bool bare = !Widgets.HasPortraitArt(def);
+                if (best == null || (bare && !bestBare) || (bare == bestBare && def.Stars > best.Stars)) { best = def; bestBare = bare; }
+            }
+            return best;
         }
 
         private static int F1Force(string target)
@@ -2886,6 +2952,15 @@ namespace Emberfall.EditorTools
                     SessionState.SetInt(StageKey, slot + 1);
                     return;
                 }
+                if (name.StartsWith("CeremonyDup"))
+                {
+                    // Every five-star the roll can land on is owned first, so whatever it rolls is a DUPLICATE.
+                    List<HeroDef> pool = app.Session.ConversionPool(subject.Def.Aspect);
+                    for (int i = 0; i < pool.Count; i++)
+                        if (!app.Session.Profile.Owns(pool[i].Id)) app.Session.GrantHeroDirect(pool[i], 0);
+                    Debug.Log("PlayModeScreenshot: CEREMONY " + name + " owns all " + pool.Count + " five-stars of " + subject.Def.Aspect
+                              + ", so the roll can only be a DUPLICATE");
+                }
                 app.Router.Fusion.ShowHero(subject);
                 app.Router.Show(ScreenId.Fusion);
                 Debug.Log("PlayModeScreenshot: showing " + name + ", FusionCeremonySwitch.Enabled=" + FusionCeremonySwitch.Enabled
@@ -2912,7 +2987,7 @@ namespace Emberfall.EditorTools
                 int memoryBefore = app.Session.Profile.Heroes.Count;
                 PlayerProfile diskBefore = SaveService.Load(app.Session.Content);
                 int diskBeforeCount = diskBefore != null ? diskBefore.Heroes.Count : -1;
-                float at = name == "CeremonyLegacy" ? 0f : int.Parse(name.Substring(8)) / 100f;
+                float at = name == "CeremonyLegacy" ? 0f : CeremonyFreezeAt(name);
                 Emberfall.UI.Ceremony.CeremonyPlayer ceremony = app.Router.Fusion.CaptureCommit(at);
                 // The kill test without the kill: the save on disk is read back in the same frame the conversion ran.
                 PlayerProfile disk = SaveService.Load(app.Session.Content);
@@ -2922,7 +2997,25 @@ namespace Emberfall.EditorTools
                           + (ceremony != null ? ", frozen at " + at.ToString("0.00") + " s, phase " + ceremony.Phase
                              + ", inputs " + ceremony.InputCount + ", idle loop " + ceremony.HasIdleLoop : "")
                           + ", heroes in memory " + memoryBefore + " -> " + memoryAfter + ", heroes in the save on disk " + diskBeforeCount + " -> " + diskCount
-                          + (ceremony != null ? (diskCount == memoryAfter ? " (SAVED BEFORE THE CEREMONY)" : " (NOT YET SAVED)") : " (legacy: queued save)"));
+                          + (ceremony != null ? (diskCount == memoryAfter ? " (SAVED BEFORE THE CEREMONY)" : " (NOT YET SAVED)") : " (legacy: queued save)")
+                          + (ceremony != null ? ", tag " + ceremony.Tag : ""));
+                if (ceremony == null) return;
+                CeremonyKillSnapshot(app, name, "");
+                if (name.StartsWith("CeremonySkip")) CeremonySkipProbe(name, ceremony);
+                if (name.StartsWith("CeremonyMann"))
+                {
+                    HeroDef standIn = CeremonyStandIn(app);
+                    Emberfall.UI.Ceremony.CeremonyPlayer replay = standIn != null ? app.Router.Fusion.CaptureStandInReveal(standIn, at) : null;
+                    bool mannequin = false;
+                    if (replay != null)
+                        foreach (UnityEngine.UI.Image image in replay.GetComponentsInChildren<UnityEngine.UI.Image>(true))
+                            if (image.name == "Mannequin" && image.gameObject.activeInHierarchy) mannequin = true;
+                    Debug.Log("PlayModeScreenshot: CEREMONY " + name + " stand-in reveal "
+                              + (standIn != null ? standIn.Name + " (" + standIn.Stars + " stars, body sprite pending, "
+                                 + (Widgets.HasPortraitArt(standIn) ? "has a portrait" : "no portrait") + ")" : "none, every hero has a body sprite")
+                              + (replay != null ? ", frozen at " + replay.Time.ToString("0.00") + " s, phase " + replay.Phase
+                                 + ", idle loop " + replay.HasIdleLoop + ", mannequin drawn " + mannequin : ""));
+                }
                 return;
             }
 
@@ -2948,11 +3041,55 @@ namespace Emberfall.EditorTools
         // Every ascension here is GameSession.Ascend through the page's own path. Each commit logs the hero's tier in memory
         // and in the save on disk, read back in the same frame, so the log says whether the step was saved before the ceremony.
 
+        // R85 closes F2's unverified paths with two more families, each frozen at NNN hundredths:
+        //   Screen:AscendTopNNN    a tier 1 five-star at its cap holding the copies its next step costs: the tier 1 to 2
+        //                          step, the top tier, several copies rising side by side, and talent III opening
+        //   Screen:AscendSkipNNN   the tier 0 to 1 ascension frozen at NNN, then one Skip: before 0.80 s it must not move
+
         private static bool IsF2Target(string name)
         {
             if (name == "AscendCeremonyLegacy" || name == "AscendCeremonyHold") return true;
-            return name.Length == 9 && name.StartsWith("Ascend")
-                   && char.IsDigit(name[6]) && char.IsDigit(name[7]) && char.IsDigit(name[8]);
+            if (!name.StartsWith("Ascend")) return false;
+            string rest = name.Substring(6);
+            if (rest.StartsWith("Top")) rest = rest.Substring(3);
+            else if (rest.StartsWith("Skip")) rest = rest.Substring(4);
+            return IsThreeDigits(rest);
+        }
+
+        /// <summary>R85: one tap on a ceremony frozen at a clock time. Before CeremonyTiming.SkipAfter it must not move; from it
+        /// on, it lands on the aftermath. Logs the clock before and after so the rule is read off the run, not the source.</summary>
+        private static void CeremonySkipProbe(string name, Emberfall.UI.Ceremony.CeremonyPlayer ceremony)
+        {
+            float before = ceremony.Time;
+            ceremony.Skip();
+            float after = ceremony.Time;
+            bool moved = after != before;
+            Debug.Log("PlayModeScreenshot: SKIP " + name + " tap at " + before.ToString("0.00") + " s -> " + after.ToString("0.00")
+                      + " s, phase " + ceremony.Phase + ", " + (moved ? "skipped" : "did not skip")
+                      + (moved == CeremonyTiming.CanSkip(before) ? " (AS THE 0.8 S RULE SAYS)" : " (AGAINST THE 0.8 S RULE)"));
+        }
+
+        /// <summary>R85: the subject for AscendTopNNN. The tier 0 subject takes its first step through GameSession.Ascend, is
+        /// levelled to its tier 1 cap through LevelUpHero (gold seeded per level, as FusionAscendSubject does), and is granted
+        /// the copies the next step costs through GrantHeroDirect. Nothing is set on the hero directly.</summary>
+        private static HeroInstance AscendTopSubject(GameApp app, HeroInstance subject)
+        {
+            if (subject.Ascension == 0)
+            {
+                AscensionResult first = app.Session.Ascend(subject);
+                if (!first.Success) Debug.LogWarning("PlayModeScreenshot: the first ascension was refused - " + first.Message);
+            }
+            for (int guard = 0; guard < 100 && subject.Level < app.Session.HeroLevelCapOf(subject); guard++)
+            {
+                app.Session.Profile.Gold += app.Session.LevelUpCost(subject);
+                app.Session.LevelUpHero(subject, 1);
+            }
+            for (int guard = 0; guard < 12 && app.Session.AscensionBlocker(subject) != null; guard++)
+                app.Session.GrantHeroDirect(subject.Def, 0);
+            Debug.Log("PlayModeScreenshot: ASCEND top subject " + subject.Def.Name + " tier " + subject.Ascension + " Level " + subject.Level
+                      + " (cap " + app.Session.HeroLevelCapOf(subject) + "), copies " + subject.Copies + ", the step costs "
+                      + app.Session.PreviewAscension(subject).CopiesNeeded + ", blocker " + (app.Session.AscensionBlocker(subject) ?? "none"));
+            return subject;
         }
 
         private static int F2Force(string target)
@@ -3000,6 +3137,7 @@ namespace Emberfall.EditorTools
                     SessionState.SetInt(StageKey, slot + 1);
                     return;
                 }
+                if (name.StartsWith("AscendTop")) subject = AscendTopSubject(app, subject);
                 // The copies were granted after the last save, so the disk is brought level with memory first, the way any
                 // earlier action's queued save would have; the commit below then shows what the ascension itself wrote.
                 app.SaveNow();
@@ -3027,7 +3165,7 @@ namespace Emberfall.EditorTools
                     if (app.Session.Profile.Heroes[i].Uid == uid) hero = app.Session.Profile.Heroes[i];
                 int memoryBefore = hero != null ? hero.Ascension : -1;
                 int diskBefore = F2DiskTier(app, uid);
-                float at = name == "AscendCeremonyLegacy" ? 0f : int.Parse(name.Substring(6)) / 100f;
+                float at = name == "AscendCeremonyLegacy" ? 0f : CeremonyFreezeAt(name);
                 Emberfall.UI.Ceremony.CeremonyPlayer ceremony = app.Router.Fusion.CaptureAscendCommit(at);
                 // The kill test without the kill: the save on disk is read back in the same frame the ascension ran.
                 int diskAfter = F2DiskTier(app, uid);
@@ -3036,7 +3174,11 @@ namespace Emberfall.EditorTools
                           + (ceremony != null ? ", frozen at " + at.ToString("0.00") + " s, phase " + ceremony.Phase
                              + ", inputs " + ceremony.InputCount + ", idle loop " + ceremony.HasIdleLoop + ", ascension " + ceremony.IsAscension : "")
                           + ", tier in memory " + memoryBefore + " -> " + memoryAfter + ", tier in the save on disk " + diskBefore + " -> " + diskAfter
-                          + (ceremony != null ? (diskAfter == memoryAfter && memoryAfter > memoryBefore ? " (SAVED BEFORE THE CEREMONY)" : " (NOT YET SAVED)") : " (legacy: queued save)"));
+                          + (ceremony != null ? (diskAfter == memoryAfter && memoryAfter > memoryBefore ? " (SAVED BEFORE THE CEREMONY)" : " (NOT YET SAVED)") : " (legacy: queued save)")
+                          + (ceremony != null ? ", tag " + ceremony.Tag + ", talent slots " + (hero != null ? hero.TalentSlotsUnlocked : -1) : ""));
+                if (ceremony == null) return;
+                CeremonyKillSnapshot(app, name, uid);
+                if (name.StartsWith("AscendSkip")) CeremonySkipProbe(name, ceremony);
                 return;
             }
 
