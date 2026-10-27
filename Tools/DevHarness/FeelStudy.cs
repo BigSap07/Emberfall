@@ -103,6 +103,10 @@ namespace Emberfall.DevHarness
             /// RecordBattleLost with the clock, with AnswerWallSwitch on, so the ward, the answer and the wear are Core's
             /// (AnswerWalls) and the factors are campaign.json's, not this study's model of them.</summary>
             public bool Built;
+            /// <summary>G2 (R86, owner decision: the game does not tell the player what a wall needs): no archetype reads the
+            /// answer before a fight. ENGAGED picks its line with its own aspect and role rule only; OPTIMIZER still probes
+            /// every candidate line, the counter and the two front lines included, after a loss stops it.</summary>
+            public bool NoPreview;
         }
 
         private static FeelVariant[] FeelVariants()
@@ -125,6 +129,9 @@ namespace Emberfall.DevHarness
                                   ConvertEveryDays = 4, TierByChapter = true },
                 // R81: E0 as built, through the real Core path with the switch on.
                 new FeelVariant { Key = "G", Name = "E0 as built (AnswerWalls in Core, switch on)", Ward = true, SiegeSittings = FeelSiege, Built = true },
+                // R86: G with no answer preview, the build as shipped once the wall rule is on and the lines are off.
+                new FeelVariant { Key = "G2", Name = "G with no answer preview (no archetype reads the answer before a fight)", Ward = true,
+                                  SiegeSittings = FeelSiege, Built = true, NoPreview = true },
             };
         }
 
@@ -276,15 +283,17 @@ namespace Emberfall.DevHarness
                         d.Conversions += conv;
                         d.Ascensions += asc;
                     }
-                    if (a.Line) FeelChooseLine(session, run, dominant, warded ? answerKind : 0, stage);
-                    if (a.Formation) FeelOrderFormation(profile, warded && answerKind == 2);
+                    // What the player knows of the answer before a fight: all of it with the preview, nothing in G2.
+                    int readKind = warded && !v.NoPreview ? answerKind : 0;
+                    if (a.Line) FeelChooseLine(session, run, dominant, readKind, stage);
+                    if (a.Formation) FeelOrderFormation(profile, readKind == 2);
                     if (a.Talents && FeatureGate.IsUnlocked(db, profile, Feature.Talents)) FeelPickTalents(session);
                     if (a.Armor) EquipBestOwnedArmor(db, session);
                     if (a.Probe && wallStoppedLast)
                     {
                         int w0, b0;
                         session.ResumePointFor(stage, out w0, out b0);
-                        fr.Probes += FeelProbe(db, session, run, stage, w0, b0, v, warded ? curve : 1f, answerKind, dominant, walledSittings);
+                        fr.Probes += FeelProbe(db, session, run, stage, w0, b0, v, warded ? curve : 1f, answerKind, readKind, dominant, walledSittings);
                     }
                     int levels;
                     SpendGold(session, out levels, run.Now);
@@ -684,13 +693,15 @@ namespace Emberfall.DevHarness
         /// player gets, so this is a ceiling on what choice can do, not a player. Returns the fights it ran.
         /// </summary>
         private static int FeelProbe(ContentDatabase db, GameSession s, EconomyRun run, StageDef stage, int wave, int battle,
-                                     FeelVariant v, float curve, int answerKind, Aspect dominant, int walledSittings)
+                                     FeelVariant v, float curve, int answerKind, int readKind, Aspect dominant, int walledSittings)
         {
             PlayerProfile p = s.Profile;
             int fights = 0;
             List<string[]> lines = new List<string[]>();
             lines.Add((string[])p.Team.Clone());
-            FeelChooseLine(s, run, dominant, answerKind, stage); FeelOrderFormation(p, answerKind == 2); lines.Add((string[])p.Team.Clone());
+            // The engaged line as the player would pick it (readKind: the answer read from the preview, or 0 without one);
+            // answerKind is the wall's rule, which the scored fights meet either way.
+            FeelChooseLine(s, run, dominant, readKind, stage); FeelOrderFormation(p, readKind == 2); lines.Add((string[])p.Team.Clone());
             FeelChooseLine(s, run, dominant, 1, stage); FeelOrderFormation(p, false); lines.Add((string[])p.Team.Clone());
             FeelChooseLine(s, run, dominant, 2, stage); FeelOrderFormation(p, true); lines.Add((string[])p.Team.Clone());
             int bestScore = -1; string[] bestLine = lines[0];
