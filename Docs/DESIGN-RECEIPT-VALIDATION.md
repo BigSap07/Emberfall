@@ -198,7 +198,7 @@ the leaderboards (option 3) are not built.
    `update public.store_products set product_id = '<real id>', active = true, updated_at = now() where offer_id = '<offer id>';`
 5. **Secrets** (`supabase secrets set NAME=value`):
    - `GOOGLE_PLAY_PACKAGE_NAME`: the release application id (today's bundle id is
-     `com.emberfall.prototype`; the release id is an owner decision and cannot change after launch)
+     `com.emberfall.playtest`, a sideload playtest id; the release id is an owner decision and cannot change after launch)
    - `GOOGLE_SERVICE_ACCOUNT_JSON`: the whole key file's contents
    - `ALLOW_TEST_PURCHASES`: `true` while testing on internal or closed tracks, `false` in production
    - `RTDN_AUDIENCE`: the full URL of the `google-play-rtdn` function

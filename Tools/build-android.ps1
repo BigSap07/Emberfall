@@ -3,6 +3,7 @@
 #   powershell -ExecutionPolicy Bypass -File Tools/build-android.ps1                 # release, offline
 #   powershell -ExecutionPolicy Bypass -File Tools/build-android.ps1 -Cloud          # release, cloud
 #   ... -Defines "EMBERFALL_TESTSTORE;EMBERFALL_PLAYLOG" -OutputRoot D:\Somewhere -UnityExe <path>
+#   ... -FullResTextures                                                            # no APK texture cap (the R77 APK)
 #
 # It wraps EmberfallBuild.BuildAndroidPlaytest and invents no second build path. What it adds is the same
 # discipline build-windows.ps1 brings to the Windows zip:
@@ -14,12 +15,15 @@
 #     for the build and back afterwards; -Cloud keeps the file untouched. The script never prints it;
 #   - -Defines "A;B" are extra scripting defines for this one APK (EmberfallBuild.RequestedDefines), never
 #     written to the project;
+#   - the battle sprite sheets pack capped at 2048 on the long side (ApkTexturePolicy, Unity's import override for
+#     the length of the build, put back afterwards, never a .meta); -FullResTextures builds without the cap;
 #   - the editor runs in batchmode with -buildTarget Android, so it never shows a switch-target dialog; the
 #     release backend (IL2CPP, ARM64) is applied by EmberfallBuild over ApplyPlayerSettings. The Android module
 #     (SDK, NDK, OpenJDK) is checked before Unity starts and the install steps are printed when it is not there;
 #   - ProjectSettings.asset is saved before and put back if the editor rewrote it, so the tree check after the
 #     build compares like with like. Nothing is deleted;
-#   - it checks the APK it got (IL2CPP arm64 library, no other ABI) and writes a .sizes.txt beside it. The editor
+#   - it checks the APK it got (IL2CPP arm64 library, no other ABI; with aapt2 from the editor's Android SDK, the
+#     application id EmberfallProjectSetup.BundleId and landscape) and writes a .sizes.txt beside it. The editor
 #     log is kept beside the output.
 #
 # The debug keystore signs the APK, which is fine for a sideloaded test build and not for a store.
@@ -29,7 +33,8 @@ param(
     [string]$OutputRoot = "",
     [string]$UnityExe = "",
     [switch]$Cloud,
-    [string]$Defines = ""
+    [string]$Defines = "",
+    [switch]$FullResTextures
 )
 
 $ErrorActionPreference = "Stop"
@@ -241,6 +246,11 @@ try {
     $versionMatch = [regex]::Match($buildSource, 'public const string Version = "([^"]+)"')
     if (-not $versionMatch.Success) { Fail "could not read EmberfallBuild.Version." }
     $version = $versionMatch.Groups[1].Value
+    $setupSource = Get-Content (Join-Path $root "Assets\Editor\EmberfallProjectSetup.cs") -Raw
+    $idMatch = [regex]::Match($setupSource, 'public const string BundleId = "([^"]+)"')
+    if (-not $idMatch.Success) { Fail "could not read EmberfallProjectSetup.BundleId." }
+    $bundleId = $idMatch.Groups[1].Value
+    Write-Host "  app id   $bundleId"
     $apkName = "Emberfall-$version-$hash-$variant-android"
     $apk = Join-Path $OutputRoot "$apkName.apk"
     # Nothing is deleted: an APK of this commit and variant that is already there stops the run. The path is
@@ -263,6 +273,8 @@ try {
         "-logFile", "`"$log`""
     )
     if ($definesText) { $unityArgs += @("-emberfallDefines", "`"$definesText`"") }
+    if ($FullResTextures) { $unityArgs += "-emberfallFullResTextures" }
+    Write-Host "  textures $(if ($FullResTextures) { 'full resolution (-FullResTextures)' } else { 'capped at 2048 for this build (ApkTexturePolicy)' })"
 
     # Saved before Unity starts, put back if the editor rewrote it (see the header).
     if (Test-Path $settingsFile) { $settingsBackup = [IO.File]::ReadAllBytes($settingsFile) }
@@ -329,6 +341,26 @@ try {
         }
     } finally {
         $zip.Dispose()
+    }
+
+    # The manifest is binary inside the APK, so aapt2 from the editor's own Android SDK reads it. The newest
+    # build-tools folder wins. No aapt2 is reported as unchecked rather than as a pass.
+    $sdk = Join-Path (Split-Path -Parent $UnityExe) "Data\PlaybackEngines\AndroidPlayer\SDK\build-tools"
+    $aapt2 = @(Get-ChildItem -Path $sdk -Filter "aapt2.exe" -Recurse -ErrorAction SilentlyContinue |
+               Sort-Object { $_.Directory.Name } -Descending | Select-Object -First 1)
+    if ($aapt2.Count -gt 0) {
+        $previous = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try { $badging = @(& $aapt2[0].FullName dump badging $apk 2>$null) } finally { $ErrorActionPreference = $previous }
+        $packageLine = "$($badging | Where-Object { $_ -like "package:*" } | Select-Object -First 1)"
+        if ($packageLine -notmatch "name='([^']+)'") { Fail "aapt2 could not read the package name of $apk." }
+        if ($Matches[1] -ne $bundleId) { Fail "the APK's application id is $($Matches[1]), not $bundleId." }
+        $orientation = @($badging | Where-Object { $_ -like "*landscape*" })
+        if ($orientation.Count -eq 0) { Fail "aapt2 reports no landscape orientation in the APK." }
+        $abis = "$($badging | Where-Object { $_ -like "native-code:*" } | Select-Object -First 1)"
+        Write-Host "  checked  app id $bundleId, landscape, $abis (aapt2)"
+    } else {
+        Write-Host "  WARNING  no aapt2.exe under $sdk, so the app id and orientation were not checked." -ForegroundColor Yellow
     }
 
     $after = @(Get-TreeProblems)

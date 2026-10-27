@@ -623,7 +623,8 @@ namespace Emberfall.EditorTools
         /// player settings, then the release backend (IL2CPP, ARM64) over them, builds a RELEASE APK (no Dev Arena),
         /// stamps the commit, and writes Emberfall-VERSION-HASH-VARIANT-android.apk and .sizes.txt in the output
         /// folder. The debug keystore signs it, which is fine for a sideloaded test build. The backend settings it
-        /// changed are put back afterwards.
+        /// changed are put back afterwards, and so is the APK texture cap (R78, ApkTexturePolicy), which it applies
+        /// unless the command line carries -emberfallFullResTextures.
         /// </summary>
         public static void BuildAndroidPlaytest()
         {
@@ -663,9 +664,30 @@ namespace Emberfall.EditorTools
             ScriptingImplementation previousBackend = PlayerSettings.GetScriptingBackend(android);
             AndroidArchitecture previousArchitectures = PlayerSettings.Android.targetArchitectures;
             ManagedStrippingLevel previousStripping = PlayerSettings.GetManagedStrippingLevel(android);
+            // R78: the APK texture cap (ApkTexturePolicy), Unity's import override for the length of this build only.
+            bool fullRes = Array.IndexOf(Environment.GetCommandLineArgs(), ApkTexturePolicy.FullResArgument) >= 0;
+            int textureCap = ApkTexturePolicy.OverrideFor(fullRes);
+            bool capApplied = false;
+            int previousCap = 0;
             string path = null;
             try
             {
+                if (textureCap > 0)
+                {
+                    previousCap = ApkTextureCap.Apply(textureCap);
+                    capApplied = true;
+                    if (!ApkTextureCap.ProbeCapped(textureCap))
+                    {
+                        throw new Exception("Emberfall: the APK texture cap " + textureCap + " did not reach the importer (" +
+                                            ApkTextureCap.ProbeReport() + "). Build with -FullResTextures for the uncapped APK.");
+                    }
+                    Debug.Log("Emberfall: APK texture cap " + textureCap + " for this build (was " + previousCap + "); " +
+                              ApkTextureCap.ProbeReport());
+                }
+                else
+                {
+                    Debug.Log("Emberfall: " + ApkTexturePolicy.FullResArgument + ", no APK texture cap: the textures pack at their own import size.");
+                }
                 EmberfallProjectSetup.ApplyPlayerSettings();
                 EmberfallProjectSetup.ApplyReleaseBackend();
                 EditorUserBuildSettings.buildAppBundle = false;
@@ -697,7 +719,13 @@ namespace Emberfall.EditorTools
                 }
                 Debug.Log("Emberfall: Android build succeeded in " + Math.Round(report.summary.totalTime.TotalSeconds) +
                           "s, " + Math.Round(report.summary.totalSize / (1024.0 * 1024.0), 1) + " MB -> " + apkPath);
-                WriteSizeReport(report, Path.Combine(outputRoot, apkName + ".sizes.txt"));
+                string sizesPath = Path.Combine(outputRoot, apkName + ".sizes.txt");
+                WriteSizeReport(report, sizesPath);
+                if (File.Exists(sizesPath))
+                {
+                    File.AppendAllText(sizesPath, "texture cap: " + (textureCap > 0 ? textureCap + " on the long side (ApkTexturePolicy)" :
+                                                   "none (" + ApkTexturePolicy.FullResArgument + ")") + Environment.NewLine);
+                }
                 path = apkPath;
             }
             finally
@@ -705,6 +733,7 @@ namespace Emberfall.EditorTools
                 PlayerSettings.SetScriptingBackend(android, previousBackend);
                 PlayerSettings.Android.targetArchitectures = previousArchitectures;
                 PlayerSettings.SetManagedStrippingLevel(android, previousStripping);
+                if (capApplied) ApkTextureCap.Restore(previousCap);
             }
             if (path == null) throw new Exception("Emberfall: Android playtest build failed.");
         }

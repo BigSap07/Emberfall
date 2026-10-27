@@ -37,6 +37,7 @@ namespace Emberfall.UI.Screens
 
         private AudioSettingsCard _audioCard;
         private RemindersCard _remindersCard;
+        private RectTransform _deviceLogCard;
         private UIButton _fastSummonButton;
         private Text _fastSummonNote;
         private UIButton _screenShakeButton;
@@ -72,6 +73,7 @@ namespace Emberfall.UI.Screens
 #if EMBERFALL_PLAYLOG
             BuildPlayLogCard(content);
 #endif
+            if (Core.Session.DeviceLogSwitch.Enabled) BuildDeviceLogCard(content);
             BuildSaveCard(content);
             BuildResetCard(content);
             BuildCreditsCard(content);
@@ -241,6 +243,35 @@ namespace Emberfall.UI.Screens
             UIBuilder.Box(note.rectTransform, 500f, -60f, CardWidth - 560f, 110f, new Vector2(0f, 1f));
         }
 #endif
+
+        /// <summary>
+        /// R78 (DeviceLogSwitch): where the on-device log is, and a button that copies the path, so a tester can find the
+        /// file and hand it over. The page shows the path only; the file holds the last lines the game printed with the
+        /// build id on top, never a key or the save, and nothing sends it.
+        /// </summary>
+        private void BuildDeviceLogCard(RectTransform parent)
+        {
+            RectTransform card = Card(parent, 190f);
+            _deviceLogCard = card;
+            Heading(card, "DEVICE LOG");
+
+            UIButton copy = EmberforgeUI.Button("CopyDeviceLogPath", card, "COPY PATH", HubStyle.FontButton,
+                                                ForgeButtonKind.Secondary);
+            UIBuilder.Box(copy.Root, 30f, -56f, 440f, HubStyle.TouchMin, new Vector2(0f, 1f));
+            copy.OnClick(delegate
+            {
+                App.Audio.Tap();
+                GUIUtility.systemCopyBuffer = Game.DeviceLogService.FilePath;
+                App.Notify("The device log path is copied.");
+            });
+
+            Text path = EmberforgeUI.Body("Path", card, "The game's last " + Core.Session.DeviceLogRules.MaxLines
+                + " lines and any crash, kept on this device:\n" + Game.DeviceLogService.FilePath,
+                UITheme.FontTiny, Emberforge.TextBody, TextAnchor.UpperLeft);
+            UIBuilder.Box(path.rectTransform, 500f, -60f, CardWidth - 560f, 110f, new Vector2(0f, 1f));
+            // A device path can be long: fit it rather than trust a size.
+            UIBuilder.BestFit(path, UITheme.FontTiny - 8, UITheme.FontTiny);
+        }
 
         private void BuildSaveCard(RectTransform parent)
         {
@@ -435,6 +466,17 @@ namespace Emberfall.UI.Screens
             // The card's pivot is its middle, so its anchored position is the middle of it: its top edge is half a height
             // above that. Scrolled by the middle instead, the page opened at the bottom of the card.
             float cardTop = card.anchoredPosition.y + card.rect.height * (1f - card.pivot.y);
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Max(0f, -cardTop - 8f));
+        }
+
+        /// <summary>For the capture tool: the page scrolled so the DEVICE LOG card is at the top of the view.</summary>
+        public void ScrollToDeviceLogForCapture()
+        {
+            if (_scroll == null || _deviceLogCard == null) return;
+            Canvas.ForceUpdateCanvases();
+            RectTransform content = _scroll.content;
+            // Measured from the card's top edge, as ScrollToRemindersForCapture does.
+            float cardTop = _deviceLogCard.anchoredPosition.y + _deviceLogCard.rect.height * (1f - _deviceLogCard.pivot.y);
             content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Max(0f, -cardTop - 8f));
         }
 

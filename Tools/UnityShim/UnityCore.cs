@@ -472,6 +472,8 @@ namespace UnityEngine
         public static void OpenURL(string url) { }
         public delegate void LogCallback(string condition, string stackTrace, LogType type);
         public static event LogCallback logMessageReceived;
+        /// The thread-safe twin DeviceLogService listens on (R78): raised for a log from any thread.
+        public static event LogCallback logMessageReceivedThreaded;
     }
 
     public enum LogType { Error, Assert, Warning, Log, Exception }

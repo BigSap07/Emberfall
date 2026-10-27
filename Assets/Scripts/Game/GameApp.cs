@@ -137,6 +137,8 @@ namespace Emberfall.Game
             BootStage = "start";
             BootCompleted = false;
             BootFailed = false;
+            // R78: the on-device rolling log (DeviceLogSwitch), first so a failing boot is in it. Never throws.
+            DeviceLogService.Install();
             try
             {
             BootStage = "ConfigureRuntime";
@@ -691,6 +693,7 @@ namespace Emberfall.Game
         private void Update()
         {
             HandleBackKey();
+            DeviceLogService.Tick(Time.unscaledDeltaTime);
 
 #if UNITY_EDITOR
             DebugSlowMotionToggle();
@@ -706,12 +709,15 @@ namespace Emberfall.Game
         ///
         /// Android's hardware back button arrives through legacy Input as KeyCode.Escape, which is
         /// also the desktop key, so this one handler is both and neither needs a platform branch.
-        /// The order is: the topmost open layer, then the screen history, then nothing.
+        /// The order is: the topmost open layer, then the screen history, then the bare Hub
+        /// (BackRules.Decide in Core holds the order; this acts on its answer).
         ///
-        /// NOTHING is a real answer and the last branch is deliberate. On the bare Hub there is
-        /// no layer to close and no screen to go back to, and an idle game's home screen is not
-        /// something you back out of - a back press that quit the app from here would be a
-        /// data-losing accident waiting for a thumb.
+        /// Back never quits. On the bare Hub there is no layer to close and no screen to go back
+        /// to, and an idle game's home screen is not something you back out of - a back press that
+        /// quit the app from here would be a data-losing accident waiting for a thumb. Since R78
+        /// the bare Hub sends the app to the background instead, asking nothing, the way a phone's
+        /// home screen app behaves (BackButtonSwitch; EMBERFALL_BACKBUTTON_OFF is the R77 answer,
+        /// nothing).
         ///
         /// Battle is the one screen the key does not leave. A fight is a simulation being played
         /// back, its result already decided, and walking out of one with a stray key press is not
@@ -732,8 +738,8 @@ namespace Emberfall.Game
         /// also what any future on-screen back button would call, rather than reimplementing the
         /// order of these three branches.
         ///
-        /// True means the press was consumed. False means nothing happened, which on the bare Hub
-        /// is the correct answer rather than a failure.
+        /// True means the press was consumed. False means nothing happened, which in a fight (and
+        /// on the bare Hub with the switch off) is the correct answer rather than a failure.
         /// </summary>
         public bool HandleBack()
         {
@@ -742,29 +748,51 @@ namespace Emberfall.Game
             // The play-stats question owns input while it is up, like a forced step.
             if (TelemetrySwitch.Enabled && TelemetryConsentPrompt.Showing) return true;
             if (OnboardingCoach.BlocksBack) return true;
-
-            if (Layers != null && Layers.CloseTop())
-            {
-                if (Audio != null) Audio.Back();
-                return true;
-            }
-
-            if (Router == null || Router.Current == null) return false;
-            if (Router.Current.Id == ScreenId.MainMenu) return false;
-
+            // Both answer BackAction.Swallow before Decide is asked (BackRules keeps that rule first too); the play
+            // stats line is kept as decided so the telemetry gate reads it unchanged.
+            bool inputOwned = false;
+            bool layerClosed = !inputOwned && Layers != null && Layers.CloseTop();
+            bool hasScreen = Router != null && Router.Current != null;
+            bool onHub = hasScreen && Router.Current.Id == ScreenId.MainMenu;
             // A screen that knows its own step back goes first: the wave result and a campaign
             // replay were shown without being remembered, so the history cannot name them.
-            if (Router.Current.TryStepBack())
+            bool stepped = !inputOwned && !layerClosed && hasScreen && !onHub && Router.Current.TryStepBack();
+            bool inBattle = hasScreen && Router.Current.Id == ScreenId.Battle;
+
+            BackAction action = BackRules.Decide(BackButtonSwitch.Enabled, inputOwned, layerClosed, hasScreen, onHub, stepped, inBattle);
+            switch (action)
             {
-                if (Audio != null) Audio.Back();
-                return true;
+                case BackAction.CloseLayer:
+                case BackAction.ScreenStep:
+                    if (Audio != null) Audio.Back();
+                    break;
+                case BackAction.ScreenBack:
+                    if (Audio != null) Audio.Back();
+                    Router.Back();
+                    break;
+                case BackAction.Minimize:
+                    MinimizeApp();
+                    break;
             }
+            return BackRules.Consumed(action);
+        }
 
-            if (Router.Current.Id == ScreenId.Battle) return false;
-
-            if (Audio != null) Audio.Back();
-            Router.Back();
-            return true;
+        /// <summary>Sends the app to the background, the Android way (Activity.moveTaskToBack): the game keeps its
+        /// state, the save is written by OnApplicationPause, and nothing is asked. Does nothing in the editor and on
+        /// other platforms, and never throws into the game.</summary>
+        private static void MinimizeApp()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (AndroidJavaClass player = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
+                {
+                    if (activity != null) activity.Call<bool>("moveTaskToBack", true);
+                }
+            }
+            catch (Exception) { }
+#endif
         }
 
 #if UNITY_EDITOR
@@ -805,6 +833,7 @@ namespace Emberfall.Game
         private void OnApplicationPause(bool paused)
         {
             if (TelemetrySwitch.Enabled) TelemetryService.OnPause(paused);
+            if (paused) DeviceLogService.FlushNow();
 #if EMBERFALL_PLAYLOG
             PlayLogService.OnPause(paused);
 #endif
@@ -825,6 +854,7 @@ namespace Emberfall.Game
             SaveNow();
             NotificationScheduler.OnBackground(Session);
             if (Cloud != null) Cloud.SyncOnLeaving();
+            DeviceLogService.Shutdown();
         }
 
         /// <summary>

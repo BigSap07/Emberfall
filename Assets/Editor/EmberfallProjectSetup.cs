@@ -18,7 +18,13 @@ namespace Emberfall.EditorTools
     {
         public const string SceneFolder = "Assets/Scenes";
         public const string ScenePath = "Assets/Scenes/Main.unity";
-        public const string BundleId = "com.emberfall.prototype";
+        /// <summary>
+        /// The Android application id, stated once. A sideload playtest id, not a store id: the store id is an owner
+        /// decision made after the name settles (Docs/LAUNCH-CHECKLIST.md). Tools/build-android.ps1 reads this line
+        /// and checks the built APK carries it. Changing it makes Android treat the APK as a different app, so a
+        /// tester gets a second install and the old save stays in the old one.
+        /// </summary>
+        public const string BundleId = "com.emberfall.playtest";
         private const string SetupDoneKey = "Emberfall.SetupComplete.v1";
 
         static EmberfallProjectSetup()

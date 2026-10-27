@@ -1,4 +1,6 @@
+using System;
 using UnityEngine;
+using Emberfall.Core.Session;
 
 namespace Emberfall.UI
 {
@@ -46,16 +48,48 @@ namespace Emberfall.UI
 
         private RectTransform _rect;
 
+#if UNITY_EDITOR
+        private static int _notchAsked = -1;
+
+        /// <summary>Whether this editor session was started with EMBERFALL_CAPTURE_NOTCH=1 (SafeAreaPolicy.NotchVariable),
+        /// read once: a capture batch pretends every screen is a notched landscape phone.</summary>
+        private static bool NotchAsked
+        {
+            get
+            {
+                if (_notchAsked < 0)
+                {
+                    string value = null;
+                    try { value = Environment.GetEnvironmentVariable(SafeAreaPolicy.NotchVariable); }
+                    catch (Exception) { value = null; }
+                    _notchAsked = SafeAreaPolicy.NotchRequested(value) ? 1 : 0;
+                }
+                return _notchAsked == 1;
+            }
+        }
+#endif
+
         /// <summary>The safe area this frame, in pixels: the real one, or the simulated one when a
-        /// capture has asked for a notch.</summary>
+        /// capture has asked for a notch (Simulated, or EMBERFALL_CAPTURE_NOTCH=1 in the editor), passed through
+        /// SafeAreaPolicy.Resolve: with SafeAreaSwitch off it is the whole screen.</summary>
         public static Rect Current
         {
             get
             {
+                Rect area = Screen.safeArea;
 #if UNITY_EDITOR
-                if (Simulated.width > 0f && Simulated.height > 0f) return Simulated;
+                if (Simulated.width > 0f && Simulated.height > 0f) area = Simulated;
+                else if (NotchAsked)
+                {
+                    int nx, ny, nw, nh;
+                    SafeAreaPolicy.Notch(Screen.width, Screen.height, out nx, out ny, out nw, out nh);
+                    area = new Rect(nx, ny, nw, nh);
+                }
 #endif
-                return Screen.safeArea;
+                float rx, ry, rw, rh;
+                SafeAreaPolicy.Resolve(SafeAreaSwitch.Enabled, Screen.width, Screen.height, area.x, area.y, area.width, area.height,
+                                       out rx, out ry, out rw, out rh);
+                return new Rect(rx, ry, rw, rh);
             }
         }
 

@@ -77,11 +77,11 @@ about reasoning.
 - **Economy.** Wayfarers Road's paid track pays a reward on all 30 tiers (the Generous option of
   the pass value study), about 101 percent of a Monthly Pack per euro at 2-12. The decisions still
   open are under **Open decisions** below, copied unchanged.
-- **Android.** A release APK builds (a cloud release APK measured 430,547,299 bytes in R46, from a
-  reference encoder's figures). Android is **no longer blocked on a device**: a sideloadable
-  playtest build is queued (R77, see **Next**), for BlueStacks first and a phone after. Nothing
-  has run on a device or an emulator yet, and the Android module is being installed on the
-  owner's machine.
+- **Android.** The sideloadable playtest APK (`com.emberfall.playtest`, IL2CPP, ARM64, landscape)
+  builds through `Tools/build-android.ps1`: 414.2 MB in R77, 285.4 MB in R78 with the APK texture
+  cap (`ApkTexturePolicy`). R78 also added the safe area, the Android back button and an on-device
+  log (see **Build targets**). Nothing has run on a device or an emulator yet; BlueStacks first,
+  a phone after.
 - **Online.** The playtest builds are offline. With no cloud, the Friends and Guild doors on the
   Hub are not drawn (`SocialSwitch.HideOffline`) and a page reached another way says so in one
   line. **PvP is snapshots**: the Proving, friend duels and the guild dungeon fight a stored team
@@ -2160,8 +2160,9 @@ A Windows desktop player builds today through `EmberfallBuild.BuildWindows`, Mon
 IL2CPP because this editor install has no Windows IL2CPP module. Windowed 1600x900, resizable,
 Alt+Enter to full screen, one instance at a time; quitting is the window's own close button, as
 there is no quit control in the game. **Android is still the target**; no layout differs between
-them. A release APK builds, and a sideloadable playtest build is queued (R77, see **Next**); nothing has
-run on a device or an emulator yet.
+them. The sideloadable playtest APK builds (R77), hardened in R78 with the texture cap, the safe area,
+the Android back button and the on-device log, each behind its own define (`Docs/FRIENDS-BUILD.md`,
+Building); nothing has run on a device or an emulator yet.
 
 **The playtest players are `Tools/build-windows.ps1`**, which drives `BuildWindowsPlaytest` in
 one of four variants: release or `-Development`, offline or `-Cloud`. The variant is the first line
@@ -2238,7 +2239,8 @@ In order.
    applied to Fusion), **F2-ASCENSION-CEREMONY** (the same for ascension, or a report that it is
    not built) and **R77-ANDROID-APK** (the first sideload APK, `com.emberfall.playtest`, IL2CPP,
    ARM64 and x86_64, release, with the Dev Arena proven absent; it ends BLOCKED if the Android
-   module is missing, and it does not run or install the APK).
+   module is missing, and it does not run or install the APK). R77 and R78-APK-HARDEN have run: the
+   APK they produce is under **Build targets**.
 2. **What the fidelity passes left.** Pass 3 closed C13 and every finding pass 2 recorded as left
    for later. What remains is **G1, G2 and G3**, the three proposed primitives, none built: no
    code for them exists in `Assets/Scripts/Core` and no hero in `heroes.json` uses them. They would
@@ -2296,7 +2298,7 @@ In order.
 - **63 hero sheets**, on Pinoy and the art pipeline: the heroes that stand as mannequins.
 - **The talent decisions** (Isolde II, Velis I, Zella II, and the Mireth I, Rheia I and Kael III
   questions), on the owner and Pinoy.
-- **An APK that has run anywhere**, on the first human test. The build is queued (R77); BlueStacks
+- **An APK that has run anywhere**, on the first human test. The APK builds (R77, hardened in R78); BlueStacks
   and then a phone are the test, and neither has happened.
 - **iOS**, on a Mac and an Apple developer account. Neither exists.
 
@@ -2655,8 +2657,11 @@ Not scheduled and not blocked on anything in **Next**, listed so it is not redis
   edit and not a hand edit of the metas.
   Source: `Tools/build-windows.ps1` at the R16 measurement (`Docs/BALANCE-REPORT-R16.md`, Player
   size). `EmberfallBuild` writes this report beside every Windows player, and
-  `Tools/build-windows.ps1` prints it. The APK was measured in R46 at about 430 MB (see **Build targets**),
-  and R77 measures the playtest APK.
+  `Tools/build-windows.ps1` prints it. The APK was measured in R46 at about 430 MB (see **Build targets**)
+  and in R77 at 414.2 MB. R78's build time cap (`ApkTexturePolicy`, 2048 on the long side, through
+  Unity's Library-held import override, so no `.meta` changes) brings it to 285.4 MB. That cap is the
+  `maxTextureSize` lowering this entry warns against, applied to the APK only: R78's before and after
+  battle captures at 1920x1080 are the eye check, and no device has judged it yet.
 - **A store build.** The store package id, signing and the listing are a separate decision, made after the game
   name settles. The playtest id `com.emberfall.playtest` (R77) is for sideloading only.
 - **iOS**, once there is a Mac and a developer account.
