@@ -19,7 +19,8 @@
 #     (SDK, NDK, OpenJDK) is checked before Unity starts and the install steps are printed when it is not there;
 #   - ProjectSettings.asset is saved before and put back if the editor rewrote it, so the tree check after the
 #     build compares like with like. Nothing is deleted;
-#   - it checks the APK it got (IL2CPP arm64 library, no other ABI) and writes a .sizes.txt beside it. The editor
+#   - it checks the APK it got (IL2CPP arm64 library, no other ABI; with aapt2 from the editor's Android SDK, the
+#     application id EmberfallProjectSetup.BundleId and landscape) and writes a .sizes.txt beside it. The editor
 #     log is kept beside the output.
 #
 # The debug keystore signs the APK, which is fine for a sideloaded test build and not for a store.
@@ -241,6 +242,11 @@ try {
     $versionMatch = [regex]::Match($buildSource, 'public const string Version = "([^"]+)"')
     if (-not $versionMatch.Success) { Fail "could not read EmberfallBuild.Version." }
     $version = $versionMatch.Groups[1].Value
+    $setupSource = Get-Content (Join-Path $root "Assets\Editor\EmberfallProjectSetup.cs") -Raw
+    $idMatch = [regex]::Match($setupSource, 'public const string BundleId = "([^"]+)"')
+    if (-not $idMatch.Success) { Fail "could not read EmberfallProjectSetup.BundleId." }
+    $bundleId = $idMatch.Groups[1].Value
+    Write-Host "  app id   $bundleId"
     $apkName = "Emberfall-$version-$hash-$variant-android"
     $apk = Join-Path $OutputRoot "$apkName.apk"
     # Nothing is deleted: an APK of this commit and variant that is already there stops the run. The path is
@@ -329,6 +335,26 @@ try {
         }
     } finally {
         $zip.Dispose()
+    }
+
+    # The manifest is binary inside the APK, so aapt2 from the editor's own Android SDK reads it. The newest
+    # build-tools folder wins. No aapt2 is reported as unchecked rather than as a pass.
+    $sdk = Join-Path (Split-Path -Parent $UnityExe) "Data\PlaybackEngines\AndroidPlayer\SDK\build-tools"
+    $aapt2 = @(Get-ChildItem -Path $sdk -Filter "aapt2.exe" -Recurse -ErrorAction SilentlyContinue |
+               Sort-Object { $_.Directory.Name } -Descending | Select-Object -First 1)
+    if ($aapt2.Count -gt 0) {
+        $previous = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try { $badging = @(& $aapt2[0].FullName dump badging $apk 2>$null) } finally { $ErrorActionPreference = $previous }
+        $packageLine = "$($badging | Where-Object { $_ -like "package:*" } | Select-Object -First 1)"
+        if ($packageLine -notmatch "name='([^']+)'") { Fail "aapt2 could not read the package name of $apk." }
+        if ($Matches[1] -ne $bundleId) { Fail "the APK's application id is $($Matches[1]), not $bundleId." }
+        $orientation = @($badging | Where-Object { $_ -like "*landscape*" })
+        if ($orientation.Count -eq 0) { Fail "aapt2 reports no landscape orientation in the APK." }
+        $abis = "$($badging | Where-Object { $_ -like "native-code:*" } | Select-Object -First 1)"
+        Write-Host "  checked  app id $bundleId, landscape, $abis (aapt2)"
+    } else {
+        Write-Host "  WARNING  no aapt2.exe under $sdk, so the app id and orientation were not checked." -ForegroundColor Yellow
     }
 
     $after = @(Get-TreeProblems)

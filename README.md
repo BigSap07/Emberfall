@@ -68,7 +68,7 @@ between this build and the Play Store.
    project on top of it: a template can switch the render pipeline.
 3. Open the project. `EmberfallProjectSetup` creates the near-empty `Assets/Scenes/Main.unity`,
    adds it to Build Settings and applies the player settings (landscape, bundle id
-   `com.emberfall.prototype`, Android backend). **Emberfall, Set Up Project** reapplies them.
+   `com.emberfall.playtest`, Android backend). **Emberfall, Set Up Project** reapplies them.
 4. **Emberfall, Open Main Scene**, then Play.
 
 The project uses the **Built-In Render Pipeline**, not URP, and needs the `com.unity.ugui` package.

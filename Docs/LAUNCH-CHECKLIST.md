@@ -99,7 +99,8 @@ several migrations written and not applied, and no real playtest yet.
   - Organisation accounts need a D-U-N-S number; personal accounts created after November 2023
     must run a closed test with at least 12 testers for 14 days before production access.
 - [ ] **Final application id.** Owner: `owner decision`.
-  - Today it is `com.emberfall.prototype` (`EmberfallProjectSetup.BundleId`). It can never change
+  - Today it is `com.emberfall.playtest` (`EmberfallProjectSetup.BundleId`), a sideload playtest id, not a store
+    id. The store id replaces it in that one constant. It can never change
     after the first upload, and the receipt functions read it as `GOOGLE_PLAY_PACKAGE_NAME`.
 - [ ] **Store listing text.** Owner: `owner decision`.
   - Exists: `Docs/store/PLAY-STORE-LISTING.md`, with name, short and full descriptions measured

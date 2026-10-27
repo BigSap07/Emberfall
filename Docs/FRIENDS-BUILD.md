@@ -34,7 +34,9 @@ the same between its two steps and lists anything else a step left changed. Unit
 - `Tools/build-android.ps1 -Cloud -Defines "..."` builds the APK through `EmberfallBuild.BuildAndroidPlaytest`: batchmode
   with `-buildTarget Android` (no switch-target dialog), the release backend (IL2CPP, ARM64) applied over
   `ApplyPlayerSettings`, a release APK signed with the Unity debug keystore, an explicit output path, the commit stamp,
-  and a `.sizes.txt` beside it. The editor log is kept beside the output. It checks the Android module (SDK, NDK,
+  and a `.sizes.txt` beside it. The application id is `EmberfallProjectSetup.BundleId` (`com.emberfall.playtest`, a
+  sideload id, not a store id); the script reads that constant and checks the APK carries it with aapt2 from the
+  editor's Android SDK, together with landscape. The editor log is kept beside the output. It checks the Android module (SDK, NDK,
   OpenJDK) first and prints the install steps when something is missing, and it puts `ProjectSettings.asset` back if
   the editor rewrote it.
 - `Tools/build-friends.ps1` builds both from the play slot (the checkout that holds `supabase.json`, on main) with
