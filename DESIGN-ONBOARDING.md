@@ -197,3 +197,19 @@ disc, the tip's scrim deepened) came back as stale frames of the wake, because t
 view stopped repainting. The recall then came back stale a second time and the run was stopped
 there, by the rule that a capture showing the wrong screen twice is reported rather than retried.
 Those five are owed at both sizes, from a focused editor.
+
+**First run polish (R83, 2026-10-27).** A stranger's first session, walked headless
+(`CheckR83FirstRunWalk`) and by captures, is written up point by point in the run's
+`FIRST-15-MINUTES.md` (handoff folder). `FirstRunPolishSwitch` (`EMBERFALL_FIRSTRUN_POLISH_OFF`
+builds every place as it was) fixes only where to tap and what is empty or unreadable, never how
+to win: the coach's skip word comes from `firstRun.skip` (SKIP TUTORIAL, so it is not taken for the
+battle's own SKIP), the team step line from `firstRun.steps` (read through
+`OnboardingConfig.StepLineFor`, every other step keeps its line), the coach's text and tips keep
+the A2 floor and a tip says TAP TO CONTINUE, a line with no target sits under the top strip instead
+of across the fighters, and the Hub's goal line (`FirstRunGoal.Line`) names the nearest locked
+feature and the stage that opens it, hidden while the guide runs and once every feature is open.
+The owner's rule stands over all of it: the game does not coach progression. The tips that do
+name ascension, copies, a cap or the front rank (HeroDetail, Fusion, Talents, Formation) and the
+"Level cap reached" message were left as written and listed in the run's report for the owner.
+The first idle collect pays little and the first wall is 1-6, with Fusion opening on that clear;
+both are by design and unchanged.

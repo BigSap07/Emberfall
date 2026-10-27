@@ -46,6 +46,10 @@ namespace Emberfall.UI
         private const float PipGap = 14f;
         private const float SkipWidth = 150f;
         private const float SkipHeight = 64f;
+        private const float SkipWidthFirstRun = 300f;     // R83: room for "SKIP TUTORIAL" at the A2 floor
+        private const float TipHeightFirstRun = 172f;     // R83: two lines of a long tip at the A2 floor, and the hint
+        // R83: the coach overlay is drawn at about 0.9 on a 1920 wide screen, so 25 is what reads as the A2 floor of 22.
+        private const int FirstRunFloor = 25;
         private const float EdgeMargin = 28f;
 
         private enum Mode { None, Wake, Recall, RecallResult, Prologue, Guided }
@@ -150,6 +154,7 @@ namespace Emberfall.UI
             _skip = EmberforgeUI.Button("Skip", _root, "SKIP", UITheme.FontTiny, ForgeButtonKind.Secondary);
             UIBuilder.Box(_skip.Root, -EdgeMargin, -EdgeMargin, SkipWidth, SkipHeight, new Vector2(1f, 1f));
             _skip.OnClick(OnSkip);
+            PinFirstRun(_skip.Label, FirstRunFloor);
             ShowOnly(Mode.None);
         }
 
@@ -228,7 +233,7 @@ namespace Emberfall.UI
             _caption = EmberforgeUI.Label("Text", _captionPlate, "", UITheme.FontBody,
                                           Emberforge.TextBody, TextAnchor.MiddleCenter);
             UIBuilder.FillParent(_caption.rectTransform, Emberforge.Space16);
-            UIBuilder.BestFit(_caption, UITheme.FontTiny, UITheme.FontBody);
+            UIBuilder.BestFit(_caption, FirstRunPolishSwitch.Enabled ? FirstRunFloor : UITheme.FontTiny, UITheme.FontBody);
             UIBuilder.Outlined(_caption, Emberforge.Outline, Emberforge.StrokeThin);
             _caption.raycastTarget = false;
 
@@ -269,6 +274,7 @@ namespace Emberfall.UI
                                            Emberforge.TextQuiet, TextAnchor.MiddleCenter);
             UIBuilder.Box(hint.rectTransform, 0f, 90f, 600f, 34f, new Vector2(0.5f, 0f));
             hint.raycastTarget = false;
+            PinFirstRun(hint, FirstRunFloor);
         }
 
         private void BuildRecallCard()
@@ -365,16 +371,27 @@ namespace Emberfall.UI
             tap.onClick.AddListener(DismissTip);
 
             RectTransform plate = UIBuilder.Node("Plate", _tip);
-            UIBuilder.Box(plate, 0f, 200f, 1100f, 96f, new Vector2(0.5f, 0f));
+            UIBuilder.Box(plate, 0f, 200f, 1100f, FirstRunPolishSwitch.Enabled ? TipHeightFirstRun : 96f, new Vector2(0.5f, 0f));
             EmberforgeUI.PanelOn(plate, true);
             Image plateImage = plate.GetComponent<Image>();
             if (plateImage != null) plateImage.raycastTarget = false;
             _tipText = EmberforgeUI.Label("Text", plate, "", UITheme.FontBody, Emberforge.TextBody,
                                           TextAnchor.MiddleCenter);
             UIBuilder.FillParent(_tipText.rectTransform, Emberforge.Space24);
-            UIBuilder.BestFit(_tipText, UITheme.FontTiny, UITheme.FontBody);
+            UIBuilder.BestFit(_tipText, FirstRunPolishSwitch.Enabled ? FirstRunFloor : UITheme.FontTiny, UITheme.FontBody);
             UIBuilder.Outlined(_tipText, Emberforge.Outline, Emberforge.StrokeThin);
             _tipText.raycastTarget = false;
+            if (FirstRunPolishSwitch.Enabled)
+            {
+                // R83: the tip dims the screen and waits for a tap anywhere; a stranger was not told so. The hint sits
+                // inside the plate, under the tip's words, so it never lands on a button of the screen below.
+                UIBuilder.FillParent(_tipText.rectTransform, Emberforge.Space24, Emberforge.Space16, Emberforge.Space24, 56f);
+                Text tipHint = EmberforgeUI.Label("Hint", plate, "TAP TO CONTINUE", FirstRunFloor,
+                                                  Emberforge.TextQuiet, TextAnchor.MiddleCenter);
+                UIBuilder.Box(tipHint.rectTransform, 0f, 14f, 600f, 34f, new Vector2(0.5f, 0f));
+                UIBuilder.Outlined(tipHint, Emberforge.Outline, Emberforge.StrokeThin);
+                tipHint.raycastTarget = false;
+            }
             _tip.gameObject.SetActive(false);
         }
 
@@ -435,9 +452,9 @@ namespace Emberfall.UI
             // battle a row lower again, under its own SPEED and SKIP strip.
             float skipTop = UITheme.TopBarHeight + Emberforge.Space12;
             UIBuilder.Box(_skip.Root, -EdgeMargin, mode == Mode.Prologue ? -(skipTop + 30f) : -skipTop,
-                          SkipWidth, SkipHeight, new Vector2(1f, 1f));
+                          FirstRunPolishSwitch.Enabled ? SkipWidthFirstRun : SkipWidth, SkipHeight, new Vector2(1f, 1f));
             if (changed && mode != Mode.None) _root.SetAsLastSibling();
-            if (changed && _skip != null) _skip.SetText(Config != null && Config.Skip.Length > 0 ? Config.Skip : "SKIP");
+            if (changed && _skip != null) _skip.SetText(SkipWord());
         }
 
         // ------------------------------------------------------------------ 1. wake
@@ -571,7 +588,7 @@ namespace Emberfall.UI
             }
 
             RectTransform target = TargetFor(step);
-            string line = Config.StepLine(index);
+            string line = Config.StepLineFor(index, FirstRunPolishSwitch.Enabled);
             Rect rect;
             if (target != null && TryRectOf(target, out rect))
             {
@@ -583,7 +600,10 @@ namespace Emberfall.UI
                 // Nothing to point at on this screen: the flow says its line and lets the screen
                 // be used rather than lock a player out of a step it cannot reach.
                 Unlight();
-                PlaceCoachText(new Rect(_root.rect.width * 0.5f, _root.rect.height * 0.5f, 0f, 0f), line);
+                // R83: with FirstRunPolishSwitch on, the line goes high, under the top strip, so on a battle it does not
+                // sit across the fighters in the middle of the field.
+                float lineY = FirstRunPolishSwitch.Enabled ? _root.rect.height - UITheme.TopBarHeight - 90f : _root.rect.height * 0.5f;
+                PlaceCoachText(new Rect(_root.rect.width * 0.5f, lineY, 0f, 0f), line);
                 _ring.gameObject.SetActive(false);
                 _arrow.gameObject.SetActive(false);
             }
@@ -826,6 +846,23 @@ namespace Emberfall.UI
             if (above && y + CaptionHeight * 0.5f > h - 90f) y = target.y - RingPad - 40f - CaptionHeight * 0.5f;
             float x = Mathf.Clamp(target.center.x, CaptionWidth * 0.5f + EdgeMargin, w - CaptionWidth * 0.5f - EdgeMargin);
             _captionPlate.anchoredPosition = new Vector2(x, Mathf.Clamp(y, CaptionHeight, h - CaptionHeight));
+        }
+
+        /// <summary>The SKIP button's word: the "firstRun" block's word with FirstRunPolishSwitch on (so a stranger can
+        /// tell it from a battle's own SKIP), else the old one.</summary>
+        private string SkipWord()
+        {
+            if (Config == null) return "SKIP";
+            if (FirstRunPolishSwitch.Enabled && Config.FirstRunSkip.Length > 0) return Config.FirstRunSkip;
+            return Config.Skip.Length > 0 ? Config.Skip : "SKIP";
+        }
+
+        /// <summary>R83: a coach label held at the A2 floor with no shrinking. Does nothing with FirstRunPolishSwitch off.</summary>
+        private static void PinFirstRun(Text label, int size)
+        {
+            if (!FirstRunPolishSwitch.Enabled || label == null) return;
+            label.resizeTextForBestFit = false;
+            label.fontSize = size;
         }
 
         private void HideCoachText()

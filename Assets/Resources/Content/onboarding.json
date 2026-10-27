@@ -75,6 +75,13 @@
 
   "skip": "SKIP",
 
+  // R83 FIRST RUN POLISH (FirstRunPolishSwitch): read only with the switch on. The coach's skip word, so it is not
+  // taken for the battle's own SKIP, and a plainer team step line. A step not named here keeps its line above.
+  "firstRun": {
+    "skip": "SKIP TUTORIAL",
+    "steps": { "team": "Kael has joined your line. Tap back when you are done looking." }
+  },
+
   // 5. FREE PLAY. One line, the first time each screen opens, dismissed by any tap and never
   // shown again (PlayerProfile.SeenTips). Keyed by screen name.
   "tips": {

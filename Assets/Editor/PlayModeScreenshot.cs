@@ -120,6 +120,7 @@ namespace Emberfall.EditorTools
         private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
         private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
         private const string R82ForceKey = "PlayModeScreenshot.R82Force";
+        private const string FirstRunForceKey = "PlayModeScreenshot.FirstRunForce";
         private const string PassPageKey = "PlayModeScreenshot.PassPage";
         private const string KitForceKey ="PlayModeScreenshot.UiKitForce";
         private const string KitWasKey = "PlayModeScreenshot.UiKitWas";
@@ -195,6 +196,7 @@ namespace Emberfall.EditorTools
             ApplyIconsForce();
             ApplyHeroIdleForce();
             ApplyR82Force();
+            ApplyFirstRunForce();
             EditorApplication.update += Pump;
             EditorApplication.update += PollTriggerFile;
             EditorApplication.update += WatchdogTick;
@@ -354,6 +356,15 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(R82ForceKey, 0);
             if (force != 0) R82TextSwitch.Enabled = force == 1;
+        }
+
+        /// <summary>R83: the first run polish switch for the run (2 off). Set only by a target named with +froff, the Legacy
+        /// twin of the first run pass: the same screen on the same tree with FirstRunPolishSwitch forced off.</summary>
+        private static void ApplyFirstRunForce()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(FirstRunForceKey, 0);
+            if (force != 0) FirstRunPolishSwitch.Enabled = force == 1;
         }
 
         private static void PollTriggerFile()
@@ -924,6 +935,9 @@ namespace Emberfall.EditorTools
             // Screen:<Name>+r82off (R82) forces the R82 text switch OFF: the Legacy twin of the text pass.
             int r82Force = 0;
             if (target.EndsWith("+r82off")) { r82Force = 2; target = target.Substring(0, target.Length - 7); suffix = "+r82off" + suffix; }
+            // Screen:<Name>+froff (R83) forces the first run polish switch OFF: the Legacy twin of the first run pass.
+            int firstRunForce = 0;
+            if (target.EndsWith("+froff")) { firstRunForce = 2; target = target.Substring(0, target.Length - 6); suffix = "+froff" + suffix; }
             int iconsForce = 0;
             if (target.EndsWith("+oldicons")) { iconsForce = 2; target = target.Substring(0, target.Length - 9); suffix = "+oldicons" + suffix; }
             // Screen:<Name>+staticportrait (R71) forces the hero idle switch OFF: the Hero Detail tile with its still portrait.
@@ -1042,6 +1056,8 @@ namespace Emberfall.EditorTools
             ApplyHeroIdleForce();
             SessionState.SetInt(R82ForceKey, r82Force);
             ApplyR82Force();
+            SessionState.SetInt(FirstRunForceKey, firstRunForce);
+            ApplyFirstRunForce();
             SessionState.SetInt(PassPageKey, passPage);
             SessionState.SetBool(VerifiedKey, false);
             SessionState.SetString(TargetKey, target);
@@ -1437,7 +1453,7 @@ namespace Emberfall.EditorTools
                     const int ceiling = 2400, paintDelay = 20;
                     if (!SessionState.GetBool(OnboardReadyKey, false))
                     {
-                        bool ready = name == "OnboardWaveResult"
+                        bool ready = name == "OnboardWaveResult" || name == "OnboardWall"
                             ? app.Router.WaveResult != null && app.Router.WaveResult.Painted
                             : app.Router.Current != null && app.Router.Current.Id == ScreenId.Battle && app.Router.Battle.RoundUnderway;
                         if (ready || frame > armed + ceiling)
@@ -1464,6 +1480,8 @@ namespace Emberfall.EditorTools
                 }
 
                 if (name == "OnboardTip" && frame == armed + 20) app.Router.Show(ScreenId.Summon);
+                ScreenId freePlay;
+                if (frame == armed + 20 && FreePlayScreenOf(name, out freePlay)) app.Router.Show(freePlay);
                 if (name.StartsWith("OnboardConsent") && !PumpConsentStep(app, name, frame, armed)) return;
                 if (frame == armed + 115) Canvas.ForceUpdateCanvases();
                 if (frame == armed + 120)
@@ -1595,12 +1613,30 @@ namespace Emberfall.EditorTools
         {
             "OnboardWake", "OnboardRecall", "OnboardRecallResult", "OnboardArrow", "OnboardLocks", "OnboardTip",
             "OnboardPrologue", "OnboardTeam", "OnboardCampaign", "OnboardStage1", "OnboardWaveResult",
-            "OnboardStage2", "OnboardLevelUp", "OnboardIdle", "OnboardConsent", "OnboardConsentAnswered"
+            "OnboardStage2", "OnboardLevelUp", "OnboardIdle", "OnboardConsent", "OnboardConsentAnswered",
+            // R83: the first minutes after the guided flow, on a player who went through it (no SKIP).
+            "OnboardDone", "OnboardCampaignFirst", "OnboardSummonFirst", "OnboardHeroesFirst", "OnboardFusionOpen", "OnboardFusionFirst", "OnboardWall"
         };
+
+        /// <summary>R83: the screen a free-play onboarding target opens 20 frames after the Hub, the way a player's first tap
+        /// would, so the screen's first-time tip comes up through the coach's own rule. None for the Hub targets.</summary>
+        private static bool FreePlayScreenOf(string name, out ScreenId id)
+        {
+            id = ScreenId.MainMenu;
+            switch (name)
+            {
+                case "OnboardCampaignFirst": id = ScreenId.Campaign; return true;
+                case "OnboardSummonFirst": id = ScreenId.Summon; return true;
+                case "OnboardHeroesFirst": id = ScreenId.Heroes; return true;
+                case "OnboardFusionFirst": id = ScreenId.Fusion; return true;
+            }
+            return false;
+        }
 
         private static bool OnboardWaitsOnScreen(string name)
         {
-            return name == "OnboardPrologue" || name == "OnboardStage1" || name == "OnboardStage2" || name == "OnboardWaveResult";
+            return name == "OnboardPrologue" || name == "OnboardStage1" || name == "OnboardStage2" || name == "OnboardWaveResult"
+                || name == "OnboardWall";
         }
 
         /// <summary>
@@ -1723,6 +1759,48 @@ namespace Emberfall.EditorTools
                     Onboarding.Recall(session, now);
                     Onboarding.CompleteStep(profile, Onboarding.StepPrologue);
                     break;
+                case "OnboardDone":
+                case "OnboardCampaignFirst":
+                case "OnboardSummonFirst":
+                case "OnboardHeroesFirst":
+                case "OnboardFusionOpen":
+                case "OnboardFusionFirst":
+                    // R83: the guided flow walked to its end with the game's own calls and the idle chest claimed, the way
+                    // the last step ends. The Fusion targets then stand on 1-6 cleared, the stage that opens it, so the
+                    // Hub shows the feature just opened with its one-time dot.
+                    WalkOnboardingTo(app, Onboarding.StepIdle);
+                    session.ClaimIdle(now);
+                    Onboarding.CompleteStep(profile, Onboarding.StepIdle);
+                    if (name == "OnboardFusionOpen" || name == "OnboardFusionFirst")
+                    {
+                        StageDef opens = FeatureGate.UnlockStage(session.Content, Feature.Fusion);
+                        for (int i = 0; i < session.Content.AllStages.Count; i++)
+                        {
+                            if (!profile.HasClearedStage(session.Content.AllStages[i].Id)) profile.ClearedStageIds.Add(session.Content.AllStages[i].Id);
+                            if (opens == null || session.Content.AllStages[i].Id == opens.Id) break;
+                        }
+                    }
+                    profile.StagesCleared = CampaignProgress.CountCleared(profile, session.Content);
+                    app.Router.GoHome();
+                    break;
+                case "OnboardWall":
+                {
+                    // R83: the first wall the headless walk meets (CheckR83FirstRunWalk): the guided flow done, the stages
+                    // before the one that opens Fusion cleared, and that stage launched the way CONTINUE launches it, so
+                    // the shot is the wave result a stranger sees there on the line the guided flow left them.
+                    WalkOnboardingTo(app, Onboarding.StepIdle);
+                    session.ClaimIdle(now);
+                    Onboarding.CompleteStep(profile, Onboarding.StepIdle);
+                    StageDef wall = FeatureGate.UnlockStage(session.Content, Feature.Fusion);
+                    for (int i = 0; i < session.Content.AllStages.Count; i++)
+                    {
+                        if (wall == null || session.Content.AllStages[i].Id == wall.Id) break;
+                        if (!profile.HasClearedStage(session.Content.AllStages[i].Id)) profile.ClearedStageIds.Add(session.Content.AllStages[i].Id);
+                    }
+                    profile.StagesCleared = CampaignProgress.CountCleared(profile, session.Content);
+                    CampaignFlow.Launch(app, wall ?? session.NextStage);
+                    break;
+                }
                 case "OnboardLocks":
                 case "OnboardTip":
                     // Free play. The locks capture clears the first four stages so the Hub shows
@@ -1836,6 +1914,11 @@ namespace Emberfall.EditorTools
             {
                 R82TextSwitch.Enabled = R82TextSwitch.ShippedDefault;
                 SessionState.SetInt(R82ForceKey, 0);
+            }
+            if (SessionState.GetInt(FirstRunForceKey, 0) != 0)
+            {
+                FirstRunPolishSwitch.Enabled = FirstRunPolishSwitch.ShippedDefault;
+                SessionState.SetInt(FirstRunForceKey, 0);
             }
             SessionState.SetInt(PassPageKey, 0);
             R46Restore();
@@ -3621,6 +3704,9 @@ namespace Emberfall.EditorTools
                     case "SettingsCredits": id = ScreenId.Settings; break;
                     // The same page scrolled to the DEVICE LOG card (R78), which sits just above YOUR SAVE.
                     case "SettingsDeviceLog": id = ScreenId.Settings; break;
+                    // R83: the Playtest page opened from Settings (FirstRunPolishSwitch), at its top and at its foot.
+                    case "SettingsPlaytest": id = ScreenId.Settings; break;
+                    case "SettingsPlaytestEnd": id = ScreenId.Settings; break;
                     case "Guild": id = ScreenId.Guild; break;
                     case "GuildRequests": id = ScreenId.GuildRequests; break;
                     case "GuildChat": id = ScreenId.GuildChat; break;
@@ -5893,6 +5979,8 @@ namespace Emberfall.EditorTools
             if (IsR64Target(name) && GameApp.Instance != null) LogR64(GameApp.Instance, name);
             if (name == "SettingsCredits" && GameApp.Instance != null) GameApp.Instance.Router.Settings.ScrollToEndForCapture();
             if (name == "SettingsDeviceLog" && GameApp.Instance != null) GameApp.Instance.Router.Settings.ScrollToDeviceLogForCapture();
+            if ((name == "SettingsPlaytest" || name == "SettingsPlaytestEnd") && GameApp.Instance != null)
+                GameApp.Instance.Router.Settings.OpenPlaytestForCapture(name == "SettingsPlaytestEnd");
             ButtonHierarchyCheck.Report(file);   // R53: one BUTTONCHECK line per capture, read by Tools/button-check-table.ps1
             ScreenCapture.CaptureScreenshot(OutputPath(file), 1);
             Debug.Log("PlayModeScreenshot: requested " + file);

@@ -75,6 +75,12 @@ namespace Emberfall.Core.Data
         public readonly List<OnboardingStepDef> Steps = new List<OnboardingStepDef>();
         public string Skip = "SKIP";
 
+        /// <summary>R83 (FirstRunPolishSwitch): the "firstRun" block, read only while the switch is on. The coach's SKIP
+        /// word, so it reads apart from a battle's own SKIP, and a clearer line for a guided step by its id. Empty when the
+        /// file has no such block, and every caller then keeps the old word or line.</summary>
+        public string FirstRunSkip = "";
+        public readonly Dictionary<string, string> FirstRunStepLines = new Dictionary<string, string>();
+
         /// <summary>The free-play tips, keyed by screen name.</summary>
         public readonly Dictionary<string, string> Tips = new Dictionary<string, string>();
 
@@ -100,6 +106,15 @@ namespace Emberfall.Core.Data
         public string StepLine(int index)
         {
             return index >= 0 && index < Steps.Count ? Steps[index].Line : "";
+        }
+
+        /// <summary>R83: the step's line from the "firstRun" block when the switch is on and the block has one for the
+        /// step's id; otherwise exactly StepLine.</summary>
+        public string StepLineFor(int index, bool firstRunPolish)
+        {
+            string line;
+            if (firstRunPolish && index >= 0 && index < Steps.Count && FirstRunStepLines.TryGetValue(Steps[index].Id, out line)) return line;
+            return StepLine(index);
         }
 
         public static OnboardingConfig FromJson(string text)
@@ -155,6 +170,19 @@ namespace Emberfall.Core.Data
                 c.Steps.Add(s);
             }
             c.Skip = root.GetString("skip", c.Skip);
+
+            JsonValue firstRun = root["firstRun"];
+            if (firstRun.IsObject)
+            {
+                c.FirstRunSkip = firstRun.GetString("skip", "");
+                JsonValue lines = firstRun["steps"];
+                if (lines.IsObject)
+                    foreach (string key in lines.Keys)
+                    {
+                        string line = lines.GetString(key, "");
+                        if (line.Length > 0) c.FirstRunStepLines[key] = line;
+                    }
+            }
 
             JsonValue tips = root["tips"];
             if (tips.IsObject)
