@@ -460,6 +460,8 @@ namespace Emberfall.DevHarness
             // R83: a new player's first fifteen minutes walked headless, and the first run polish switch (R83FirstRunChecks.cs).
             CheckR83FirstRunWalk(content);
             CheckR83Polish(content, contentDir);
+            // R84: the unit sheet cache capped and trimmed, the ASTC budget arithmetic, the memory overlay (R84MemoryChecks.cs).
+            CheckR84Memory(content, contentDir);
             // R28 UI: the Leaderboards screen and the REMINDERS card, read and run (R28UiChecks.cs).
             CheckR28Ui(content, contentDir);
             // R28 builder b: the guild dungeon ladder screen and the rewarded ad block, as built (R28AdsLadderUiChecks.cs).

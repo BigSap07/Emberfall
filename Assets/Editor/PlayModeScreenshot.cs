@@ -121,6 +121,7 @@ namespace Emberfall.EditorTools
         private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
         private const string R82ForceKey = "PlayModeScreenshot.R82Force";
         private const string FirstRunForceKey = "PlayModeScreenshot.FirstRunForce";
+        private const string MemoryForceKey = "PlayModeScreenshot.MemoryForce";
         private const string PassPageKey = "PlayModeScreenshot.PassPage";
         private const string KitForceKey ="PlayModeScreenshot.UiKitForce";
         private const string KitWasKey = "PlayModeScreenshot.UiKitWas";
@@ -197,6 +198,7 @@ namespace Emberfall.EditorTools
             ApplyHeroIdleForce();
             ApplyR82Force();
             ApplyFirstRunForce();
+            ApplyMemoryForce();
             EditorApplication.update += Pump;
             EditorApplication.update += PollTriggerFile;
             EditorApplication.update += WatchdogTick;
@@ -365,6 +367,15 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(FirstRunForceKey, 0);
             if (force != 0) FirstRunPolishSwitch.Enabled = force == 1;
+        }
+
+        /// <summary>R84: the memory trim switch for the run (2 off). Set only by a target named with +memoff, the Legacy twin of
+        /// the memory pass: the same screen on the same tree with MemoryTrimSwitch forced off.</summary>
+        private static void ApplyMemoryForce()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(MemoryForceKey, 0);
+            if (force != 0) MemoryTrimSwitch.Enabled = force == 1;
         }
 
         private static void PollTriggerFile()
@@ -933,6 +944,9 @@ namespace Emberfall.EditorTools
             // it goes into the file name so the two shots sit side by side.
             // Screen:<Name>+oldicons (R67) forces the painted icons switch OFF: the A2 screen with its old code drawn glyphs.
             // Screen:<Name>+r82off (R82) forces the R82 text switch OFF: the Legacy twin of the text pass.
+            // Screen:<Name>+memoff (R84) forces the memory trim switch OFF: the Legacy twin of the memory pass.
+            int memoryForce = 0;
+            if (target.EndsWith("+memoff")) { memoryForce = 2; target = target.Substring(0, target.Length - 7); suffix = "+memoff" + suffix; }
             int r82Force = 0;
             if (target.EndsWith("+r82off")) { r82Force = 2; target = target.Substring(0, target.Length - 7); suffix = "+r82off" + suffix; }
             // Screen:<Name>+froff (R83) forces the first run polish switch OFF: the Legacy twin of the first run pass.
@@ -1058,6 +1072,8 @@ namespace Emberfall.EditorTools
             ApplyR82Force();
             SessionState.SetInt(FirstRunForceKey, firstRunForce);
             ApplyFirstRunForce();
+            SessionState.SetInt(MemoryForceKey, memoryForce);
+            ApplyMemoryForce();
             SessionState.SetInt(PassPageKey, passPage);
             SessionState.SetBool(VerifiedKey, false);
             SessionState.SetString(TargetKey, target);
@@ -1375,6 +1391,7 @@ namespace Emberfall.EditorTools
 
             if (target == "Recital") PumpRecital(frame);
             else if (target == "Proving") PumpProving(frame);
+            else if (target == "Screen:MemoryWalk") PumpMemoryWalk(frame);
             else if (target.StartsWith(OnboardPrefix)) PumpOnboard(frame, target.Substring(7));
             else if (target.StartsWith("Screen:SettingsStats")) PumpSettingsStats(frame, target.Substring(7));
             else if (target.StartsWith("Screen:")) PumpScreen(frame, target.Substring(7));
@@ -1919,6 +1936,11 @@ namespace Emberfall.EditorTools
             {
                 FirstRunPolishSwitch.Enabled = FirstRunPolishSwitch.ShippedDefault;
                 SessionState.SetInt(FirstRunForceKey, 0);
+            }
+            if (SessionState.GetInt(MemoryForceKey, 0) != 0)
+            {
+                MemoryTrimSwitch.Enabled = MemoryTrimSwitch.ShippedDefault;
+                SessionState.SetInt(MemoryForceKey, 0);
             }
             SessionState.SetInt(PassPageKey, 0);
             R46Restore();
@@ -3388,6 +3410,85 @@ namespace Emberfall.EditorTools
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             if (File.Exists(path)) File.Delete(path);
             return path;
+        }
+
+        // ------------------------------------------------------------------ R84 memory walk
+
+        /// <summary>
+        /// R84: Screen:MemoryWalk is a session in one Play Mode run, logging a MEMORY PROBE line (MemoryProbe.Line) at each
+        /// step so the trim can be read off the log: the Hub, a five hero battle (ch1_3) painted and late, the Hub after it, a
+        /// second battle (ch2_4), the Hub, the Heroes grid, Hero Detail paged through up to eight heroes, the Hub. With
+        /// +memoff the same walk runs on the old caches. The five hero line is the scratch identity's only (FieldLine).
+        /// Each probe also shoots the frame, so the walk shows the screens it measured.
+        /// </summary>
+        private static void PumpMemoryWalk(int frame)
+        {
+            GameApp app = GameApp.Instance;
+            if (frame < 20) return;
+            if (app == null) { Debug.LogError("PlayModeScreenshot: GameApp.Instance never appeared."); Stop(); return; }
+            int stage = SessionState.GetInt(StageKey, 0);
+            if (stage == 0)
+            {
+                if (Application.persistentDataPath.IndexOf("Emberfall Scratch", StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    Debug.LogError("PlayModeScreenshot: MemoryWalk fields a line, so it only runs on the scratch identity. Stopping.");
+                    Stop();
+                    return;
+                }
+                app.Router.Show(ScreenId.MainMenu);
+                SessionState.SetInt(StageKey, 1);
+                return;
+            }
+            string tag = MemoryTrimSwitch.Enabled ? "memwalk" : "memwalk+memoff";
+            List<HeroInstance> owned = app.Session.Profile.Heroes;
+            switch (frame)
+            {
+                case 80: MemoryShot(tag, "01_hub_start"); break;
+                case 100:
+                    FieldLine(app.Session, WaveLine);
+                    app.Router.Battle.SetStage(app.Session.Content.GetStage("ch1_3"));
+                    app.Router.Show(ScreenId.Battle);
+                    break;
+                case 300: MemoryShot(tag, "02_battle1_painted"); break;
+                case 700: MemoryShot(tag, "03_battle1_late"); break;
+                case 720: app.Router.Show(ScreenId.MainMenu); break;
+                case 820: MemoryShot(tag, "04_hub_after_battle1"); break;
+                case 840:
+                    app.Router.Battle.SetStage(app.Session.Content.GetStage("ch2_4"));
+                    app.Router.Show(ScreenId.Battle);
+                    break;
+                case 1040: MemoryShot(tag, "05_battle2_painted"); break;
+                case 1060: app.Router.Show(ScreenId.MainMenu); break;
+                case 1160: MemoryShot(tag, "06_hub_after_battle2"); break;
+                case 1180: app.Router.Show(ScreenId.Heroes); break;
+                case 1240: MemoryShot(tag, "07_heroes"); break;
+                case 1580: MemoryShot(tag, "08_hero_detail_paged"); break;
+                case 1600: app.Router.Show(ScreenId.MainMenu); break;
+                case 1700:
+                    MemoryShot(tag, "09_hub_end");
+                    Debug.Log("PlayModeScreenshot: MemoryWalk done, trims that unloaded " + MemoryTrim.Unloads + ".");
+                    break;
+                case 1760: Stop(); break;
+            }
+            // Hero Detail, one hero every 40 frames from 1260: SetHero then Show on the same screen, the paging path
+            // (ScreenRouter.Show calls OnShow again, never OnHide), so only leaving the view lets its sheets go.
+            if (frame >= 1260 && frame < 1580 && (frame - 1260) % 40 == 0 && owned != null && owned.Count > 0)
+            {
+                int index = (frame - 1260) / 40;
+                if (index < owned.Count)
+                {
+                    app.Router.HeroDetail.SetHero(owned[index]);
+                    app.Router.Show(ScreenId.HeroDetail);
+                }
+            }
+        }
+
+        private static void MemoryShot(string tag, string step)
+        {
+            Debug.Log(MemoryProbe.Line(tag + " " + step));
+            string file = tag + "_" + step + ".png";
+            ScreenCapture.CaptureScreenshot(OutputPath(file), 1);
+            Debug.Log("PlayModeScreenshot: requested " + file);
         }
 
         // ------------------------------------------------------------------ Events target

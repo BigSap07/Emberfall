@@ -94,7 +94,7 @@ about reasoning.
   builds through `Tools/build-android.ps1`: 414.2 MB in R77, 285.4 MB in R78 with the APK texture
   cap (`ApkTexturePolicy`). R78 also added the safe area, the Android back button and an on-device
   log (see **Build targets**). Nothing has run on a device or an emulator yet; BlueStacks first,
-  a phone after.
+  a phone after. R84 bounds the unit sheets held in memory (`MemoryTrimSwitch`, see **Build targets**).
 - **Online.** The playtest builds are offline. With no cloud, the Friends and Guild doors on the
   Hub are not drawn (`SocialSwitch.HideOffline`) and a page reached another way says so in one
   line. **PvP is snapshots**: the Proving, friend duels and the guild dungeon fight a stored team
@@ -2247,6 +2247,16 @@ the largest block that keeps their 336 by 396 cells aligned. A cloud release APK
 `Tools/build-android.ps1 -Cloud` measured 430,547,299 bytes against 434,357,355 for the earlier
 friends build, from a reference encoder's numbers and not a device capture. A further cut needs a
 decision (fewer sheet variants, smaller cells or an asset pack), not a setting.
+
+**The unit sheets are let go, not kept (R84).** `BattleAssets` kept every unit sheet it ever loaded, so a session
+crept toward all 338 (566.2 MB as the capped APK packs them, 1341.4 MB uncapped). With `MemoryTrimSwitch`
+(`EMBERFALL_MEMORY_TRIM_OFF` builds the old caches) the sheet cache is capped at 80, least recently used first
+(`SheetCachePolicy`); a battle loads its own fighters' clips when it is built (`BattleAssets.PrewarmUnits` from
+`BattleStage`); and the battle screen and Hero Detail let their sheets go when they close (`MemoryTrim.Request`, then
+`Resources.UnloadUnusedAssets` two frames later). The Playtest page has a MEMORY card that shows a texture memory
+overlay (`MemoryOverlay`, off by default). The figures, measured in the editor and computed for ASTC 6x6, are in the
+R84 run's `MEMORY-BUDGET.md` (handoff folder): back to zero unit sheets on the Hub after every battle, at most about
+186 MB of textures in the capped APK. `R84MemoryChecks.cs` proves the rollback. Not run on a device.
 
 **Open visual issues:** units with no sheet draw as placeholder figures (63 of 94 heroes, and the
 enemies without sheets). **Every chapter has a painted battle background since R21**: chapter 1's

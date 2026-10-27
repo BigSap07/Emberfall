@@ -494,6 +494,7 @@ namespace UnityEngine
     {
         public static string deviceModel { get { return "shim"; } }
         public static string operatingSystem { get { return "shim"; } }
+        public static int systemMemorySize { get { return 0; } }
     }
 
     public static class PlayerPrefs
@@ -542,6 +543,7 @@ namespace UnityEngine
         /// to repaint the Game view without stealing focus.</summary>
         public static Object[] FindObjectsOfTypeAll(Type type) { return new Object[0]; }
         public static T[] FindObjectsOfTypeAll<T>() where T : Object { return new T[0]; }
+        public static AsyncOperation UnloadUnusedAssets() { return new AsyncOperation(); }
     }
 
     public static class Physics { public static bool autoSimulation { get; set; } }
@@ -565,6 +567,8 @@ namespace UnityEngine
         public int width { get { return 0; } }
         public int height { get { return 0; } }
         public int anisoLevel { get; set; }
+        public int mipmapCount { get { return 1; } }
+        public UnityEngine.Experimental.Rendering.GraphicsFormat graphicsFormat { get { return UnityEngine.Experimental.Rendering.GraphicsFormat.None; } }
     }
 
     public sealed class Texture2D : Texture
@@ -874,6 +878,17 @@ namespace UnityEngine
     {
         public static void CaptureScreenshot(string filename) { }
         public static void CaptureScreenshot(string filename, int superSize) { }
+    }
+}
+
+namespace UnityEngine.Experimental.Rendering
+{
+    /// <summary>R84: only what MemoryProbe reads. The real enum has every format; None is the only value named here.</summary>
+    public enum GraphicsFormat { None = 0 }
+
+    public static class GraphicsFormatUtility
+    {
+        public static uint ComputeMipmapSize(int width, int height, GraphicsFormat format) { return 0; }
     }
 }
 

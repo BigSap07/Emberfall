@@ -498,6 +498,8 @@ namespace Emberfall.UI.Screens
         {
             if (_abilityCard != null) _abilityCard.Close();
             ReleaseIdleView();
+            // R84 (MemoryTrimSwitch): the idle sheets of every hero paged through are let go with the view.
+            Emberfall.Battle.MemoryTrim.Request("hero view closed");
         }
 
         public override void OnShow()
