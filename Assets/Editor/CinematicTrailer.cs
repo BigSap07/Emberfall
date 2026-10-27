@@ -4,9 +4,13 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Diagnostics;
+using System.Threading;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Experimental.Rendering;
+using Debug = UnityEngine.Debug;
 using Emberfall.Battle;
 using Emberfall.Game;
 using Emberfall.UI;
@@ -134,7 +138,8 @@ namespace Emberfall.EditorTools
         private const float TitleFrom = 50f;
 
         private const float LetterboxHeight = 110f;
-        private const float BaseSpeed = 1f;
+        private const int ReachableEvents = 180;
+        private const float BaseSpeed = 1.25f;
         private const float SlowSpeed = 0.35f;
 
         private static readonly Color Ember = new Color(1f, 0.55f, 0.22f, 1f);
@@ -169,7 +174,8 @@ namespace Emberfall.EditorTools
 
         private readonly List<Sprite2D> _intro = new List<Sprite2D>();
         private readonly List<Sprite2D> _wall = new List<Sprite2D>();
-        private Sprite2D _shape;
+        private Sprite2D _shape, _rim;
+        private const float ShapeHeight = 740f;
         private readonly List<Ember2D> _embers = new List<Ember2D>();
         private readonly List<Ember2D> _burst = new List<Ember2D>();
 
@@ -298,6 +304,8 @@ namespace Emberfall.EditorTools
                 if (ev.Type == BattleEventType.AbilityCast) { inSkill = true; lead = e; continue; }
                 if (ev.Type == BattleEventType.BasicAttack) { inSkill = false; lead = e; continue; }
                 if (ev.Type == BattleEventType.TurnStart) { inSkill = false; continue; }
+                // Only blows the 15 second shot can reach: the replay plays about ten events a second.
+                if (e > ReachableEvents) break;
                 if (ev.Type != BattleEventType.Damage || lead < 0) continue;
                 UnitSnapshot src = _result.FindUnit(ev.SourceId);
                 if (src == null || !src.IsPlayer) continue;
@@ -307,7 +315,7 @@ namespace Emberfall.EditorTools
                 leads.Add(lead);
             }
             values.Sort();
-            int threshold = values.Count > 0 ? values[values.Count * 2 / 3] : 0;
+            int threshold = values.Count > 0 ? values[values.Count / 2] : 0;
             for (int i = 0; i < candidates.Count; i++)
             {
                 if (_result.Events[candidates[i]].Value < threshold) continue;
@@ -451,19 +459,19 @@ namespace Emberfall.EditorTools
             _emberLayer = Node("Embers", _root);
 
             HeroIdleFitLoad();
-            float[] introX = { -620f, -330f, -40f, 250f, 540f };
+            float[] introX = { -720f, -360f, 0f, 360f, 720f };
             for (int i = 0; i < Squad.Length; i++)
             {
-                Sprite2D s = Sprite2D.Make(_app.Session.Content.GetHero(Squad[i]), _heroLayer, 440f, true);
+                Sprite2D s = Sprite2D.Make(_app.Session.Content.GetHero(Squad[i]), _heroLayer, 380f, true);
                 if (s == null) continue;
                 s.Home = new Vector2(introX[i], -330f);
                 s.Order = i;
                 _intro.Add(s);
             }
             // The wall line: two ranks, the back one a little smaller and higher.
-            Vector2[] wallAt = { new Vector2(-560f, -350f), new Vector2(-250f, -350f), new Vector2(-720f, -285f),
-                                 new Vector2(-420f, -285f), new Vector2(-110f, -285f) };
-            float[] wallH = { 400f, 400f, 350f, 350f, 350f };
+            Vector2[] wallAt = { new Vector2(-600f, -350f), new Vector2(-270f, -350f), new Vector2(-780f, -280f),
+                                 new Vector2(-440f, -280f), new Vector2(-110f, -280f) };
+            float[] wallH = { 370f, 370f, 320f, 320f, 320f };
             int[] drawOrder = { 2, 3, 4, 0, 1 };
             for (int n = 0; n < drawOrder.Length; n++)
             {
@@ -475,8 +483,11 @@ namespace Emberfall.EditorTools
                 _wall.Add(s);
             }
             EnemyDef boss = _app.Session.Content.GetEnemy(WallBoss);
-            if (boss != null) _shape = Sprite2D.MakeFor(boss.Visual, boss.Visual.Sprite, _wallLayer, 980f, false);
-            if (_shape != null) { _shape.Home = new Vector2(470f, -470f); _shape.Rt.SetAsFirstSibling(); }
+            // The shape is a silhouette with an ember rim: a slightly larger copy behind it, so its edge reads on the dark painting.
+            if (boss != null) _shape = Sprite2D.MakeFor(boss.Visual, boss.Visual.Sprite, _wallLayer, ShapeHeight, false);
+            if (boss != null) _rim = Sprite2D.MakeFor(boss.Visual, boss.Visual.Sprite, _wallLayer, ShapeHeight * 1.03f, false);
+            if (_shape != null) { _shape.Home = new Vector2(500f, -420f); _shape.Rt.SetAsFirstSibling(); }
+            if (_rim != null) { _rim.Home = new Vector2(500f, -424f); _rim.Rt.SetAsFirstSibling(); }
             Debug.Log("CINEMATIC: intro heroes " + _intro.Count + ", wall heroes " + _wall.Count + ", shape " + (_shape != null));
 
             Rng rng = new Rng(_seed * 31 + 5);
@@ -713,25 +724,54 @@ namespace Emberfall.EditorTools
         {
             Time.captureFramerate = Fps;
             Directory.CreateDirectory(OutDir);
-            float unscaled0 = 0f, real0 = 0f;
+            float time0 = 0f, unscaled0 = 0f, real0 = 0f;
+            Stopwatch pace = Stopwatch.StartNew();
             for (int f = 0; f < TotalFrames && f <= _to; f++)
             {
                 yield return null;
-                if (f == 0) { unscaled0 = Time.unscaledTime; real0 = Time.realtimeSinceStartup; }
+                if (f == 0) { time0 = Time.time; unscaled0 = Time.unscaledTime; real0 = Time.realtimeSinceStartup; }
+                if (f > 0) Track(Time.unscaledDeltaTime);
                 if (f == 60)
-                    Debug.Log("CINEMATIC: clock check over 60 frames, unscaledTime +" + (Time.unscaledTime - unscaled0).ToString("F4", CultureInfo.InvariantCulture)
-                              + " s (2.0000 means captureFramerate drives it), real +" + (Time.realtimeSinceStartup - real0).ToString("F2", CultureInfo.InvariantCulture)
+                    Debug.Log("CINEMATIC: clock check over 60 frames, game time +" + (Time.time - time0).ToString("F4", CultureInfo.InvariantCulture)
+                              + ", unscaledTime +" + (Time.unscaledTime - unscaled0).ToString("F4", CultureInfo.InvariantCulture)
+                              + " s, real +" + (Time.realtimeSinceStartup - real0).ToString("F2", CultureInfo.InvariantCulture)
                               + " s, deltaTime " + Time.deltaTime.ToString("F4", CultureInfo.InvariantCulture)
-                              + ", unscaledDeltaTime " + Time.unscaledDeltaTime.ToString("F4", CultureInfo.InvariantCulture));
+                              + ", unscaledDeltaTime " + Time.unscaledDeltaTime.ToString("F4", CultureInfo.InvariantCulture)
+                              + " (both 0.0333 when the pacing holds)");
                 if (!Safe(f, false)) break;
                 yield return new WaitForEndOfFrame();
                 bool write = f >= _from && (f - _from) % _step == 0;
                 if (write && !Safe(f, true)) break;
-                if (f % 150 == 0) Debug.Log("CINEMATIC: frame " + f + " of " + TotalFrames + ", written " + Written);
+                if (f % 150 == 0) Debug.Log("CINEMATIC: frame " + f + " of " + TotalFrames + ", written " + Written + ", encoding " + Pending());
+                // The real clock is paced to the capture clock. The game clock is captureFramerate's,
+                // but hit-stop, hit-hold and the flash decay count real (unscaled) seconds; holding
+                // every editor frame to 1/30 s of real time makes those seconds frame-exact too.
+                while (pace.Elapsed.TotalSeconds < 1.0 / Fps) { }
+                pace.Reset();
+                pace.Start();
             }
+            while (Pending() > 0) yield return null;
+            if (!string.IsNullOrEmpty(_workerError) && string.IsNullOrEmpty(Error)) Error = _workerError;
+            Debug.Log("CINEMATIC: real frame time over " + _paced + " frames: mean " + (_pacedSum / Mathf.Max(1, _paced)).ToString("F4", CultureInfo.InvariantCulture)
+                      + " s, max " + _pacedMax.ToString("F4", CultureInfo.InvariantCulture) + " s, " + _pacedLate + " frames over 0.040 s");
             Time.captureFramerate = 0;
             ScreenShakePrefs.Enabled = _shakeWas;
             Done = true;
+        }
+
+        private int _paced, _pacedLate;
+        private float _pacedSum, _pacedMax;
+        private int _pending;
+        private string _workerError = "";
+
+        private int Pending() { return Interlocked.CompareExchange(ref _pending, 0, 0); }
+
+        private void Track(float dt)
+        {
+            _paced++;
+            _pacedSum += dt;
+            if (dt > _pacedMax) _pacedMax = dt;
+            if (dt > 0.040f) _pacedLate++;
         }
 
         private bool Safe(int f, bool capture)
@@ -750,15 +790,31 @@ namespace Emberfall.EditorTools
             }
         }
 
+        /// <summary>Reads the finished frame back on the main thread and hands the JPEG encode and the write to the thread pool
+        /// (ImageConversion.EncodeArrayToJPG is thread safe), so a written frame costs about what a skipped one does.</summary>
         private void Capture(int f)
         {
             Texture2D shot = ScreenCapture.CaptureScreenshotAsTexture();
             if (shot == null) throw new InvalidOperationException("CaptureScreenshotAsTexture returned nothing");
-            if (Written == 0) Debug.Log("CINEMATIC: capture size " + shot.width + "x" + shot.height);
-            File.WriteAllBytes(Path.Combine(OutDir, "frame_" + f.ToString("D5", CultureInfo.InvariantCulture) + ".jpg"), shot.EncodeToJPG(95));
-            Written++;
-            if (f == _to || f == TotalFrames - 1) LastPng = shot.EncodeToPNG();
+            if (f == _from) Debug.Log("CINEMATIC: capture size " + shot.width + "x" + shot.height + ", format " + shot.graphicsFormat);
+            if (f + _step > _to) LastPng = shot.EncodeToPNG();
+            byte[] raw = shot.GetRawTextureData();
+            GraphicsFormat format = shot.graphicsFormat;
+            uint w = (uint)shot.width, h = (uint)shot.height;
             UnityEngine.Object.Destroy(shot);
+            string path = Path.Combine(OutDir, "frame_" + f.ToString("D5", CultureInfo.InvariantCulture) + ".jpg");
+            while (Pending() >= 24) Thread.Sleep(1);
+            Interlocked.Increment(ref _pending);
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    File.WriteAllBytes(path, ImageConversion.EncodeArrayToJPG(raw, format, w, h, 0, 95));
+                    Interlocked.Increment(ref Written);
+                }
+                catch (Exception e) { _workerError = Path.GetFileName(path) + ": " + e.Message; }
+                finally { Interlocked.Decrement(ref _pending); }
+            });
         }
 
         // ------------------------------------------------------------------ the timeline
@@ -815,8 +871,8 @@ namespace Emberfall.EditorTools
             _bgAscend.color = new Color(0.6f, 0.5f, 0.45f, _bgAscend.color.a);
             _fusionHost.gameObject.SetActive(fusion);
             _ascendHost.gameObject.SetActive(ascend);
-            if (fusion) _fusion.FreezeAt(CeremonyClock(t - FusionFrom));
-            if (ascend) _ascend.FreezeAt(CeremonyClock(t - AscendFrom));
+            if (fusion) { _fusion.FreezeAt(CeremonyClock(t - FusionFrom)); HideContinue(_fusionHost); }
+            if (ascend) { _ascend.FreezeAt(CeremonyClock(t - AscendFrom)); HideContinue(_ascendHost); }
 
             // Fog: low smoke across the intro and the wall, a rising bank over the enemy side of the battle and the wall.
             _fogLow.color = new Color(1f, 1f, 1f, (t >= 4.6f && t < BattleFrom) || wall ? 0.85f : 0f);
@@ -831,9 +887,13 @@ namespace Emberfall.EditorTools
             for (int i = 0; i < _burst.Count; i++) _burst[i].PoseBurst(t - 48.9f, wall ? 1f : 0f);
 
             float dim = wall ? 0.72f * Win(t, 44.3f, 45.3f, 46f, 47.2f) : 0f;
+            // The ceremony flash (1.4 s on its clock, about 1.5 s into the shot) is held to a glow rather than a white frame.
+            if (fusion) dim = 0.45f * Win(t - FusionFrom, 1.2f, 1.42f, 1.62f, 2.2f);
+            if (ascend) dim = 0.45f * Win(t - AscendFrom, 1.2f, 1.42f, 1.62f, 2.2f);
             _dim.color = new Color(0.03f, 0.0f, 0.0f, dim);
             _vignette.color = new Color(1f, 1f, 1f, t >= TitleFrom ? 0.4f : 1f);
-            bool bars = t >= 4.6f && t < TitleFrom;
+            // The ceremonies keep their own full-height layout, so those two shots run without the bars (each change sits in a dip).
+            bool bars = t >= 4.6f && t < TitleFrom && !fusion && !ascend;
             _letterTop.gameObject.SetActive(bars);
             _letterBottom.gameObject.SetActive(bars);
 
@@ -854,6 +914,24 @@ namespace Emberfall.EditorTools
         }
 
         private static void Nothing() { }
+
+        /// <summary>A trailer has nothing to tap: the ceremony's CONTINUE button is scaled away (kept alive for the player).</summary>
+        private static void HideContinue(Transform host)
+        {
+            Transform b = FindDeep(host, "Continue");
+            if (b != null) b.localScale = Vector3.zero;
+        }
+
+        private static Transform FindDeep(Transform t, string name)
+        {
+            if (t.name == name) return t;
+            for (int i = 0; i < t.childCount; i++)
+            {
+                Transform hit = FindDeep(t.GetChild(i), name);
+                if (hit != null) return hit;
+            }
+            return null;
+        }
 
         /// <summary>Five seconds of screen over the ceremony clock from 0.15 to 4.4 s: the 1.4 s flash lands at about 1.5 s of
         /// the shot and the reveal settles (3.4 s) with a second of hold.</summary>
@@ -922,12 +1000,23 @@ namespace Emberfall.EditorTools
             if (_shape == null) return;
             float rise = Ease((t - WallFrom - 0.3f) / 2.2f);
             float gone = Ease((t - (Break + 0.3f)) / 0.9f);
-            _shape.Rt.anchoredPosition = _shape.Home + new Vector2(0f, -80f * (1f - rise) - 60f * gone);
-            if (t < Strike) _shape.Pose("idle", t - WallFrom, true);
-            else if (t < Answer + 0.6f) _shape.Pose(t < Strike + 2.2f ? "skill" : "idle", t < Strike + 2.2f ? t - Strike : t - Strike - 2.2f, t >= Strike + 2.2f);
-            else if (t < Break) _shape.Pose("hit_reaction", t - (Answer + 0.6f), false);
-            else _shape.Pose("death", t - Break, false);
-            _shape.Silhouette(rise * (1f - gone), 0.06f * Win(t, Answer + 0.6f, Answer + 0.8f, Break, Break + 0.5f));
+            Vector2 sink = new Vector2(0f, -80f * (1f - rise) - 60f * gone);
+            float hurt = Win(t, Answer + 0.6f, Answer + 0.8f, Break, Break + 0.5f);
+            PoseShape(_shape, t, sink, Strike, Answer, Break);
+            _shape.Silhouette(rise * (1f - gone), 0.06f * hurt);
+            if (_rim == null) return;
+            PoseShape(_rim, t, sink, Strike, Answer, Break);
+            _rim.Rt.gameObject.SetActive(_shape.Img.gameObject.activeSelf);
+            _rim.Img.color = new Color(0.6f, 0.2f, 0.07f, (0.35f + 0.4f * hurt) * rise * (1f - gone));
+        }
+
+        private static void PoseShape(Sprite2D s, float t, Vector2 sink, float strike, float answer, float brk)
+        {
+            s.Rt.anchoredPosition = s.Home + sink;
+            if (t < strike) s.Pose("idle", t - WallFrom, true);
+            else if (t < answer + 0.6f) s.Pose(t < strike + 2.2f ? "skill" : "idle", t < strike + 2.2f ? t - strike : t - strike - 2.2f, t >= strike + 2.2f);
+            else if (t < brk) s.Pose("hit_reaction", t - (answer + 0.6f), false);
+            else s.Pose("death", t - brk, false);
         }
 
         // ------------------------------------------------------------------ the battle
@@ -974,11 +1063,11 @@ namespace Emberfall.EditorTools
                           + ", played " + screen.PlayedEventIndex + " of " + screen.EventCount);
             }
             float s = Ease((t - BattleFrom) / (FusionFrom - BattleFrom));
-            float zoom = Mathf.Lerp(0.93f, 0.82f, s);
-            float room = (1f - zoom) * _orthoHome * _cam.aspect * 0.8f;
-            float dx = Mathf.Lerp(-room, room, s);
+            // A slow push that keeps the squad's edge of the frame where it is: the crop comes off the enemy side.
+            float zoom = Mathf.Lerp(1f, 0.92f, s);
+            float dx = -(1f - zoom) * _orthoHome * _cam.aspect;
             _cam.orthographicSize = _orthoHome * zoom;
-            _cam.transform.localPosition = _camHome + _cam.transform.localRotation * new Vector3(dx, -0.04f * _orthoHome, 0f);
+            _cam.transform.localPosition = _camHome + _cam.transform.localRotation * new Vector3(dx, 0f, 0f);
         }
 
         /// <summary>Slow motion on up to three of the squad's biggest blows. It starts on the attack or cast that leads into the
