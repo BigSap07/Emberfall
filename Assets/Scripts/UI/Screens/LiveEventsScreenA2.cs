@@ -52,6 +52,7 @@ namespace Emberfall.UI.Screens
         private const float A2QuestProgressRight = 256f;      // the progress figure's right edge, measured from the row's right edge
         private const float A2QuestProgressWidthP1 = 210f;    // P1 polish: room for "100,000 / 100,000" at the 22 floor on one line
         private const float A2OfferGap = 16f;
+        private const float QuestLineSpacingR82 = 0.85f;   // R82: two lines of 22 inside the 60 high quest row
 
         // ------------------------------------------------------------------ state
 
@@ -423,6 +424,9 @@ namespace Emberfall.UI.Screens
             System.Globalization.CultureInfo inv = System.Globalization.CultureInfo.InvariantCulture;
             Text line = A2Text("Line", row, q.Line, 26, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             A2Top(line.rectTransform, 16f, P1PolishSwitch.Enabled ? A2QuestProgressRight + A2QuestProgressWidthP1 + 8f : 420f, 0f, A2QuestRow);
+            // R82: a long quest line ("Win 15 stages with 3 or more Ember heroes on your team") takes two lines at the floor. Two
+            // lines of 22 at the font's own spacing need just over the 60 high row, so the last one could drop; at 0.85 they fit.
+            if (R82TextSwitch.Enabled) line.lineSpacing = QuestLineSpacingR82;
             Text progress = A2Text("Progress", row, q.Progress.ToString("N0", inv) + " / " + q.Target.ToString("N0", inv), 24, q.Done ? A2Kit.GoodStroke : A2Kit.InkSoft, TextAnchor.MiddleRight, A2Kit.BodyBold);
             UIBuilder.Box(progress.rectTransform, -A2QuestProgressRight, 0f, P1PolishSwitch.Enabled ? A2QuestProgressWidthP1 : 150f, A2QuestRow, new Vector2(1f, 0.5f));
             if (P1PolishSwitch.Enabled) progress.horizontalOverflow = HorizontalWrapMode.Overflow;   // never a second line
