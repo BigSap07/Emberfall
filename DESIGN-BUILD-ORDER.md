@@ -958,11 +958,24 @@ rule is `AnswerWalls` in `Core/Progression`: before its first clear, a line with
 enemies raised in level to `ward` times their PowerScore, a line with it keeps 0.6 of the extra, and each walled
 sitting (8 losses in a row, counted at least 2 hours apart) wears the extra down until after 6 it is the plain
 stage. `GameSession.ResolveLadderBattle` applies it and a wave replay keeps the ward it was fought at
-(`WaveReplay.Ward`). The stage card and the loss screen draw one line from `AnswerWalls.StatusLine`. No purchase,
+(`WaveReplay.Ward`). The stage card and the loss screen draw one line from `AnswerWalls.StatusLine`, which is
+empty unless `AnswerWallLinesSwitch` is on too (see the next entry). No purchase,
 reward or random draw is touched. The keys changed `ContentVersion` once (only `campaign.json`) and no stage, sweep
 or talent fingerprint. `CheckR81AnswerWalls` proves the rollback, the rule, the save, the replay and the guard
 that every wall is answerable; the feel study's built variant G reads 30.9 against A's 18.4. Not playtested; the
 factors are one calibration pass.
+
+**Decision (owner, R86): no in-game guidance for walls.** The game does not tell the player what a wall needs.
+Players find out by testing lines, from other players and from community guides. With the wall rule on, no screen
+names a wall's answer: no aspect, no role, no hero count. `AnswerWallLinesSwitch` (default off, define
+`EMBERFALL_ANSWER_WALL_LINES` to build it on) gates `AnswerWalls.StatusLine`; on, it gives R81's lines exactly,
+for testers and for the `WallCardLines` and `WallLostLines` capture twins. The rule, the ward, the wear-down and
+the save are unchanged. `CheckR86NoGuide` proves that with the default switches no screen text builder names an
+answer, that lines on is R81's text, that the lines switch changes no fight or save, and that no screen reads the
+answer from `AnswerWalls` any other way. The feel study's G2 (G with no archetype reading the answer before a
+fight) reads 31.4 against G's 30.9, strands no archetype that G does not, and turns the engaged player's "ahead"
+clears into clears after a loss; `Docs/FEEL-STUDY-R80.md` section 7, "As built (R86)", has the table. A future
+screen, tip or tutorial that would name a wall's answer goes behind this decision first.
 
 ### Gear
 

@@ -165,7 +165,8 @@ then the share.
   whether the player understood why the line lost. A wall that wants "two front heroes" may read as a chore.
 - **The answer preview.** The answer-wall variants assume the game shows each wall's answer before the fight.
   Most of the engaged player's choice clears are "ahead" (answered before the first loss), and they only happen
-  with a preview. Without it, those walls would cost a loss first, or a guide.
+  with a preview. Without it, those walls would cost a loss first, or a guide. The owner dropped this assumption in
+  R86 (the game does not tell the player what a wall needs); section 7, "As built (R86)", has the walk without it.
 - **The model of an answer.** The ward is a power multiplier on enemy level that the answer partly removes. A
   real rule (a shield only the front can break, a damage type) would fight differently. Raising enemy level also
   raises enemy speed (0.35 a level), so a warded wall changes turn order a little.
@@ -432,6 +433,35 @@ wall record (`AnswerWallState`), not a map, because only the first uncleared sta
 clear. A real player has no sittings, so a walled sitting is 8 losses in a row at the wall, counted at least 2
 hours apart (`AnswerWalls.SittingGapSeconds`). The study's variant G walks the built code with the switch on.
 
+**As built (R86): no preview, by owner decision.** The game does not tell the player what a wall needs. Players
+find out by testing lines, from other players and from community guides. So the cost table's "preview" row is
+not shipped: `AnswerWalls.StatusLine` returns nothing unless `AnswerWallLinesSwitch` is on too (default off,
+define `EMBERFALL_ANSWER_WALL_LINES`), and with it off no screen names an aspect, a role or a hero count for a
+wall. The lines stay behind that switch for testers and for the `WallCardLines` and `WallLostLines` capture
+twins. The rule, the ward, the wear-down and the save are R81's, unchanged. `CheckR86NoGuide` proves both halves.
+
+Variant G2 is G with no archetype reading the answer before a fight. ENGAGED picks its line by its own aspect and
+role rule only, OPTIMIZER still probes every candidate line (the counter and the two front lines included) after a
+loss stops it, and CASUAL and SPAMMER are unchanged. 12 seeds, days 1 to 60:
+
+| Archetype | A | E0 | G | G2 | G2 walls: ahead / choice / wait | walled sittings a wall, G to G2 |
+|---|---|---|---|---|---|---|
+| SPAMMER | 6 | 6 | 6 | 6 | 0 / 0 / 30 of 31 | 13.0 to 13.0 |
+| CASUAL | 19 | 21 | 21 | 21 | 0 / 0 / 25 of 26 | 4.0 to 4.0 |
+| ENGAGED | 24 | 45 | 45 | 44 | 2 / 87 / 14 of 144 (G: 84 / 7 / 11) | 0.3 to 1.0 |
+| OPTIMIZER | 24 | 50 | 51 | 55 | 2 / 87 / 9 of 144 (G: 64 / 31 / 13) | 1.1 to 1.5 |
+| mean | 18.4 | 30.6 | 30.9 | 31.4 | | |
+| CASUAL+ (sensitivity) | 14 | 18 | 18 | 18 | 0 / 0 / 90 of 111 | 2.4 to 2.4 |
+
+Without the preview the wear-down still strands nobody. The stuck counts are the same in G2 as in G and in A for
+every archetype (SPAMMER 12 of 12 walks short of done, its stall at `2-4` from before any wall rule; CASUAL 12 of
+12, the level cap stall; ENGAGED and OPTIMIZER 0 of 12; CASUAL+ 1 of 12). The only wall never fallen is the
+spammer's one of 31, as in A. What the preview bought was the "ahead" clear: without it a wall costs a loss
+first, the engaged player falls with the answer in 31% of walls (97% with the preview), walls 1.0 sittings a
+wall instead of 0.3 and finishes on day 141 instead of 133. The score does not fall, because a loss followed by a
+change is still a choice clear and a little more friction lands inside the F band; it cannot see whether losing
+first feels worse (section 3), which is a playtest question.
+
 **Not this, but cheap and separate: AUTO BEST and AUTO ASCEND.** They do nothing for choices and everything for
 the casual stall (CASUAL+ against CASUAL, every variant). They are worth their own small run.
 
@@ -449,7 +479,8 @@ The sim's claims, each with what would prove it wrong:
 4. **With the flag on (a split of the cohort):** the share of walls answered before the first loss (the study
    says about 60% for engaged players with a preview), walled sittings per wall (study: 0.3 to 1), and how many
    players wait out the full 6 sittings (study: most CASUAL walls). If players wait out most walls even when they
-   choose elsewhere, the preview is not read.
+   choose elsewhere, the preview is not read. Since R86 there is no preview in the shipped build: compare
+   with G2 (2 of 144 walls ahead, 1.0 to 1.5 walled sittings a wall for the engaged and optimizer players).
 5. **Out-of-things day.** The first day of 7 with no clear and no change. The study says day 17 to 29 today for
    players who never ascend, day 131 for engaged players.
 6. **What the score cannot see.** Ask after each wall: did you know why you lost, and did the answer feel like
