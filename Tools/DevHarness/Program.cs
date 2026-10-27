@@ -452,6 +452,8 @@ namespace Emberfall.DevHarness
             CheckR78SafeArea(contentDir);
             CheckR78Back(contentDir);
             CheckR78DeviceLog(contentDir);
+            // R81: answer walls that wear down, switch off and on, and the legacy rollback (R81AnswerWallChecks.cs).
+            CheckR81AnswerWalls(content, contentDir);
             // R28 UI: the Leaderboards screen and the REMINDERS card, read and run (R28UiChecks.cs).
             CheckR28Ui(content, contentDir);
             // R28 builder b: the guild dungeon ladder screen and the rewarded ad block, as built (R28AdsLadderUiChecks.cs).

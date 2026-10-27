@@ -499,7 +499,19 @@ namespace Emberfall.Core.Save
         /// while AdsSwitch is off, so until ads ship every save is byte for byte the document version 26 wrote. The
         /// server's save_limits row must be raised to 27 before a cloud player holds any of it
         /// (Server/supabase/migrations/0026_save_limits_27.sql, never applied).
-        public const int CurrentVersion = 27;
+        ///
+        /// 28: answer walls that wear down (R81, AnswerWalls, Docs/FEEL-STUDY-R80.md), stamped ONLY on a document that
+        /// holds data a version 27 build would drop (HoldsVersion28Data): the `answerWall` block (AnswerWallState), the
+        /// wall the player stands at, its walled sittings and the run of losses. A build that drops it would put a worn
+        /// wall back to full strength. Upgrade needs NO migration step: the key's absence is "never walled". Nothing
+        /// writes it while AnswerWallSwitch is off, and the clear of the wall empties it, so a save says 28 only while
+        /// the player is walled. The server's save_limits row must be raised to 28 before a cloud player holds any of it
+        /// (Server/supabase/migrations/0027_save_limits_28.sql, never applied).
+        public const int CurrentVersion = 28;
+
+        /// <summary>The version of rewarded ads (R28), which a save says when it holds an ads block and none of the
+        /// version 28 data.</summary>
+        public const int AdsVersion = 27;
 
         /// <summary>The version of the R24 monetization run, which a save says when it holds any of its data and none
         /// of the version 27 data.</summary>
@@ -526,11 +538,20 @@ namespace Emberfall.Core.Save
         /// existed. A document claims a version only when it holds data from it.</summary>
         public static int VersionOf(PlayerProfile profile)
         {
-            if (HoldsVersion27Data(profile)) return CurrentVersion;
+            if (HoldsVersion28Data(profile)) return CurrentVersion;
+            if (HoldsVersion27Data(profile)) return AdsVersion;
             if (HoldsVersion26Data(profile)) return R24Version;
             if (HoldsVersion25Data(profile)) return StoreVersion;
             if (HoldsVersion24Data(profile)) return CoreGapsVersion;
             return profile != null && profile.Sinks != null && !profile.Sinks.IsEmpty ? SinksVersion : BaseVersion;
+        }
+
+        /// <summary>True when the profile holds anything a version 27 build would drop. THE ONE PLACE that decides a
+        /// save is a version 28 save: the answer wall record, while the player is walled (R81).</summary>
+        public static bool HoldsVersion28Data(PlayerProfile profile)
+        {
+            if (profile == null) return false;
+            return profile.AnswerWall != null && !profile.AnswerWall.IsEmpty;
         }
 
         /// <summary>True when the profile holds anything a version 26 build would drop. THE ONE PLACE that decides a
@@ -1190,6 +1211,10 @@ namespace Emberfall.Core.Save
             if (profile.Ads != null && !profile.Ads.IsEmpty)
                 root.Set("ads", profile.Ads.Write());
 
+            // Version 28: the answer wall the player stands at, only while walled.
+            if (profile.AnswerWall != null && !profile.AnswerWall.IsEmpty)
+                root.Set("answerWall", profile.AnswerWall.Write());
+
             // Version 26: the hero skins the player owns, only once there is one. The skin each hero wears is on its hero.
             if (profile.OwnedSkins.Count > 0)
             {
@@ -1575,6 +1600,9 @@ namespace Emberfall.Core.Save
 
             // Version 27. Absent reads as no ad ever granted.
             profile.Ads = AdsState.Read(root["ads"]);
+
+            // Version 28. Absent reads as never walled.
+            profile.AnswerWall = AnswerWallState.Read(root["answerWall"]);
 
             // Version 26: the owned skins. Absent is none; a damaged or repeated entry is skipped, and the list is capped far
             // above any roster of skins.

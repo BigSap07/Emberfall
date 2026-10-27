@@ -58,6 +58,8 @@ namespace Emberfall.Core.Session
         public int Seed;
         /// <summary>True when this is the battle that was lost, false when it is the closest win.</summary>
         public bool Lost;
+        /// <summary>The answer wall ward the battle was fought at (AnswerWalls.WardFor at the resolve); 1 when none.</summary>
+        public float Ward = 1f;
         public readonly List<HeroInstance> Team = new List<HeroInstance>();
     }
 

@@ -929,6 +929,21 @@ not failing) reads further off than before. Numbers and tables:
 **Two costs were measured rather than argued, and both are written into `campaign.json` so the next
 pass does not rediscover them.** They are both open decisions now; see below.
 
+**Answer walls that wear down are built and OFF (R81, the ship-first pick of `Docs/FEEL-STUDY-R80.md`).**
+`AnswerWallSwitch` (define `EMBERFALL_ANSWER_WALLS` to build it on) holds them; off, every fight, save and screen
+is the build before. Each of the 12 walls (stage 6 and stage 12 of every chapter) carries `answer` (`front`: two
+Bulwark or Vanguard heroes in the first two slots; `counter`: two heroes whose aspect beats the stage's dominant
+aspect) and `ward` (the study's calibrated factor, 1.14 at `1-12` to 7.46 at `6-6`) in `campaign.json`. The
+rule is `AnswerWalls` in `Core/Progression`: before its first clear, a line without the answer meets the wall's
+enemies raised in level to `ward` times their PowerScore, a line with it keeps 0.6 of the extra, and each walled
+sitting (8 losses in a row, counted at least 2 hours apart) wears the extra down until after 6 it is the plain
+stage. `GameSession.ResolveLadderBattle` applies it and a wave replay keeps the ward it was fought at
+(`WaveReplay.Ward`). The stage card and the loss screen draw one line from `AnswerWalls.StatusLine`. No purchase,
+reward or random draw is touched. The keys changed `ContentVersion` once (only `campaign.json`) and no stage, sweep
+or talent fingerprint. `CheckR81AnswerWalls` proves the rollback, the rule, the save, the replay and the guard
+that every wall is answerable; the feel study's built variant G reads 30.9 against A's 18.4. Not playtested; the
+factors are one calibration pass.
+
 ### Gear
 
 Armor rolls through `ArmorRoller` with primaries, subs, tempers and attunements, shown on
@@ -987,7 +1002,7 @@ pre-endgame rules.
 
 Summoning with a pity rule that guarantees distinct unowned heroes. Idle income accrues against a
 real clock and is capped. `SaveSerializer` writes the whole document, at
-`SaveSerializer.CurrentVersion` 24, and a save from a newer build is refused rather than read.
+`SaveSerializer.CurrentVersion` 28, and a save from a newer build is refused rather than read.
 Version 15 keeps records this build cannot resolve; version 16 adds each hero's ascension tier;
 version 17 adds the Guild Path's copy of the server's answer and the formation's saved lines, and
 later the guild tech tree's copy of it - deliberately without a further bump, because the server
@@ -1047,6 +1062,13 @@ purchase receipt) and, inside `wayfarersRoad`, `paid` and `paidClaimed` (a bough
 raise the server's `save_limits` row to 25 before a cloud player holds any of it**:
 `update public.save_limits set max_save_version = 25, updated_at = now();` (`save_limits_25.sql` in the R19
 handoff, never in the tree; `Server/supabase/migrations/0025_save_limits_26.sql` now raises the row to 26, which covers 25).
+Version 28 is R81's one bump (answer walls): the `answerWall` block (`AnswerWallState`: the wall stage, its walled
+sittings, the run of losses and two clock stamps), written only once it holds something, and with
+`AnswerWallSwitch` off nothing writes it. `SaveSerializer.HoldsVersion28Data` decides it; a document without the
+block keeps the version it had before (`SaveSerializer.AdsVersion` 27 or lower), so a save that was never walled
+is the document the build before wrote. `CheckR81AnswerWalls` proves the round trip, damaged blocks and the
+version. **The owner must raise the server's `save_limits` row to 28 before a cloud player with the flag on is
+walled**: `Server/supabase/migrations/0027_save_limits_28.sql`, written and not applied.
 Every action that changes
 something a player owns ends in a `GameApp.SaveNow`, which is why hooking the save is how the
 published team line stays current without any screen having to remember to publish.

@@ -754,8 +754,8 @@ namespace Emberfall.DevHarness
             }
             Check(hidden, "ADS OFF (the default): no placement offers, no button is drawn even with an ad loaded, and a grant is refused");
             string after = SaveSerializer.Serialize(s.Profile);
-            Check(after == before && after.IndexOf("\"ads\"", StringComparison.Ordinal) < 0 && SaveSerializer.VersionOf(s.Profile) < SaveSerializer.CurrentVersion,
-                  "ADS OFF: the save is byte for byte what it was, carries no ads key, and is not stamped version " + SaveSerializer.CurrentVersion);
+            Check(after == before && after.IndexOf("\"ads\"", StringComparison.Ordinal) < 0 && SaveSerializer.VersionOf(s.Profile) < SaveSerializer.AdsVersion,
+                  "ADS OFF: the save is byte for byte what it was, carries no ads key, and is not stamped version " + SaveSerializer.AdsVersion);
         }
 
         private static void CheckR28AdRules(ContentDatabase d)
@@ -785,7 +785,7 @@ namespace Emberfall.DevHarness
             AdGrantResult g = AdRewards.Grant(s, big, "imp-1", now + 30);
             Check(g.Success && s.Profile.Gold - gold0 == big.Gold && s.Profile.Sealed.Gold - sealed0 == big.Gold && s.Profile.Shards == shards0 && g.Gold == big.Gold,
                   "A1: the grant is exactly the amount on the button, all of it Sealed Gold, and no Shards move");
-            Check(SaveSerializer.VersionOf(s.Profile) == SaveSerializer.CurrentVersion && SaveSerializer.CurrentVersion == 27
+            Check(SaveSerializer.VersionOf(s.Profile) == SaveSerializer.AdsVersion && SaveSerializer.AdsVersion == 27
                   && SaveSerializer.Serialize(s.Profile).Contains("\"ads\""),
                   "ADS: a profile that was granted an ad is a version 27 document carrying the ads key");
             Check(!AdRewards.Grant(s, big, "imp-2", now + 60).Success && AdRewards.View(s, AdPlacementKind.IdleGold, ctx, now + 60).Refusal == AdRefusal.CappedToday,

@@ -59,6 +59,7 @@ namespace Emberfall.UI.Screens
         private Text _aspectName;
         private Image _aspectDot;
         private Text _chestLine;
+        private Text _wallLine;
         private Text _squadPower;
         private UIButton _enter;
 
@@ -187,6 +188,14 @@ namespace Emberfall.UI.Screens
                                             TextAnchor.UpperLeft);
             UIBuilder.Box(_chestLine.rectTransform, 0f, -116f, 620f, 26f, new Vector2(0f, 1f));
             UIBuilder.Outlined(_chestLine, Emberforge.Outline, Emberforge.StrokeThin);
+
+            // The answer wall's line, said before the fight (AnswerWalls.StatusLine): what the wall asks for, whether the
+            // line carries it, how far it has worn. 520 wide so it ends before the first squad portrait, which draws over
+            // this block; four lines at most, into the empty column below. Empty with the switch off or on any other stage.
+            _wallLine = EmberforgeUI.Label("Wall", block, "", UITheme.FontTiny, Emberforge.TextBody, TextAnchor.UpperLeft);
+            UIBuilder.Box(_wallLine.rectTransform, 0f, -144f, 520f, 112f, new Vector2(0f, 1f));
+            _wallLine.horizontalOverflow = HorizontalWrapMode.Wrap;
+            UIBuilder.Outlined(_wallLine, Emberforge.Outline, Emberforge.StrokeThin);
         }
 
         private void BuildSquadPower()
@@ -508,6 +517,7 @@ namespace Emberfall.UI.Screens
                 _stageName.text = "";
                 _aspectName.text = "";
                 _chestLine.text = "";
+                _wallLine.text = "";
                 return;
             }
 
@@ -532,6 +542,10 @@ namespace Emberfall.UI.Screens
             WallChestView chest = WallChests.Preview(App.Session, stage);
             _chestLine.text = chest.Line;
             _chestLine.color = chest.Opened ? Emberforge.TextQuiet : Emberforge.TextGold;
+
+            _wallLine.text = AnswerWalls.StatusLine(App.Session.Content, App.Session.Profile, stage);
+            _wallLine.color = AnswerWalls.IsAnswered(App.Session.Content, App.Session.Profile, stage)
+                ? Emberforge.TextGold : Emberforge.TextBody;
 
             bool unlocked = App.Session.IsStageUnlocked(stage);
             bool cleared = App.Session.Profile.HasClearedStage(stage.Id);

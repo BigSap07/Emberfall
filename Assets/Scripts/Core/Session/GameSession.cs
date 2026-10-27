@@ -866,6 +866,18 @@ namespace Emberfall.Core.Session
             TelemetryHooks.WaveLost(this, stage, wave, battle);
         }
 
+        /// <summary>
+        /// A lost battle, with the clock. With AnswerWallSwitch off this is RecordBattleLost above exactly. With it on,
+        /// a loss at an uncleared answer wall also counts toward a walled sitting (AnswerWalls.RecordLoss), which is
+        /// what wears the wall down. The cursor still does not move. Returns true when a walled sitting was counted.
+        /// </summary>
+        public bool RecordBattleLost(StageDef stage, int wave, int battle, long nowUnix)
+        {
+            RecordBattleLost(stage, wave, battle);
+            if (!AnswerWallSwitch.Enabled) return false;
+            return AnswerWalls.RecordLoss(Profile, stage, nowUnix);
+        }
+
         /// <summary>Forgets any in-stage position for this stage. Called when a stage completes,
         /// so the cursor never points into a stage the player has finished.</summary>
         public void ClearStageProgress(StageDef stage)
@@ -960,9 +972,11 @@ namespace Emberfall.Core.Session
                                                 paidWaves * WaveDripGold(stage),
                                                 paidWaves * WaveDripAccountXp(stage));
                 OrderEvent(OrderKind.Waves, 1, nowUnix);
+                if (AnswerWallSwitch.Enabled) AnswerWalls.RecordWin(Profile, stage, true);
                 return win;
             }
 
+            if (AnswerWallSwitch.Enabled) AnswerWalls.RecordWin(Profile, stage, false);
             int nextWave, nextBattle;
             ResumePointFor(stage, out nextWave, out nextBattle);
             if (nextWave == wave) return win;
@@ -1020,10 +1034,15 @@ namespace Emberfall.Core.Session
         /// by SweepClearedStage (the hardest battle) and ResolveWave (each battle of a wave), so
         /// there is no second resolution path that could drift from the first. The seed is the
         /// caller's; this adds nothing to it.
+        ///
+        /// An uncleared answer wall is raised by its ward here (AnswerWalls.WardFor, ApplyWard on the resolved copy),
+        /// so the battle screen, the wave resolve and the sweep meet the same wall. With AnswerWallSwitch off, and on
+        /// any stage that is no uncleared wall, the ward is 1 and the battle is BuildBattle's unchanged.
         /// </summary>
         public BattleResult ResolveLadderBattle(StageDef stage, int wave, int battle, int seed)
         {
             StageDef resolved = CampaignWaveGenerator.BuildBattle(stage, wave, battle);
+            AnswerWalls.ApplyWard(Content, resolved, AnswerWalls.WardFor(Content, Profile, stage));
             return CombatSimulation.Run(BuildBattleRequest(resolved, seed));
         }
 
@@ -1090,6 +1109,9 @@ namespace Emberfall.Core.Session
             for (int i = 0; i < live.Count; i++) fighting.Add(live[i].Copy());
 
             BattleResult lastFought = null;
+            // The answer wall's ward is read once, before any fight: a win short of the clear does not change it, and the
+            // loss that ends the resolve may wear it, so the replay keeps the ward the battles were fought at.
+            float wardFought = AnswerWalls.WardFor(Content, Profile, stage);
             res.Stats = new WaveStats();
             for (int b = battle; b <= res.BattleCount; b++)
             {
@@ -1113,7 +1135,7 @@ namespace Emberfall.Core.Session
 
                 if (!result.Victory)
                 {
-                    RecordBattleLost(stage, wave, b);
+                    RecordBattleLost(stage, wave, b, nowUnix);
                     res.LostBattle = b;
                     res.LostResult = result;
                     res.LostDebrief = Debrief.Summarize(result);
@@ -1142,7 +1164,7 @@ namespace Emberfall.Core.Session
                 for (int i = 0; i < lastFought.Units.Count; i++)
                     if (lastFought.Units[i].IsPlayer) res.Squad.Add(lastFought.Units[i]);
 
-            res.Replay = ChooseReplay(stage, res, fighting);
+            res.Replay = ChooseReplay(stage, res, fighting, wardFought);
 
             int nextWave, nextBattle;
             ResumePointFor(stage, out nextWave, out nextBattle);
@@ -1156,7 +1178,7 @@ namespace Emberfall.Core.Session
         /// left the lowest share of the line's HP. The first of equals, so the choice is stable.
         /// Chosen from the record ResolveWave already holds, so it adds no fight and no rule.
         /// </summary>
-        private static WaveReplay ChooseReplay(StageDef stage, WaveResolution res, List<HeroInstance> fighting)
+        private static WaveReplay ChooseReplay(StageDef stage, WaveResolution res, List<HeroInstance> fighting, float ward)
         {
             WaveBattleOutcome pick = null;
             for (int i = 0; i < res.Battles.Count; i++)
@@ -1173,6 +1195,7 @@ namespace Emberfall.Core.Session
             replay.Battle = pick.Battle;
             replay.Seed = pick.Seed;
             replay.Lost = !pick.Victory;
+            replay.Ward = ward;
             replay.Team.AddRange(fighting);
             return replay;
         }
@@ -1186,6 +1209,7 @@ namespace Emberfall.Core.Session
         public BattleResult ReplayBattle(WaveReplay replay)
         {
             StageDef resolved = CampaignWaveGenerator.BuildBattle(replay.Stage, replay.Wave, replay.Battle);
+            AnswerWalls.ApplyWard(Content, resolved, replay.Ward);
             BattleRequest request = BuildBattleRequest(resolved, replay.Seed);
             request.Team = replay.Team;
             return CombatSimulation.Run(request);

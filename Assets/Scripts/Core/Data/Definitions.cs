@@ -1843,6 +1843,17 @@ namespace Emberfall.Core.Data
         }
     }
 
+    /// <summary>What an answer wall asks of the line (AnswerWalls in Core/Progression, R81). Authored as `answer` in
+    /// campaign.json: "front" or "counter"; absent is None.</summary>
+    public enum WallAnswer
+    {
+        None,
+        /// <summary>Two heroes whose aspect beats the wall's main aspect, anywhere in the line.</summary>
+        Counter,
+        /// <summary>Two front heroes (Bulwark or Vanguard) in the first two slots.</summary>
+        Front
+    }
+
     public sealed class StageDef
     {
         public string Id = "";
@@ -1871,6 +1882,15 @@ namespace Emberfall.Core.Data
         public int RecommendedPower = 100;
         public int IdleGoldPerHour;
         public int IdleShardsPerHour;
+
+        /// <summary>
+        /// The answer wall (R81, AnswerWalls): what the wall asks for and the factor its enemies' PowerScore is raised by
+        /// for a line without the answer, before the first clear. Read from `answer` and `ward`; a stage without them is
+        /// no wall and WardFactor is 1. Nothing reads them while AnswerWallSwitch is off. BuildBattle does not copy them:
+        /// the ward is applied to the resolved battle from the authored stage (GameSession.ResolveLadderBattle).
+        /// </summary>
+        public WallAnswer Answer = WallAnswer.None;
+        public float WardFactor = 1f;
 
         /// <summary>
         /// THE WAVE CURVE. A stage is no longer one fixed fight; it is a definition that
@@ -1951,6 +1971,9 @@ namespace Emberfall.Core.Data
             s.RecommendedPower = j.GetInt("recommendedPower", 100);
             s.IdleGoldPerHour = j.GetInt("idleGoldPerHour", 0);
             s.IdleShardsPerHour = j.GetInt("idleShardsPerHour", 0);
+            string answer = j.GetString("answer", "");
+            s.Answer = answer == "front" ? WallAnswer.Front : answer == "counter" ? WallAnswer.Counter : WallAnswer.None;
+            s.WardFactor = Math.Max(1f, j.GetFloat("ward", 1f));
             List<JsonValue> enemies = j.GetList("enemies");
             for (int i = 0; i < enemies.Count; i++) s.Enemies.Add(EnemySpawn.FromJson(enemies[i]));
 

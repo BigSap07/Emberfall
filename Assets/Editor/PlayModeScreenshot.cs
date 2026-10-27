@@ -3610,6 +3610,9 @@ namespace Emberfall.EditorTools
                     case "BattleCard": id = ScreenId.Battle; break;
                     case "AbilityCard": id = ScreenId.HeroDetail; break;
                     case "StageCard": id = ScreenId.Campaign; break;
+                    // R81 answer walls: the campaign page standing at wall 2-6 with the switch on, and the same with it off.
+                    case "WallCard":
+                    case "WallCardOff": id = ScreenId.Campaign; break;
                     case "Orders":
                     case "OrdersHalf":
                     case "OrdersClaimed":
@@ -3683,7 +3686,10 @@ namespace Emberfall.EditorTools
                     case "WaveStatsCleared":
                     case "WaveReplay":
                     case "WaveReplayResult":
-                    case "WaveReplayHeal": id = ScreenId.WaveResult; break;
+                    case "WaveReplayHeal":
+                    // R81: a wave lost at wall 2-6 with the answer walls switch on, and the same with it off.
+                    case "WallLost":
+                    case "WallLostOff": id = ScreenId.WaveResult; break;
                     // The ability breakdown is a DIALOG over the hero page rather than a screen,
                     // so it routes to the page and opens the dialog a frame later, exactly as the
                     // Hub's layers do below.
@@ -3906,6 +3912,8 @@ namespace Emberfall.EditorTools
                     }
                     app.Router.Battle.SetStage(next);
                 }
+                // R81: the answer walls switch as the target asks, shipped default for every other target.
+                AnswerWallSwitch.Enabled = R81WallsOn(name);
                 // R28a: the Leaderboards and REMINDERS states put up their own backends and show their own screen (R28aCaptures).
                 int r28a = R28aCaptures.Open(app, name);
                 if (r28a == 2) { SessionState.SetInt(StageKey, slot + 1); return; }
@@ -3915,6 +3923,7 @@ namespace Emberfall.EditorTools
                     // started the way the Campaign screen starts it, with a stage and a seeded
                     // profile behind it.
                     // A replay is watched from a won mid-stage wave, so it seeds as one.
+                    _waveStageOverride = name == "WallLost" || name == "WallLostOff" ? R81WallStage : "";
                     StageDef waveStage = SeedWaveResult(app, name == "WaveReplay" || name == "WaveReplayResult" || name == "WaveReplayHeal" ? "WaveResult" : WaveBase(name));
                     if (waveStage == null)
                     {
@@ -3930,6 +3939,8 @@ namespace Emberfall.EditorTools
                 _shownId = id;
                 _shownPlain = r28a == 0 && id != ScreenId.MainMenu && !IsWaveResultTarget(name);
                 if (name == "StageCard") app.Router.Campaign.SelectStageForCapture(SessionState.GetString(BattleStageKey, ""));
+                if ((name == "WallCard" || name == "WallCardOff") && R81StandAtWall(app))
+                    app.Router.Campaign.SelectStageForCapture(R81WallStage);
                 if (IsSinksScreen(name)) OpenSinksPicker(app, name);
                 if (name == "WayfarersRoadPicker") OpenRoadPicker(app);
                 if ((name == "WayfarersRoadPage2" || name == "WayfarersRoadPage2Claimed") && app.Router.WayfarersRoad != null)
@@ -5891,7 +5902,41 @@ namespace Emberfall.EditorTools
         {
             return name == "WaveResult" || name == "WaveResultAuto" || name == "WaveResultCleared"
                    || name == "WaveResultLost" || name == "WaveReplay" || name == "WaveReplayResult"
-                   || name == "WaveReplayHeal" || name == "WaveStatsLost" || name == "WaveStatsCleared";
+                   || name == "WaveReplayHeal" || name == "WaveStatsLost" || name == "WaveStatsCleared"
+                   || name == "WallLost" || name == "WallLostOff";
+        }
+
+        /// <summary>The wall the R81 targets stand at: 2-6, a front wall the starter line does not answer.</summary>
+        private const string R81WallStage = "ch2_6";
+
+        /// <summary>Whether a target runs with the answer walls switch on: WallCard and WallLost on, their Off twins
+        /// off, every other target at the shipped default.</summary>
+        private static bool R81WallsOn(string name)
+        {
+            if (name == "WallCard" || name == "WallLost") return true;
+            if (name == "WallCardOff" || name == "WallLostOff") return false;
+            return AnswerWallSwitch.ShippedDefault;
+        }
+
+        /// <summary>Rebuilds the scratch campaign to stand at the first battle of the R81 wall, the line at its own
+        /// levels. Refuses on any identity but the scratch one, as SeedWaveResult does.</summary>
+        private static bool R81StandAtWall(GameApp app)
+        {
+            if (Application.persistentDataPath.IndexOf("Emberfall Scratch", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                Debug.LogError("PlayModeScreenshot: the wall targets rewrite campaign progress, so they only run on the scratch identity. Skipping.");
+                return false;
+            }
+            List<StageDef> stages = app.Session.Content.AllStages;
+            int index = stages.IndexOf(app.Session.Content.GetStage(R81WallStage));
+            if (index < 0) return false;
+            int level = 1;
+            List<HeroInstance> team = app.Session.Profile.TeamHeroes();
+            for (int i = 0; i < team.Count; i++) level = Math.Max(level, team[i].Level);
+            _waveNow = 0;
+            _waveArmorBase = app.Session.Profile.OwnedArmor.Count;
+            RebuildCampaign(app, stages, index, 1, level);
+            return true;
         }
 
         /// <summary>The wave target whose seeded state a stats target photographs: the panel is
@@ -5900,6 +5945,7 @@ namespace Emberfall.EditorTools
         {
             if (name == "WaveStatsLost") return "WaveResultLost";
             if (name == "WaveStatsCleared") return "WaveResultCleared";
+            if (name == "WallLost" || name == "WallLostOff") return "WaveResultLost";
             return name;
         }
 
@@ -6245,6 +6291,8 @@ namespace Emberfall.EditorTools
                 if (!stages[i].HasWaveCurve) continue;
                 if (stages[i].WaveCount >= 12) { index = i; break; }
             }
+            // R81: the wall targets lose at the wall instead.
+            if (!string.IsNullOrEmpty(_waveStageOverride)) index = stages.IndexOf(session.Content.GetStage(_waveStageOverride));
             if (index < 0)
             {
                 Debug.LogWarning("PlayModeScreenshot: no stage suits " + name + ", skipping it.");
@@ -6345,6 +6393,8 @@ namespace Emberfall.EditorTools
         /// <summary>The one clock and the armor count a wave capture's rebuilds share; see SeedWaveResult.</summary>
         private static long _waveNow;
         private static int _waveArmorBase;
+        /// <summary>R81: the stage a wall target loses at, set per target before SeedWaveResult; empty for the rest.</summary>
+        private static string _waveStageOverride = "";
 
         /// <summary>The harness's pinned line (PinnedLine in Tools/DevHarness/Program.cs): one
         /// five-star per role. Restated rather than shared because the harness is not part of the
