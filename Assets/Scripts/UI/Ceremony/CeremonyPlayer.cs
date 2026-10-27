@@ -163,6 +163,8 @@ namespace Emberfall.UI.Ceremony
         public UIButton ContinueButton { get { return _continue; } }
         /// <summary>F2: whether the ceremony playing is an ascension.</summary>
         public bool IsAscension { get { return _ascension != null; } }
+        /// <summary>R85: the aftermath tag the page handed in (NEW, DUPLICATE or ASCENDED), for the capture log.</summary>
+        public string Tag { get { return _result != null ? _result.Tag : ""; } }
 
         // ================================================================ build
 

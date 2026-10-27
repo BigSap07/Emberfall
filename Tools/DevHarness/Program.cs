@@ -184,6 +184,7 @@ namespace Emberfall.DevHarness
                     continue;
                 }
                 if (args[i] == "--check" && i + 1 < args.Length) { only = args[++i]; continue; }
+                if (args[i] == "--reload-save" && i + 1 < args.Length) { _reloadSave = args[++i]; continue; }   // R85 (R85CeremonyGapsChecks.cs)
                 if (contentDir == null) contentDir = args[i];
             }
             if (contentDir == null) contentDir = FindContentDir();
@@ -223,6 +224,10 @@ namespace Emberfall.DevHarness
 
             ContentDatabase content = LoadContent(contentDir);
             if (content == null) return 1;
+
+            // Not a check: reload one save file headless and print what it holds (R85CeremonyGapsChecks.cs), for the save a
+            // kill mid-ceremony leaves behind.
+            if (_reloadSave != null) return RunReloadSave(content, _reloadSave);
 
             // The talent-value table alone, for a talent pass that wants the reading without the
             // rest of the harness. It asserts exactly what it asserts inside the full run.
@@ -462,6 +467,8 @@ namespace Emberfall.DevHarness
             CheckR83Polish(content, contentDir);
             // R84: the unit sheet cache capped and trimmed, the ASTC budget arithmetic, the memory overlay (R84MemoryChecks.cs).
             CheckR84Memory(content, contentDir);
+            // R85: the ceremony gaps F1 and F2 left open, the kill and reload, the skip rule (R85CeremonyGapsChecks.cs).
+            CheckR85CeremonyGaps(content, contentDir);
             // R28 UI: the Leaderboards screen and the REMINDERS card, read and run (R28UiChecks.cs).
             CheckR28Ui(content, contentDir);
             // R28 builder b: the guild dungeon ladder screen and the rewarded ad block, as built (R28AdsLadderUiChecks.cs).

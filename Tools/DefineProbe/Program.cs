@@ -18,9 +18,12 @@ internal static partial class Probe
         lines.Add("SkinA2Switch.Enabled=" + SkinA2Switch.Enabled);
         lines.Add("SkinA2Switch.ShippedDefault=" + SkinA2Switch.ShippedDefault);
         Extra(lines);
+        Extra2(lines);
         for (int i = 0; i < lines.Count; i++) Console.WriteLine(lines[i]);
         return 0;
     }
 
     static partial void Extra(List<string> lines);
+    // R85: a second slot, since the test store holds the first.
+    static partial void Extra2(List<string> lines);
 }
