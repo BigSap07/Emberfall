@@ -65,6 +65,7 @@ namespace Emberfall.DevHarness
             int loopCurve = 0;
             double loopScale = 1.0;
             int dailyLoopCurve = 0;
+            int feelStudy = 0;
             bool lineCalibration = false;
             bool probeStudy = false;
             bool tempoStudy = false;
@@ -125,6 +126,16 @@ namespace Emberfall.DevHarness
                     if (i + 1 < args.Length && int.TryParse(args[i + 1], out n)) { dailyLoopCurve = n; i++; }
                     continue;
                 }
+                if (args[i] == "--feel-study")
+                {
+                    feelStudy = 6;
+                    int n;
+                    if (i + 1 < args.Length && int.TryParse(args[i + 1], out n)) { feelStudy = n; i++; }
+                    continue;
+                }
+                if (args[i] == "--feel-days" && i + 1 < args.Length) { _feelDays = int.Parse(args[++i], CultureInfo.InvariantCulture); continue; }
+                if (args[i] == "--feel-only" && i + 1 < args.Length) { _feelOnly = args[++i]; continue; }
+                if (args[i] == "--feel-ward" && i + 1 < args.Length) { FeelCurveTarget = float.Parse(args[++i], CultureInfo.InvariantCulture); continue; }
                 if (args[i] == "--daily-loop-fuse") { _loopCurveFuse = true; continue; }
                 if (args[i] == "--daily-loop-no-bench") { _loopCurveNoBench = true; continue; }
                 if (args[i] == "--relevel" && i + 1 < args.Length) { _relevelSpec = args[++i]; continue; }
@@ -188,6 +199,8 @@ namespace Emberfall.DevHarness
             // Nor the two daily loop studies (LoopCurve.cs and DailyLoopCurve.cs): they measure and write nothing.
             if (loopCurve > 0) return RunLoopCurve(contentDir, loopCurve, loopScale);
             if (dailyLoopCurve > 0) return RunDailyLoopCurve(contentDir, dailyLoopCurve);
+            // Nor the feel study (FeelStudy.cs): archetypes walked under sim-only rule variants, writing nothing.
+            if (feelStudy > 0) return RunFeelStudy(contentDir, feelStudy);
             if (WhaleRequested) return RunWhaleStudy(contentDir);
             if (_relevelSpec != null) return RunRelevel(contentDir, _relevelSpec);
             if (lineCalibration) return RunLineCalibration(contentDir);
