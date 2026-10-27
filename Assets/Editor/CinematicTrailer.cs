@@ -51,15 +51,12 @@ namespace Emberfall.EditorTools
 
         private static bool IsCinematicTarget(string name)
         {
-            if (name == "Cinematic") return true;
-            if (!name.StartsWith("CinematicS") || name.Length <= 10) return false;
-            for (int i = 10; i < name.Length; i++) if (!char.IsDigit(name[i])) return false;
-            return true;
+            return CinematicTarget.Matches(name);
         }
 
         private static int CinematicSeed(string name)
         {
-            return name == "Cinematic" ? 8801 : int.Parse(name.Substring(10), CultureInfo.InvariantCulture);
+            return CinematicTarget.Seed(name);
         }
 
         private static void PumpCinematic(GameApp app, string name, int frame, int slot)
@@ -205,10 +202,10 @@ namespace Emberfall.EditorTools
         {
             _app = app;
             _seed = seed;
-            OutDir = Env("EMBERFALL_CINEMATIC_OUT", @"D:\Emberfall\Builds\Trailer\frames");
-            _from = Mathf.Clamp(EnvInt("EMBERFALL_CINEMATIC_FROM", 0), 0, TotalFrames - 1);
-            _to = Mathf.Clamp(EnvInt("EMBERFALL_CINEMATIC_TO", TotalFrames - 1), _from, TotalFrames - 1);
-            _step = Mathf.Max(1, EnvInt("EMBERFALL_CINEMATIC_STEP", 1));
+            OutDir = Env(CinematicTarget.OutVariable, @"D:\Emberfall\Builds\Trailer\frames");
+            _from = Mathf.Clamp(EnvInt(CinematicTarget.FromVariable, 0), 0, TotalFrames - 1);
+            _to = Mathf.Clamp(EnvInt(CinematicTarget.ToVariable, TotalFrames - 1), _from, TotalFrames - 1);
+            _step = Mathf.Max(1, EnvInt(CinematicTarget.StepVariable, 1));
         }
 
         private static string Env(string key, string fallback)
