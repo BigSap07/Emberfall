@@ -476,14 +476,17 @@ namespace Emberfall.UI.Screens
             UIBuilder.Box(_goalPlate, -HubStyle.HudEdge, HubStyle.NavBarHeight + Emberforge.Space16 + CardHeight + Emberforge.Space8,
                           CardWidth, GoalHeight, new Vector2(1f, 0f));
             EmberforgeUI.MarkerPlateOn(_goalPlate);
-            _goalLine = EmberforgeUI.Label("Text", _goalPlate, "", UITheme.FontSmall, Emberforge.TextGold, TextAnchor.MiddleCenter);
+            _goalLine = EmberforgeUI.Label("Text", _goalPlate, "", GoalFont, Emberforge.TextGold, TextAnchor.MiddleCenter);
             UIBuilder.FillParent(_goalLine.rectTransform, CardInner, 0f, CardInner, 0f);
             UIBuilder.Outlined(_goalLine, Emberforge.Outline, Emberforge.StrokeThin);
             _goalLine.raycastTarget = false;
             _goalPlate.gameObject.SetActive(false);
         }
 
-        private const float GoalHeight = 52f;
+        // The Hub HUD renders at about 0.89, so 25 lands on the A2 floor of 22; the plate holds two lines for the
+        // longest goal ("Goal: clear 1-12 to open Talents, Armor and Forge.").
+        private const int GoalFont = 25;
+        private const float GoalHeight = 72f;
 
         private void RefreshGoalLine()
         {

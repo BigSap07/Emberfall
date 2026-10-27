@@ -123,7 +123,7 @@ namespace Emberfall.DevHarness
                 foreach (string f in files)
                 {
                     string t = Read(root, f);
-                    if (t.Length == 0 || t.IndexOf('–') >= 0 || t.IndexOf('—') >= 0) { clean = false; Line("  dash or missing: " + f); }
+                    if (t.Length == 0 || t.IndexOf('\u2013') >= 0 || t.IndexOf('\u2014') >= 0) { clean = false; Line("  dash or missing: " + f); }
                 }
                 Check(clean, "TEXT: no em or en dash in the new files or onboarding.json");
             }

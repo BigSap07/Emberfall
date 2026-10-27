@@ -47,7 +47,7 @@ namespace Emberfall.UI
         private const float SkipWidth = 150f;
         private const float SkipHeight = 64f;
         private const float SkipWidthFirstRun = 300f;     // R83: room for "SKIP TUTORIAL" at the A2 floor
-        private const float TipHeightFirstRun = 132f;     // R83: two lines of a long tip at the A2 floor
+        private const float TipHeightFirstRun = 172f;     // R83: two lines of a long tip at the A2 floor, and the hint
         // R83: the coach overlay is drawn at about 0.9 on a 1920 wide screen, so 25 is what reads as the A2 floor of 22.
         private const int FirstRunFloor = 25;
         private const float EdgeMargin = 28f;
@@ -383,10 +383,12 @@ namespace Emberfall.UI
             _tipText.raycastTarget = false;
             if (FirstRunPolishSwitch.Enabled)
             {
-                // R83: the tip dims the screen and waits for a tap anywhere; a stranger was not told so.
-                Text tipHint = EmberforgeUI.Label("Hint", _tip, "TAP TO CONTINUE", FirstRunFloor,
+                // R83: the tip dims the screen and waits for a tap anywhere; a stranger was not told so. The hint sits
+                // inside the plate, under the tip's words, so it never lands on a button of the screen below.
+                UIBuilder.FillParent(_tipText.rectTransform, Emberforge.Space24, Emberforge.Space16, Emberforge.Space24, 56f);
+                Text tipHint = EmberforgeUI.Label("Hint", plate, "TAP TO CONTINUE", FirstRunFloor,
                                                   Emberforge.TextQuiet, TextAnchor.MiddleCenter);
-                UIBuilder.Box(tipHint.rectTransform, 0f, 200f - 44f, 600f, 34f, new Vector2(0.5f, 0f));
+                UIBuilder.Box(tipHint.rectTransform, 0f, 14f, 600f, 34f, new Vector2(0.5f, 0f));
                 UIBuilder.Outlined(tipHint, Emberforge.Outline, Emberforge.StrokeThin);
                 tipHint.raycastTarget = false;
             }
