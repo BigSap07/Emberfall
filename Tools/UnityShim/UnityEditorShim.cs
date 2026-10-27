@@ -419,6 +419,7 @@ namespace UnityEditor
         public static bool connectProfiler { get; set; }
         public static bool exportAsGoogleAndroidProject { get; set; }
         public static AndroidBuildType androidBuildType { get; set; }
+        public static int overrideMaxTextureSize { get; set; }
         public static bool SwitchActiveBuildTarget(BuildTargetGroup group, BuildTarget target) { return true; }
     }
 

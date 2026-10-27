@@ -3,6 +3,7 @@
 #   powershell -ExecutionPolicy Bypass -File Tools/build-android.ps1                 # release, offline
 #   powershell -ExecutionPolicy Bypass -File Tools/build-android.ps1 -Cloud          # release, cloud
 #   ... -Defines "EMBERFALL_TESTSTORE;EMBERFALL_PLAYLOG" -OutputRoot D:\Somewhere -UnityExe <path>
+#   ... -FullResTextures                                                            # no APK texture cap (the R77 APK)
 #
 # It wraps EmberfallBuild.BuildAndroidPlaytest and invents no second build path. What it adds is the same
 # discipline build-windows.ps1 brings to the Windows zip:
@@ -14,6 +15,8 @@
 #     for the build and back afterwards; -Cloud keeps the file untouched. The script never prints it;
 #   - -Defines "A;B" are extra scripting defines for this one APK (EmberfallBuild.RequestedDefines), never
 #     written to the project;
+#   - the battle sprite sheets pack capped at 2048 on the long side (ApkTexturePolicy, Unity's import override for
+#     the length of the build, put back afterwards, never a .meta); -FullResTextures builds without the cap;
 #   - the editor runs in batchmode with -buildTarget Android, so it never shows a switch-target dialog; the
 #     release backend (IL2CPP, ARM64) is applied by EmberfallBuild over ApplyPlayerSettings. The Android module
 #     (SDK, NDK, OpenJDK) is checked before Unity starts and the install steps are printed when it is not there;
@@ -30,7 +33,8 @@ param(
     [string]$OutputRoot = "",
     [string]$UnityExe = "",
     [switch]$Cloud,
-    [string]$Defines = ""
+    [string]$Defines = "",
+    [switch]$FullResTextures
 )
 
 $ErrorActionPreference = "Stop"
@@ -269,6 +273,8 @@ try {
         "-logFile", "`"$log`""
     )
     if ($definesText) { $unityArgs += @("-emberfallDefines", "`"$definesText`"") }
+    if ($FullResTextures) { $unityArgs += "-emberfallFullResTextures" }
+    Write-Host "  textures $(if ($FullResTextures) { 'full resolution (-FullResTextures)' } else { 'capped at 2048 for this build (ApkTexturePolicy)' })"
 
     # Saved before Unity starts, put back if the editor rewrote it (see the header).
     if (Test-Path $settingsFile) { $settingsBackup = [IO.File]::ReadAllBytes($settingsFile) }
