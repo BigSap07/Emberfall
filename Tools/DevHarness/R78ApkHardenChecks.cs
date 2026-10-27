@@ -139,5 +139,56 @@ namespace Emberfall.DevHarness
                   && claim.Contains("SafeAreaRect.Attach(safe)") && app.Contains("SafeAreaRect.Attach(HudFrame)"),
                   "WIRING: the HUD frame, the Hub, the Battle screen (its frame and its formation) and the idle claim popup read the safe area");
         }
+
+        private static void CheckR78Back(string contentDir)
+        {
+            Line("");
+            Line("R78 ANDROID BACK - back closes the top layer, then steps one screen up, never leaves a fight and never quits; the bare Hub minimizes asking nothing; EMBERFALL_BACKBUTTON_OFF is the R77 bare Hub (nothing)");
+            string root = R78Root(contentDir);
+            bool saved = BackButtonSwitch.Enabled;
+            try
+            {
+                Check(BackButtonSwitch.ShippedDefault, "SWITCH: the Hub minimize is on by default");
+                bool on = BackButtonSwitch.Enabled = true;
+                // Decide(switchOn, inputOwned, layerClosed, hasScreen, onHub, screenStepped, inBattle)
+                Check(BackRules.Decide(on, true, true, true, true, true, true) == BackAction.Swallow,
+                      "ORDER: a forced first session step or the play stats question eats the press before anything else");
+                Check(BackRules.Decide(on, false, true, true, true, false, false) == BackAction.CloseLayer
+                      && BackRules.Decide(on, false, true, true, false, false, true) == BackAction.CloseLayer,
+                      "ORDER: an open modal closes first, on the Hub and in a fight alike");
+                Check(BackRules.Decide(on, false, false, true, false, true, false) == BackAction.ScreenStep,
+                      "ORDER: then a screen's own step back (a wave result, a campaign replay)");
+                Check(BackRules.Decide(on, false, false, true, false, false, false) == BackAction.ScreenBack,
+                      "ORDER: then one screen up the history from a sub screen, never out of the app");
+                Check(BackRules.Decide(on, false, false, true, false, false, true) == BackAction.Nothing,
+                      "BATTLE: back never leaves a fight");
+                Check(BackRules.Decide(on, false, false, true, true, false, false) == BackAction.Minimize
+                      && BackRules.Consumed(BackAction.Minimize),
+                      "HUB: on the bare Hub back sends the app to the background and asks nothing");
+                Check(BackRules.Decide(on, false, false, false, false, false, false) == BackAction.Nothing,
+                      "BOOT: with no screen up back does nothing");
+                BackButtonSwitch.Enabled = false;
+                Check(BackRules.Decide(BackButtonSwitch.Enabled, false, false, true, true, false, false) == BackAction.Nothing
+                      && !BackRules.Consumed(BackAction.Nothing)
+                      && BackRules.Decide(BackButtonSwitch.Enabled, false, false, true, false, false, false) == BackAction.ScreenBack,
+                      "ROLLBACK: with the switch off the bare Hub does nothing (the R77 answer) and every other press is the same");
+            }
+            finally
+            {
+                BackButtonSwitch.Enabled = saved;
+            }
+            Check(!Enum.IsDefined(typeof(BackAction), "Quit") && !Enum.IsDefined(typeof(BackAction), "Exit"),
+                  "NEVER QUITS: BackAction has no quit answer");
+
+            string app = R78Read(root, "Assets/Scripts/Game/GameApp.cs");
+            int handle = app.IndexOf("public bool HandleBack()", StringComparison.Ordinal);
+            int decide = handle < 0 ? -1 : app.IndexOf("BackRules.Decide(BackButtonSwitch.Enabled", handle, StringComparison.Ordinal);
+            int minimize = app.IndexOf("private static void MinimizeApp()", StringComparison.Ordinal);
+            string body = minimize < 0 ? "" : app.Substring(minimize, Math.Min(900, app.Length - minimize));
+            Check(decide > handle && app.Contains("return BackRules.Consumed(action);") && app.Contains("case BackAction.Minimize:")
+                  && body.Contains("\"moveTaskToBack\", true") && body.Contains("#if UNITY_ANDROID && !UNITY_EDITOR")
+                  && !app.Contains("Application.Quit("),
+                  "WIRING: GameApp.HandleBack acts on BackRules.Decide; the Hub minimize is Android moveTaskToBack, inert in the editor; nothing in GameApp quits");
+        }
     }
 }
