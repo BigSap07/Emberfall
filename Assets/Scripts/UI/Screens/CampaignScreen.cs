@@ -191,7 +191,8 @@ namespace Emberfall.UI.Screens
 
             // The answer wall's line, said before the fight (AnswerWalls.StatusLine): what the wall asks for, whether the
             // line carries it, how far it has worn. 520 wide so it ends before the first squad portrait, which draws over
-            // this block; four lines at most, into the empty column below. Empty with the switch off or on any other stage.
+            // this block; four lines at most, into the empty column below. Empty with either switch off (AnswerWallLinesSwitch is
+            // off by default since R86: the game does not tell the player what a wall needs) or on any other stage.
             _wallLine = EmberforgeUI.Label("Wall", block, "", UITheme.FontTiny, Emberforge.TextBody, TextAnchor.UpperLeft);
             UIBuilder.Box(_wallLine.rectTransform, 0f, -144f, 520f, 112f, new Vector2(0f, 1f));
             _wallLine.horizontalOverflow = HorizontalWrapMode.Wrap;

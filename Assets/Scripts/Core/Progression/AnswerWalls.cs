@@ -201,11 +201,14 @@ namespace Emberfall.Core.Progression
         }
 
         /// <summary>
-        /// The one line the stage card and the loss screen draw for an uncleared wall with the switch on, empty
-        /// otherwise: what the wall asks for, whether the line carries it, and how far waiting has worn it.
+        /// The one line the stage card and the loss screen draw for an uncleared wall, empty otherwise: what the wall
+        /// asks for, whether the line carries it, and how far waiting has worn it. It needs both switches: the wall
+        /// rule (AnswerWallSwitch) and the lines (AnswerWallLinesSwitch, R86, off by default, because the game does not
+        /// tell the player what a wall needs). With the lines off it is "" for every wall in every state.
         /// </summary>
         public static string StatusLine(ContentDatabase db, PlayerProfile p, StageDef stage)
         {
+            if (!Emberfall.Core.Session.AnswerWallLinesSwitch.Enabled) return "";
             if (!Emberfall.Core.Session.AnswerWallSwitch.Enabled || !IsWall(stage) || p == null || p.HasClearedStage(stage.Id)) return "";
             int walled = Math.Min(WearSittings, WalledSittings(p, stage));
             string worn = walled >= WearSittings ? "worn down to the plain stage"
