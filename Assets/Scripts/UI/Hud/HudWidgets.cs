@@ -145,6 +145,7 @@ namespace Emberfall.UI
             element.BadgeText = EmberforgeUI.Label("Count", element.Badge, "", HubStyle.FontSoon,
                                                    Emberforge.TextOnColor, TextAnchor.MiddleCenter);
             UIBuilder.FillParent(element.BadgeText.rectTransform, 0f);
+            HubStyle.FitR82(element.BadgeText, UITheme.FontTiny - 6, HubStyle.SmallText);   // R82: 22, smaller only for a long count
             element.Badge.gameObject.SetActive(false);
         }
 
@@ -221,6 +222,7 @@ namespace Emberfall.UI
                                                  Emberforge.TextGold, TextAnchor.MiddleCenter);
             UIBuilder.FillParent(element.Caption.rectTransform, Emberforge.Space8);
             UIBuilder.Outlined(element.Caption, Emberforge.Outline, Emberforge.StrokeThin);
+            HubStyle.PinSizeR82(element.Caption, HubStyle.SmallText);   // R82: the stored gold at 22
             return element;
         }
 
