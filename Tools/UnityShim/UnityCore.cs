@@ -878,6 +878,13 @@ namespace UnityEngine
     {
         public static void CaptureScreenshot(string filename) { }
         public static void CaptureScreenshot(string filename, int superSize) { }
+        public static Texture2D CaptureScreenshotAsTexture() { return null; }
+        public static Texture2D CaptureScreenshotAsTexture(int superSize) { return null; }
+    }
+
+    public static class Graphics
+    {
+        public static void Blit(Texture source, RenderTexture dest) { }
     }
 }
 
