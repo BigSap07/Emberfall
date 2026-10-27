@@ -39,6 +39,25 @@ the same between its two steps and lists anything else a step left changed. Unit
   editor's Android SDK, together with landscape. The editor log is kept beside the output. It checks the Android module (SDK, NDK,
   OpenJDK) first and prints the install steps when something is missing, and it puts `ProjectSettings.asset` back if
   the editor rewrote it.
+  The playtest APK packs every texture at most `ApkTexturePolicy.MaxTextureSize` (2048) on its long side: the build
+  sets Unity's own import override (`EditorUserBuildSettings.overrideMaxTextureSize`, held in the Library) through
+  `ApkTextureCap` and puts the previous value back afterwards, so no `.meta` and no source art changes. Only the battle
+  sheets are larger, and a capped frame is still about the height a unit is drawn at. `-FullResTextures` builds without
+  the cap (the R77 APK). R78 measured 285.4 MB with the cap against 414.2 MB without; the 250 MB target was not reached
+  without changing the per-asset compression, which the policy owns.
+- On a phone the game keeps inside `Screen.safeArea` (`SafeAreaRect`, resolved by `SafeAreaPolicy`): the HUD frame, the
+  Hub, the Battle screen and the popups. A build with the define `EMBERFALL_SAFEAREA_OFF` draws edge to edge. An editor capture with
+  `EMBERFALL_CAPTURE_NOTCH=1` pretends to be a landscape notched phone (132 px off each short side, 63 px off the
+  bottom) so the inset can be checked without a device.
+- The Android back button follows `BackRules.Decide`, read by `GameApp.HandleBack`: it closes the top modal first, then
+  takes a screen's own step back, then goes one screen up. It never leaves a fight and never quits; on the bare Hub it
+  sends the app to the background (`moveTaskToBack`) and asks nothing. The define `EMBERFALL_BACKBUTTON_OFF` makes the bare Hub
+  do nothing, as before.
+- `emberfall_device_log.txt` in `Application.persistentDataPath` (`DeviceLogService`) keeps the last 500 log lines and
+  every unhandled exception with its stack, under a header with the build id. Lines naming a credential or carrying save
+  JSON are withheld whole, tokens and emails are redacted and a URL keeps only its host (`DeviceLogRules.Clean`). The
+  file is local and never sent. Settings shows its path with a COPY PATH button. The define `EMBERFALL_DEVICELOG_OFF` is no file,
+  no hook and no card.
 - `Tools/build-friends.ps1` builds both from the play slot (the checkout that holds `supabase.json`, on main) with
   `-Cloud` and both defines into `D:\Emberfall\Builds\friends-<yyyy-mm-dd>` (`-OutputFolder` changes it). It never
   empties the folder: a build of the same commit already in it stops the run. A missing Android module builds Windows
