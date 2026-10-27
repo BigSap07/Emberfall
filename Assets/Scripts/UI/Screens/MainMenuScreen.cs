@@ -76,6 +76,8 @@ namespace Emberfall.UI.Screens
 
         // ---------- the campaign card ----------
         private UIButton _continueButton;
+        private RectTransform _goalPlate;
+        private Text _goalLine;
         private Text _continueSub;
         private Text _chapterLabel;
         private Image _chapterFill;
@@ -178,6 +180,7 @@ namespace Emberfall.UI.Screens
 
             BuildMapNodes();
             BuildCampaignCard();
+            if (FirstRunPolishSwitch.Enabled) BuildGoalLine();
             BuildIdleChest();
             BuildRail();
             BuildNavBar();
@@ -462,6 +465,35 @@ namespace Emberfall.UI.Screens
         }
 
         /// <summary>
+        /// R83 (FirstRunPolishSwitch): one line over the campaign card once the guided flow is over, so a stranger who has
+        /// just been let go reads where the road goes next ("Goal: clear 1-4 to open Friends."). The words are
+        /// FirstRunGoal's, from the unlock table alone; the line never says how to clear the stage. Hidden while the coach
+        /// is talking and once every feature is open. Built only with the switch on.
+        /// </summary>
+        private void BuildGoalLine()
+        {
+            _goalPlate = UIBuilder.Node("Goal", _hud);
+            UIBuilder.Box(_goalPlate, -HubStyle.HudEdge, HubStyle.NavBarHeight + Emberforge.Space16 + CardHeight + Emberforge.Space8,
+                          CardWidth, GoalHeight, new Vector2(1f, 0f));
+            EmberforgeUI.MarkerPlateOn(_goalPlate);
+            _goalLine = EmberforgeUI.Label("Text", _goalPlate, "", UITheme.FontSmall, Emberforge.TextGold, TextAnchor.MiddleCenter);
+            UIBuilder.FillParent(_goalLine.rectTransform, CardInner, 0f, CardInner, 0f);
+            UIBuilder.Outlined(_goalLine, Emberforge.Outline, Emberforge.StrokeThin);
+            _goalLine.raycastTarget = false;
+            _goalPlate.gameObject.SetActive(false);
+        }
+
+        private const float GoalHeight = 52f;
+
+        private void RefreshGoalLine()
+        {
+            if (_goalPlate == null) return;
+            string goal = FirstRunGoal.Line(App.Session.Content, App.Session.Profile);
+            _goalLine.text = goal;
+            _goalPlate.gameObject.SetActive(goal.Length > 0);
+        }
+
+        /// <summary>
         /// The idle cache, as a chest beside the campaign card with the stored gold in a bubble
         /// over it. Everything else the old panel said - the elapsed time, the cap, the two rates -
         /// is one tap away in the claim popup, which is where five lines of detail about a number
@@ -714,6 +746,7 @@ namespace Emberfall.UI.Screens
         {
             RefreshIdle();
             RefreshContinue();
+            RefreshGoalLine();
             RefreshChapter();
             App.RefreshHud();
 
@@ -768,6 +801,7 @@ namespace Emberfall.UI.Screens
             RefreshOrdersBadge();
             RefreshStoreBadge();
             RefreshEventsBadge();
+            RefreshGoalLine();   // R83: shows the moment the guided flow ends on this screen
             // The popup is not a MonoBehaviour and does not tick itself: while it is open, this is
             // what keeps its stored time honest under the player's eyes.
             if (_claimPopup != null && _claimPopup.IsOpen) _claimPopup.Refresh();

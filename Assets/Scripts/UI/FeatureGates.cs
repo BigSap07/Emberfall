@@ -120,6 +120,11 @@ namespace Emberfall.UI
         public const float PadlockSize = 34f;
         public const float TagHeight = 34f;
         public const float TagWidth = 210f;
+        /// <summary>R83 (FirstRunPolishSwitch): the tag a stranger meets on five Hub doors at once, at the A2 floor. The Hub's
+        /// map and nav nodes are drawn at about 0.89, so 25 reads as 22 there, and the tag grows to hold it.</summary>
+        public const float TagHeightFirstRun = 38f;
+        public const float TagWidthFirstRun = 250f;
+        public const int TagFontFirstRun = 25;
         public const float DotSize = 22f;
 
         private static readonly List<FeatureLockView> Live = new List<FeatureLockView>();
@@ -172,16 +177,18 @@ namespace Emberfall.UI
         private static void BuildTag(FeatureLockView view, RectTransform host, TagSide side)
         {
             view._tag = UIBuilder.Node("LockTag", host);
+            bool firstRun = Emberfall.Core.Session.FirstRunPolishSwitch.Enabled;
+            float tagW = firstRun ? TagWidthFirstRun : TagWidth, tagH = firstRun ? TagHeightFirstRun : TagHeight;
             switch (side)
             {
                 case TagSide.Below:
-                    UIBuilder.Box(view._tag, 0f, -TagHeight - Emberforge.Space4, TagWidth, TagHeight, new Vector2(0.5f, 0f));
+                    UIBuilder.Box(view._tag, 0f, -tagH - Emberforge.Space4, tagW, tagH, new Vector2(0.5f, 0f));
                     break;
                 case TagSide.Right:
-                    UIBuilder.Box(view._tag, TagWidth + Emberforge.Space8, 0f, TagWidth, TagHeight, new Vector2(1f, 0.5f));
+                    UIBuilder.Box(view._tag, tagW + Emberforge.Space8, 0f, tagW, tagH, new Vector2(1f, 0.5f));
                     break;
                 default:
-                    UIBuilder.Box(view._tag, 0f, TagHeight + Emberforge.Space4, TagWidth, TagHeight, new Vector2(0.5f, 1f));
+                    UIBuilder.Box(view._tag, 0f, tagH + Emberforge.Space4, tagW, tagH, new Vector2(0.5f, 1f));
                     break;
             }
             Image tagPlate = view._tag.gameObject.AddComponent<Image>();
@@ -193,7 +200,7 @@ namespace Emberfall.UI
             tagRim.type = Image.Type.Sliced;
             UIBuilder.FillParent(tagRim.rectTransform, 0f);
             tagRim.raycastTarget = false;
-            view._tagText = EmberforgeUI.Label("Text", view._tag, "", UITheme.FontTiny - 2,
+            view._tagText = EmberforgeUI.Label("Text", view._tag, "", firstRun ? TagFontFirstRun : UITheme.FontTiny - 2,
                                                Emberforge.TextGold, TextAnchor.MiddleCenter);
             UIBuilder.FillParent(view._tagText.rectTransform, 2f);
             view._tagText.raycastTarget = false;

@@ -38,6 +38,8 @@ namespace Emberfall.UI.Screens
         private AudioSettingsCard _audioCard;
         private RemindersCard _remindersCard;
         private RectTransform _deviceLogCard;
+        private RectTransform _playtestPage;
+        private ScrollRect _playtestScroll;
         private UIButton _fastSummonButton;
         private Text _fastSummonNote;
         private UIButton _screenShakeButton;
@@ -74,10 +76,16 @@ namespace Emberfall.UI.Screens
             BuildPlayLogCard(content);
 #endif
             if (Core.Session.DeviceLogSwitch.Enabled) BuildDeviceLogCard(content);
+            if (Core.Session.FirstRunPolishSwitch.Enabled) BuildPlaytestCard(content);
             BuildSaveCard(content);
             BuildResetCard(content);
             BuildCreditsCard(content);
             BuildStampLine(content);
+            if (Core.Session.FirstRunPolishSwitch.Enabled)
+            {
+                BuildPlaytestPage();
+                ApplyContentInset();
+            }
         }
 
         // ------------------------------------------------------------------ embedding
@@ -104,6 +112,11 @@ namespace Emberfall.UI.Screens
                                  UITheme.ScreenPadding,
                                  Embedded ? UITheme.Space16 : UITheme.TopBarHeight + 118f,
                                  UITheme.ScreenPadding, 20f);
+            if (_playtestPage != null)
+                UIBuilder.FillParent(_playtestPage,
+                                     UITheme.ScreenPadding,
+                                     Embedded ? UITheme.Space16 : UITheme.TopBarHeight + 118f,
+                                     UITheme.ScreenPadding, 20f);
         }
 
         // ------------------------------------------------------------------ cards
@@ -494,6 +507,7 @@ namespace Emberfall.UI.Screens
 
         public override void OnHide()
         {
+            ShowPlaytestPage(false);
             if (_remindersCard != null) _remindersCard.Hide();
             // Volumes are stored as the sliders move; this is the one disk write for a drag.
             if (_audioCard != null) _audioCard.Flush();
@@ -502,6 +516,7 @@ namespace Emberfall.UI.Screens
         public override void OnShow()
         {
             App.RefreshHud();
+            ShowPlaytestPage(false);
             _headerSubtitle.text = "";
             _audioCard.Refresh();
             _remindersCard.Show();
@@ -512,6 +527,125 @@ namespace Emberfall.UI.Screens
             RefreshSave();
             _resetNote.text = ResetNote(ResetReachesCloud(App));
             if (TelemetrySwitch.Enabled) RefreshStats();
+        }
+
+        // ------------------------------------------------------------------ R83 playtest page
+
+        /// <summary>
+        /// R83 (FirstRunPolishSwitch): the door to the Playtest page, one card on this page. The page itself is drawn in
+        /// place of this page's list (BuildPlaytestPage), so a tester finds the build line, the device log and the questions
+        /// in one spot. No network: it reads the build stamp and the log's path and sends nothing.
+        /// </summary>
+        private void BuildPlaytestCard(RectTransform parent)
+        {
+            RectTransform card = Card(parent, 190f);
+            Heading(card, Core.Session.PlaytestPageText.Title);
+
+            UIButton open = EmberforgeUI.Button("OpenPlaytest", card, Core.Session.PlaytestPageText.OpenButton,
+                                                HubStyle.FontButton, ForgeButtonKind.Secondary);
+            UIBuilder.Box(open.Root, 30f, -56f, 440f, HubStyle.TouchMin, new Vector2(0f, 1f));
+            open.OnClick(delegate
+            {
+                App.Audio.Tap();
+                ShowPlaytestPage(true);
+            });
+
+            Text note = EmberforgeUI.Body("Note", card, Core.Session.PlaytestPageText.CardNote, UITheme.FontSmall,
+                                          Emberforge.TextBody, TextAnchor.UpperLeft);
+            UIBuilder.Box(note.rectTransform, 500f, -60f, CardWidth - 560f, 110f, new Vector2(0f, 1f));
+        }
+
+        /// <summary>
+        /// The Playtest page: a BACK row, then the build line, the device log's COPY LOG PATH and the feedback questions
+        /// of Docs/PLAYTEST-FEEDBACK.md (PlaytestPageText), as cards in a list of its own laid where this page's list is.
+        /// Every line is at the A2 floor or above, and the one control besides BACK is the copy button.
+        /// </summary>
+        private void BuildPlaytestPage()
+        {
+            _playtestPage = UIBuilder.Node("PlaytestPage", Root);
+            RectTransform top = UIBuilder.Node("Top", _playtestPage);
+            UIBuilder.Box(top, 0f, 0f, CardWidth, HubStyle.TouchMin, new Vector2(0.5f, 1f));
+
+            UIButton back = EmberforgeUI.Button("PlaytestBack", top, "BACK", HubStyle.FontButton, ForgeButtonKind.Secondary);
+            UIBuilder.Box(back.Root, 0f, 0f, 260f, HubStyle.TouchMin, new Vector2(0f, 1f));
+            back.OnClick(delegate
+            {
+                App.Audio.Tap();
+                ShowPlaytestPage(false);
+            });
+            EmberforgeUI.Heading("Title", top, Core.Session.PlaytestPageText.Title, 290f, -34f);
+
+            RectTransform list = UIBuilder.ScrollList("PlaytestList", _playtestPage, out _playtestScroll, 16f,
+                                                      new RectOffset(0, 0, 8, 48));
+            UIBuilder.FillParent(_playtestScroll.GetComponent<RectTransform>(), 0f, HubStyle.TouchMin + 16f, 0f, 0f);
+
+            RectTransform build = TextCard(list, Core.Session.PlaytestPageText.BuildHeading,
+                                           Game.BuildStamp.Label + "\n" + Core.Session.PlaytestPageText.BuildNote, 0f);
+            build.name = "PlaytestBuild";
+
+            if (Core.Session.DeviceLogSwitch.Enabled)
+            {
+                RectTransform log = TextCard(list, Core.Session.PlaytestPageText.LogHeading,
+                                             Core.Session.PlaytestPageText.LogNote, HubStyle.TouchMin + 16f);
+                log.name = "PlaytestLog";
+                UIButton copy = EmberforgeUI.Button("CopyLogPath", log, Core.Session.PlaytestPageText.CopyLogButton,
+                                                    HubStyle.FontButton, ForgeButtonKind.Secondary);
+                UIBuilder.Box(copy.Root, 30f, 24f, 440f, HubStyle.TouchMin, new Vector2(0f, 0f));
+                copy.OnClick(delegate
+                {
+                    App.Audio.Tap();
+                    GUIUtility.systemCopyBuffer = Game.DeviceLogService.FilePath;
+                    App.Notify(Core.Session.PlaytestPageText.LogCopied);
+                });
+            }
+
+            TextCard(list, "", Core.Session.PlaytestPageText.Intro, 0f);
+            TextCard(list, Core.Session.PlaytestPageText.FirstSessionHeading,
+                     Core.Session.PlaytestPageText.Numbered(Core.Session.PlaytestPageText.FirstSession), 0f);
+            TextCard(list, Core.Session.PlaytestPageText.DayTwoHeading, Core.Session.PlaytestPageText.DayTwoNote + "\n\n"
+                     + Core.Session.PlaytestPageText.Numbered(Core.Session.PlaytestPageText.DayTwo), 0f);
+            TextCard(list, Core.Session.PlaytestPageText.BreaksHeading, Core.Session.PlaytestPageText.Breaks, 0f);
+
+            _playtestPage.gameObject.SetActive(false);
+        }
+
+        /// <summary>A card as tall as its words: a heading (none when empty), the body at the A2 floor's 24, and
+        /// <paramref name="extra"/> room under the words for a control.</summary>
+        private static RectTransform TextCard(RectTransform parent, string heading, string body, float extra)
+        {
+            bool headed = !string.IsNullOrEmpty(heading);
+            float top = headed ? 64f : 24f;
+            RectTransform card = Card(parent, 100f);
+            if (headed) Heading(card, heading);
+            Text text = EmberforgeUI.Body("Body", card, body, UITheme.FontSmall, Emberforge.TextBody, TextAnchor.UpperLeft);
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            UIBuilder.Box(text.rectTransform, 30f, -top, CardWidth - 90f, 100f, new Vector2(0f, 1f));
+            float height = Mathf.Ceil(text.preferredHeight) + 8f;
+            UIBuilder.Box(text.rectTransform, 30f, -top, CardWidth - 90f, height, new Vector2(0f, 1f));
+            card.GetComponent<LayoutElement>().preferredHeight = top + height + 24f + extra;
+            return card;
+        }
+
+        /// <summary>Shows the Playtest page in place of this page's list, or puts the list back.</summary>
+        private void ShowPlaytestPage(bool open)
+        {
+            if (_playtestPage == null) return;
+            _playtestPage.gameObject.SetActive(open);
+            if (_scroll != null) _scroll.gameObject.SetActive(!open);
+            if (open && _playtestScroll != null)
+                _playtestScroll.content.anchoredPosition = new Vector2(_playtestScroll.content.anchoredPosition.x, 0f);
+        }
+
+        /// <summary>For the capture tool: the Playtest page open, at its top or at its foot.</summary>
+        public void OpenPlaytestForCapture(bool end)
+        {
+            ShowPlaytestPage(true);
+            if (end && _playtestScroll != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                _playtestScroll.verticalNormalizedPosition = 0f;
+            }
         }
 
         // ------------------------------------------------------------------ shared
