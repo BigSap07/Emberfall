@@ -171,8 +171,15 @@ namespace Emberfall.EditorTools
 
         private readonly List<Sprite2D> _intro = new List<Sprite2D>();
         private readonly List<Sprite2D> _wall = new List<Sprite2D>();
+        private readonly List<Sprite2D> _wallUp = new List<Sprite2D>();
         private Sprite2D _shape, _rim;
         private const float ShapeHeight = 620f;
+
+        // The way the sheets are drawn (DESIGN-ART-DELIVERY section 6: heroes turned right, enemies turned left). R89 read it
+        // off the pixels of the five squad sheets and of the_shepherd and the ch2_9 enemies: every clip agrees. The trailer
+        // turns the squad right and the shape left from these, whatever spriteMirror says.
+        private const bool HeroDrawnFacingRight = true;
+        private const bool EnemyDrawnFacingRight = false;
         private readonly List<Ember2D> _embers = new List<Ember2D>();
         private readonly List<Ember2D> _burst = new List<Ember2D>();
 
@@ -465,7 +472,7 @@ namespace Emberfall.EditorTools
             float[] introX = { -720f, -360f, 0f, 360f, 720f };
             for (int i = 0; i < Squad.Length; i++)
             {
-                Sprite2D s = Sprite2D.Make(_app.Session.Content.GetHero(Squad[i]), _heroLayer, 380f, true);
+                Sprite2D s = Sprite2D.Make(_app.Session.Content.GetHero(Squad[i]), _heroLayer, 380f);
                 if (s == null) continue;
                 s.Home = new Vector2(introX[i], -330f);
                 s.Order = i;
@@ -479,16 +486,22 @@ namespace Emberfall.EditorTools
             for (int n = 0; n < drawOrder.Length; n++)
             {
                 int i = drawOrder[n];
-                Sprite2D s = Sprite2D.Make(_app.Session.Content.GetHero(Squad[i]), _wallLayer, wallH[i], true);
+                HeroDef def = _app.Session.Content.GetHero(Squad[i]);
+                Sprite2D s = Sprite2D.Make(def, _wallLayer, wallH[i]);
                 if (s == null) continue;
                 s.Home = wallAt[i];
                 s.Order = i;
                 _wall.Add(s);
+                // The same hero standing, drawn just above its fallen self: the rise crossfades from one to the other in the dark.
+                Sprite2D up = Sprite2D.Make(def, _wallLayer, wallH[i]);
+                up.Home = wallAt[i];
+                up.Order = i;
+                _wallUp.Add(up);
             }
             EnemyDef boss = _app.Session.Content.GetEnemy(WallBoss);
             // The shape is a silhouette with an ember rim: a slightly larger copy behind it, so its edge reads on the dark painting.
-            if (boss != null) _shape = Sprite2D.MakeFor(boss.Visual, boss.Visual.Sprite, _wallLayer, ShapeHeight, false);
-            if (boss != null) _rim = Sprite2D.MakeFor(boss.Visual, boss.Visual.Sprite, _wallLayer, ShapeHeight * 1.03f, false);
+            if (boss != null) _shape = Sprite2D.MakeFor(boss.Visual.Sprite, _wallLayer, ShapeHeight, EnemyDrawnFacingRight, false);
+            if (boss != null) _rim = Sprite2D.MakeFor(boss.Visual.Sprite, _wallLayer, ShapeHeight * 1.03f, EnemyDrawnFacingRight, false);
             if (_shape != null) { _shape.Home = new Vector2(540f, -400f); _shape.Rt.SetAsFirstSibling(); }
             if (_rim != null) { _rim.Home = new Vector2(540f, -404f); _rim.Rt.SetAsFirstSibling(); }
             Debug.Log("CINEMATIC: intro heroes " + _intro.Count + ", wall heroes " + _wall.Count + ", shape " + (_shape != null));
@@ -885,11 +898,11 @@ namespace Emberfall.EditorTools
 
             // Embers everywhere except over the ceremonies, and the burst when the shape breaks.
             float emberAlpha = fusion || ascend ? 0f : battle ? 0.45f : t >= TitleFrom ? Ease((t - TitleFrom) / 1f) : 1f;
-            if (wall) emberAlpha *= 1f - 0.7f * Win(t, 44.2f, 45f, 46f, 47f);
+            if (wall) emberAlpha *= 1f - 0.7f * Win(t, 44.2f, 45f, Low + 0.4f, Answer - 0.1f);
             for (int i = 0; i < _embers.Count; i++) _embers[i].Pose(t, emberAlpha);
             for (int i = 0; i < _burst.Count; i++) _burst[i].PoseBurst(t - 48.9f, wall ? 1f : 0f);
 
-            float dim = wall ? 0.5f * Win(t, 44.3f, 45.3f, 46f, 47.2f) : 0f;
+            float dim = wall ? 0.5f * Win(t, 44.3f, 45.3f, Low + 0.3f, Answer - 0.1f) : 0f;
             // The ceremony flash (1.4 s on its clock, about 1.5 s into the shot) is held to a glow rather than a white frame.
             if (fusion) dim = 0.45f * Win(t - FusionFrom, 1.2f, 1.42f, 1.62f, 2.2f);
             if (ascend) dim = 0.45f * Win(t - AscendFrom, 1.2f, 1.42f, 1.62f, 2.2f);
@@ -910,6 +923,8 @@ namespace Emberfall.EditorTools
             Fade(_playtest, Win(t, 56.2f, 57.0f, 99f, 99f));
 
             float fade = Mathf.Max(Mathf.Max(Dip(t, BattleFrom), Dip(t, FusionFrom)), Mathf.Max(Dip(t, AscendFrom), Dip(t, WallFrom)));
+            // The dip toward black after the held fall: down over 0.3 s, held 0.1 s, back over 0.35 s, and never fully black.
+            if (wall) fade = Mathf.Max(fade, LowDip * Win(t, Low, Low + 0.3f, Low + 0.4f, Low + 0.75f));
             if (t >= TitleFrom - 0.7f && t < TitleFrom) fade = Mathf.Max(fade, Ease((t - (TitleFrom - 0.7f)) / 0.7f));
             _fade.color = new Color(0f, 0f, 0f, fade);
 
@@ -978,26 +993,45 @@ namespace Emberfall.EditorTools
             }
         }
 
+        // The wall beat, in seconds. The track is fixed, so Strike, Fall, Answer and Break never move; Low is where the held fall
+        // ends and the dip toward black starts.
+        private const float Strike = 43.4f, Fall = 44.5f, Low = 46.3f, Answer = 47.5f, Break = 48.9f;
+        private const float DeathSpeed = 1.6f;
+        private const float LitFloor = 0.45f;
+        private const float LowDip = 0.85f;
+
         private void PoseWall(float t, float push)
         {
             float scale = 1f + 0.06f * push;
             _wallLayer.localScale = new Vector3(scale, scale, 1f);
             _wallLayer.anchoredPosition = new Vector2(40f - 70f * push, 0f);
 
-            const float Strike = 43.4f, Fall = 44.5f, Regroup = 45.7f, Answer = 47.5f, Break = 48.9f;
+            // The fall holds: the death clip runs at DeathSpeed so every figure is down and clamped on its last frame by about
+            // 46.0 s, and stays down, dim, until Low. Then a short dip toward black (never fully black), under which each fallen
+            // figure crossfades to the same hero standing, and the standing line rises through a slow relight to Answer. The
+            // lit floor is LitFloor, so no figure reads as a silhouette once it is lit again.
             for (int i = 0; i < _wall.Count; i++)
             {
                 Sprite2D s = _wall[i];
+                Sprite2D up = _wallUp[i];
                 int k = s.Order;
                 float stagger = k * 0.07f;
+                float lag = k * 0.05f;
                 float light;
                 if (t < Strike + 0.6f + stagger) { s.Pose("idle", t - WallFrom + k * 0.41f, true); light = 0.95f; }
                 else if (t < Fall + stagger) { s.Pose("hit_reaction", t - (Strike + 0.6f + stagger), false); light = 0.9f; }
-                else if (t < Regroup) { s.Pose("death", t - (Fall + stagger), false); light = 0.9f - 0.6f * Ease((t - Fall) / 1f); }
-                else if (t < Answer + k * 0.12f) { s.Pose("idle", t - Regroup + k * 0.41f, true); light = Ease((t - (Regroup + 0.35f + k * 0.22f)) / 0.6f); }
-                else { s.Pose("skill", t - (Answer + k * 0.12f), false); light = 1f; }
+                else { s.Pose("death", (t - (Fall + stagger)) * DeathSpeed, false); light = 0.9f - (0.9f - LitFloor) * Ease((t - Fall) / 1f); }
                 s.Rt.anchoredPosition = s.Home;
-                s.Tint(light, 1f);
+                // The fallen figure goes once the standing one has come in over it.
+                s.Tint(light, 1f - Ease((t - (Low + 0.32f + lag)) / 0.25f));
+
+                // Standing: in over the fallen pose at the bottom of the dip, sliding up a little, then relit to full by Answer.
+                float stand = Ease((t - (Low + 0.15f + lag)) / 0.3f);
+                if (t < Answer + k * 0.12f) up.Pose("idle", t - Low + k * 0.41f, true);
+                else up.Pose("skill", t - (Answer + k * 0.12f), false);
+                up.Rt.anchoredPosition = up.Home + new Vector2(0f, -36f * (1f - Ease((t - (Low + 0.15f + lag)) / 0.9f)));
+                float relit = LitFloor + (1f - LitFloor) * Ease((t - (Low + 0.45f)) / (Answer - 0.1f - (Low + 0.45f)));
+                up.Tint(relit, stand);
             }
 
             if (_shape == null) return;
@@ -1152,20 +1186,27 @@ namespace Emberfall.EditorTools
             private float _foot;
             private readonly Dictionary<string, SpriteAnimClip> _clips = new Dictionary<string, SpriteAnimClip>();
 
-            public static Sprite2D Make(HeroDef def, RectTransform parent, float figureHeight, bool facingRight)
+            /// <summary>A squad figure, always turned to the right (toward the enemy side of the frame).</summary>
+            public static Sprite2D Make(HeroDef def, RectTransform parent, float figureHeight)
             {
                 if (!Drawn(def)) { Debug.LogWarning("CINEMATIC: " + (def != null ? def.Id : "a missing hero") + " has no drawn art, cut from the shot"); return null; }
-                return MakeFor(def.Visual, def.Visual.Sprite, parent, figureHeight, facingRight);
+                return MakeFor(def.Visual.Sprite, parent, figureHeight, HeroDrawnFacingRight, true);
             }
 
-            public static Sprite2D MakeFor(VisualDef visual, string sprite, RectTransform parent, float figureHeight, bool facingRight)
+            /// <summary>The facing is decided here from the way the sheet is drawn, never from spriteMirror. UnitRig.SpriteFlipped
+            /// answers for a 3D quad that the battle camera sees from behind, where flip true shows the art AS DRAWN; a RawImage
+            /// has no back face, so feeding it that answer mirrored every figure (R88 drew the squad facing left and the shape
+            /// facing right). Here the cell is mirrored exactly when the drawn facing differs from the wanted one.</summary>
+            public static Sprite2D MakeFor(string sprite, RectTransform parent, float figureHeight, bool drawnFacingRight, bool facingRight)
             {
                 SpriteAnimClip idle = string.IsNullOrEmpty(sprite) ? null : BattleAssets.UnitAnimClip(sprite, BattleClips.Idle);
                 if (idle == null) { Debug.LogWarning("CINEMATIC: no idle clip for " + sprite + ", cut from the shot"); return null; }
                 Sprite2D s = new Sprite2D();
                 s._sprite = sprite;
                 s._clips[BattleClips.Idle] = idle;
-                s._flip = UnitRig.SpriteFlipped(visual != null && visual.SpriteMirror, facingRight);
+                s._flip = drawnFacingRight != facingRight;
+                Debug.Log("CINEMATIC: figure " + sprite + " drawn facing " + (drawnFacingRight ? "right" : "left") + ", shown facing "
+                          + (facingRight ? "right" : "left") + (s._flip ? " (mirrored)" : " (as drawn)"));
                 HeroIdleFit.Margins m;
                 float body = HeroIdleFit.TryGet(sprite, out m) ? Mathf.Clamp(1f - m.Top - m.Bottom, 0.3f, 1f) : 0.72f;
                 s._scale = figureHeight / (idle.FrameHeight * body);
