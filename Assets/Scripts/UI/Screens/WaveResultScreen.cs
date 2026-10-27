@@ -53,6 +53,7 @@ namespace Emberfall.UI.Screens
         private const float RowY = -122f;
         private const float RowHeight = 44f;
         private const float LossLineY = -170f;
+        private const float WallLineRise = 10f;
         private const float ButtonBottom = 24f;
         private const float ButtonHeight = 92f;
         private const float ButtonGap = 24f;
@@ -79,6 +80,7 @@ namespace Emberfall.UI.Screens
         private Text _title;
         private RectTransform _rowHost;
         private Text _lossLine;
+        private Text _wallLine;
 
         private UIButton _nextWave;
         private RectTransform _countdownPlate;
@@ -259,6 +261,14 @@ namespace Emberfall.UI.Screens
             _lossLine = EmberforgeUI.Label("LossLine", _band, "", UITheme.FontBody, Emberforge.TextBody, TextAnchor.MiddleCenter);
             UIBuilder.Box(_lossLine.rectTransform, 0f, LossLineY, 1600f, 32f, TopCentre);
             UIBuilder.Outlined(_lossLine, Emberforge.Outline, Emberforge.StrokeThin);
+
+            // The answer wall's line after a loss at one (AnswerWalls.StatusLine), on the field just above the band's
+            // rule: the band has no free row, and the line is read before RETRY. Empty, so hidden, with the switch off.
+            _wallLine = EmberforgeUI.Label("WallLine", _band, "", UITheme.FontSmall, Emberforge.TextGold, TextAnchor.MiddleCenter);
+            UIBuilder.Box(_wallLine.rectTransform, 0f, WallLineRise, 1800f, 34f, BottomCentre);
+            _wallLine.rectTransform.anchorMin = _wallLine.rectTransform.anchorMax = TopCentre;
+            UIBuilder.BestFit(_wallLine, 18, UITheme.FontSmall);
+            UIBuilder.Outlined(_wallLine, Emberforge.Outline, Emberforge.StrokeThin);
 
             // Built once and shown or hidden per result, so a listener is wired once
             // (UIButton.OnClick appends) and the names stay stable for the capture tool.
@@ -542,6 +552,9 @@ namespace Emberfall.UI.Screens
             if (lost)
                 _lossLine.text = "Fell in battle " + r.LostBattle + " of " + r.BattleCount + "."
                                  + (r.Wave > 1 ? " Progress up to wave " + (r.Wave - 1) + " is kept." : "");
+            string wall = lost ? AnswerWalls.StatusLine(App.Session.Content, App.Session.Profile, _stage) : "";
+            _wallLine.text = wall;
+            _wallLine.gameObject.SetActive(wall.Length > 0);
 
             HideBandButtons();
             bool watch = r.Replay != null;

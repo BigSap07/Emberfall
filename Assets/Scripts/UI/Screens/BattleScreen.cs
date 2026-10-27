@@ -2799,7 +2799,7 @@ namespace Emberfall.UI.Screens
             {
                 if (!_result.Victory)
                 {
-                    App.Session.RecordBattleLost(_stage, _campaignWave, _campaignBattle);
+                    App.Session.RecordBattleLost(_stage, _campaignWave, _campaignBattle, TimeUtil.NowUnix());
 
                     // A LOSS ALWAYS STOPS THE CHAIN, and turns the toggle off rather than pausing
                     // it. Defeat retries the SAME battle, so a chain that kept going would re-fight

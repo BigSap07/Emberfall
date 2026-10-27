@@ -99,6 +99,10 @@ namespace Emberfall.DevHarness
             /// <summary>D: three optional objectives per stage, each paying ObjectiveShare of the stage's first-clear purse.</summary>
             public bool Objectives;
             public float ObjectiveShare = 0.34f;
+            /// <summary>G: E0 as built in R81. The walk fights through GameSession.ResolveLadderBattle and counts losses through
+            /// RecordBattleLost with the clock, with AnswerWallSwitch on, so the ward, the answer and the wear are Core's
+            /// (AnswerWalls) and the factors are campaign.json's, not this study's model of them.</summary>
+            public bool Built;
         }
 
         private static FeelVariant[] FeelVariants()
@@ -119,6 +123,8 @@ namespace Emberfall.DevHarness
                 new FeelVariant { Key = "F0", Name = "F without objectives", Ward = true, CurveFrom = "C",
                                   SiegeSittings = FeelSiege, WalledSweepGold = 1.5f, WalledIdleShards = 1.5f,
                                   ConvertEveryDays = 4, TierByChapter = true },
+                // R81: E0 as built, through the real Core path with the switch on.
+                new FeelVariant { Key = "G", Name = "E0 as built (AnswerWalls in Core, switch on)", Ward = true, SiegeSittings = FeelSiege, Built = true },
             };
         }
 
@@ -204,7 +210,7 @@ namespace Emberfall.DevHarness
                 int answerKind = isWall ? FeelAnswerKind(stage) : 0;
                 Aspect dominant = FeelDominantAspect(db, stage);
                 bool warded = isWall && v.Ward;
-                float curve = warded ? FeelCurveOf(v.CurveFrom, stage.DisplayCode) : 1f;
+                float curve = warded ? (v.Built ? stage.WardFactor : FeelCurveOf(v.CurveFrom, stage.DisplayCode)) : 1f;
                 if (isWall)
                 {
                     float ratio = stage.RecommendedPower > 0 ? profile.EffectiveTeamPower(db) / (float)stage.RecommendedPower : 0f;
@@ -302,10 +308,15 @@ namespace Emberfall.DevHarness
                     {
                         int wave, battle;
                         session.ResumePointFor(stage, out wave, out battle);
-                        StageDef encounter = CampaignWaveGenerator.BuildBattle(stage, wave, battle);
                         bool answered = warded && FeelAnswered(profile, answerKind, dominant);
-                        if (warded) FeelApplyWard(db, encounter, FeelWardNow(v, curve, walledSittings, answered));
-                        BattleResult r = CombatSimulation.Run(session.BuildBattleRequest(encounter, run.NextSeed()));
+                        BattleResult r;
+                        if (v.Built) r = session.ResolveLadderBattle(stage, wave, battle, run.NextSeed());
+                        else
+                        {
+                            StageDef encounter = CampaignWaveGenerator.BuildBattle(stage, wave, battle);
+                            if (warded) FeelApplyWard(db, encounter, FeelWardNow(v, curve, walledSittings, answered));
+                            r = CombatSimulation.Run(session.BuildBattleRequest(encounter, run.NextSeed()));
+                        }
                         budget--;
                         d.Taps++;
                         run.Now += (long)(EconomyBattleOverheadSeconds + r.Rounds * EconomySecondsPerRound);
@@ -327,7 +338,8 @@ namespace Emberfall.DevHarness
                         {
                             outcome.Losses++;
                             lostThisSitting++;
-                            session.RecordBattleLost(stage, wave, battle);
+                            if (v.Built) session.RecordBattleLost(stage, wave, battle, run.Now);
+                            else session.RecordBattleLost(stage, wave, battle);
                             if (++consecutiveLosses >= EconomyMaxConsecutiveLossesPerSession) { stopped = true; break; }
                         }
                     }
@@ -820,20 +832,33 @@ namespace Emberfall.DevHarness
                 for (int ai = 0; ai < archs.Length; ai++) cells.Add(new FeelCell { Arch = archs[ai], Variant = variants[vi] });
             FeelRun[] runs = new FeelRun[cells.Count * seeds];
             int modeWas = _walkLoopMode;
+            bool wallsWas = AnswerWallSwitch.Enabled;
             System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
             try
             {
                 _walkLoopMode = 2;
+                // The walls switch is one static the parallel walks share, so the modelled variants run first with it off
+                // and the built one (G) after, with it on; no walk ever sees the other's setting.
+                AnswerWallSwitch.Enabled = false;
                 FeelCalibrate(db, seeds);
-                ForEachTrial(runs.Length, delegate(int i)
+                for (int pass = 0; pass < 2; pass++)
                 {
-                    FeelCell c = cells[i / seeds];
-                    runs[i] = FeelWalk(db, c.Arch, c.Variant, WalkSeed(i % seeds));
-                });
+                    List<int> trials = new List<int>();
+                    for (int i = 0; i < runs.Length; i++) if (cells[i / seeds].Variant.Built == (pass == 1)) trials.Add(i);
+                    if (trials.Count == 0) continue;
+                    AnswerWallSwitch.Enabled = pass == 1;
+                    ForEachTrial(trials.Count, delegate(int k)
+                    {
+                        int i = trials[k];
+                        FeelCell c = cells[i / seeds];
+                        runs[i] = FeelWalk(db, c.Arch, c.Variant, WalkSeed(i % seeds));
+                    });
+                }
             }
             finally
             {
                 _walkLoopMode = modeWas;
+                AnswerWallSwitch.Enabled = wallsWas;
                 lock (_loopTallies) _loopTallies.Clear();
             }
             for (int i = 0; i < runs.Length; i++) cells[i / seeds].Runs.Add(runs[i]);

@@ -425,6 +425,13 @@ player is first walled; a save without it loads as "never walled", so nothing is
 **Before it ships, tune one number.** The factor curve is the study's calibration, not a design. The cheapest
 path is to put the 12 factors from section 1 in `campaign.json` and let the playtest move them.
 
+**As built (R81).** E0 is in Core behind `AnswerWallSwitch`, default off; `DESIGN-BUILD-ORDER.md` has the entry.
+Three things differ from the cost table above. The ward is applied in `GameSession.ResolveLadderBattle`, after
+`CampaignWaveGenerator.BuildBattle`, so the generator and every fingerprint stay as they were. The save holds one
+wall record (`AnswerWallState`), not a map, because only the first uncleared stage can be fought for a first
+clear. A real player has no sittings, so a walled sitting is 8 losses in a row at the wall, counted at least 2
+hours apart (`AnswerWalls.SittingGapSeconds`). The study's variant G walks the built code with the switch on.
+
 **Not this, but cheap and separate: AUTO BEST and AUTO ASCEND.** They do nothing for choices and everything for
 the casual stall (CASUAL+ against CASUAL, every variant). They are worth their own small run.
 

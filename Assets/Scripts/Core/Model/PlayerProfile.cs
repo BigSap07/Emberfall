@@ -552,6 +552,10 @@ namespace Emberfall.Core.Model
         /// version 27, only once it holds something; with AdsSwitch off nothing writes it.</summary>
         public AdsState Ads = new AdsState();
 
+        /// <summary>How long the player has stood at the answer wall in front of them (R81, AnswerWalls). NEVER NULL. Saved
+        /// from version 28, only once it holds something; with AnswerWallSwitch off nothing writes it.</summary>
+        public AnswerWallState AnswerWall = new AnswerWallState();
+
         /// <summary>Gold a random mechanic may spend: the purse less its Sealed part.</summary>
         public long FreeGold { get { return Gold - Math.Min(Math.Max(0, Sealed.Gold), Gold); } }
 

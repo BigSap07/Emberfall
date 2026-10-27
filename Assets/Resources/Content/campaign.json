@@ -354,7 +354,7 @@
         },
         {
           "id": "ch1_6", "index": 6, "name": "Those Who Left", "subtitle": "They left voluntarily.",
-          "miniboss": true,
+          "miniboss": true, "answer": "front", "ward": 1.25,
           "proposed": "+the_forsaken (miniboss by filename pattern only), +lost_villager (the villagers who left), +forest_spider (pool), +outlaw_archer (pool)",
           "environment": "ember", "gold": 335, "shards": 17, "accountXp": 60,
           "firstClearGold": 610, "firstClearShards": 88, "recommendedPower": 6276,
@@ -409,7 +409,7 @@
         },
         {
           "id": "ch1_12", "index": 12, "name": "The First Echo", "subtitle": "What you believed.",
-          "boss": true,
+          "boss": true, "answer": "counter", "ward": 1.14,
           "proposed": "+hollowed_guard (strongest), +wild_bear (strongest), +hollowed_hunter (strongest), +hollowed_mage (strongest)",
           "environment": "hollow", "gold": 835, "shards": 42, "accountXp": 125,
           "firstClearGold": 1080, "firstClearShards": 160, "recommendedPower": 9639,
@@ -475,7 +475,7 @@
         },
         {
           "id": "ch2_6", "index": 6, "name": "The Old Checkpoint", "subtitle": "Arrival at an old checkpoint.",
-          "miniboss": true,
+          "miniboss": true, "answer": "front", "ward": 2.25,
           "proposed": "name; +dire_wolf ('wildlife')",
           "environment": "crossing", "gold": 1700, "shards": 85, "accountXp": 225,
           "firstClearGold": 1860, "firstClearShards": 275, "recommendedPower": 9688,
@@ -530,7 +530,7 @@
         },
         {
           "id": "ch2_12", "index": 12, "name": "The Crossing", "subtitle": "Reach the source at the Crossing.",
-          "boss": true,
+          "boss": true, "answer": "counter", "ward": 3.39,
           "proposed": "name",
           "environment": "crossing_boss", "gold": 3030, "shards": 150, "accountXp": 360,
           "firstClearGold": 7190, "firstClearShards": 1070, "recommendedPower": 10045,
@@ -596,7 +596,7 @@
         },
         {
           "id": "ch3_6", "index": 6, "name": "Entry Denied", "subtitle": "The party attempts to reach the inner city.",
-          "miniboss": true,
+          "miniboss": true, "answer": "front", "ward": 5.08,
           "proposed": "name",
           "environment": "city", "gold": 4950, "shards": 245, "accountXp": 535,
           "firstClearGold": 8180, "firstClearShards": 1220, "recommendedPower": 9986,
@@ -651,7 +651,7 @@
         },
         {
           "id": "ch3_12", "index": 12, "name": "The Heart of the City", "subtitle": "Reach the center of the new regime.",
-          "boss": true,
+          "boss": true, "answer": "counter", "ward": 7.07,
           "proposed": "name; +hollowed_captain ('strongest institutional enemies'), +hollowed_magistrate ('strongest institutional enemies'), +hollowed_physician ('strongest institutional enemies'), +deserted_watchman ('strongest institutional enemies')",
           "environment": "city_boss", "gold": 7570, "shards": 380, "accountXp": 755,
           "firstClearGold": 18700, "firstClearShards": 2800, "recommendedPower": 10150,
@@ -717,7 +717,7 @@
         },
         {
           "id": "ch4_6", "index": 6, "name": "The Buried Gates", "subtitle": "Reach the buried city's gates.",
-          "miniboss": true,
+          "miniboss": true, "answer": "front", "ward": 7.24,
           "proposed": "name; +cave_lurker (ramp fill)",
           "environment": "old_kingdom", "gold": 11000, "shards": 550, "accountXp": 1020,
           "firstClearGold": 18100, "firstClearShards": 2710, "recommendedPower": 10237,
@@ -772,7 +772,7 @@
         },
         {
           "id": "ch4_12", "index": 12, "name": "The Ancient Archive", "subtitle": "Enter the ancient archive and discover the first real evidence about the Six.",
-          "boss": true,
+          "boss": true, "answer": "counter", "ward": 7.11,
           "proposed": "name; +crypt_acolyte (ramp fill)",
           "environment": "old_kingdom_boss", "gold": 15400, "shards": 770, "accountXp": 1340,
           "firstClearGold": 37800, "firstClearShards": 5680, "recommendedPower": 10555,
@@ -838,7 +838,7 @@
         },
         {
           "id": "ch5_6", "index": 6, "name": "The Banner Still Standing", "subtitle": "First major confrontation with how conviction itself can become destructive.",
-          "miniboss": true,
+          "miniboss": true, "answer": "front", "ward": 7.18,
           "proposed": "name; +ironshield_soldier (escort; his banner's side is not stated), +border_levy (escort), +ironshield_arbalist (escort; his banner's side is not stated)",
           "environment": "divided_realm", "gold": 20900, "shards": 1040, "accountXp": 1720,
           "firstClearGold": 34100, "firstClearShards": 5120, "recommendedPower": 10645,
@@ -893,7 +893,7 @@
         },
         {
           "id": "ch5_12", "index": 12, "name": "Six Must Become One", "subtitle": "Different beliefs. Different desires.",
-          "boss": true,
+          "boss": true, "answer": "counter", "ward": 7.25,
           "proposed": "name; +ironshield_justicar ('Elite forces from both sides'), +freeblade_reaver ('Elite forces from both sides'), +war_chaplain ('Elite forces from both sides'), +oathbreaker ('Elite forces from both sides')",
           "environment": "divided_realm_boss", "gold": 27600, "shards": 1380, "accountXp": 2160,
           "firstClearGold": 67300, "firstClearShards": 10100, "recommendedPower": 10618,
@@ -959,7 +959,7 @@
         },
         {
           "id": "ch6_6", "index": 6, "name": "You Cannot All Be Right", "subtitle": "Entrance to the true sanctuary.",
-          "miniboss": true,
+          "miniboss": true, "answer": "front", "ward": 7.46,
           "proposed": "name; +sanctuary_keeper ('defenders')",
           "environment": "sanctuary", "gold": 35600, "shards": 1780, "accountXp": 2650,
           "firstClearGold": 57900, "firstClearShards": 8710, "recommendedPower": 10535,
@@ -1014,7 +1014,7 @@
         },
         {
           "id": "ch6_12", "index": 12, "name": "Preserve the Six", "subtitle": "Complete records of the Six are discovered.",
-          "boss": true,
+          "boss": true, "answer": "counter", "ward": 7.01,
           "proposed": "name; +sanctuary_champion ('Elite sanctuary defenders'), +scripture_golem ('Elite sanctuary defenders'), +veiled_custodian ('Elite sanctuary defenders'), +echo_wisp ('Elite sanctuary defenders')",
           "environment": "sanctuary_boss", "gold": 45100, "shards": 2260, "accountXp": 3220,
           "firstClearGold": 110000, "firstClearShards": 16500, "recommendedPower": 11349,
