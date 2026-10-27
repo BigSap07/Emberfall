@@ -27,6 +27,18 @@ namespace Emberfall.UI
         private const float PillWidth = 224f;
         private const float PillHeight = 68f;
 
+        /// <summary>
+        /// R82: the plate and the pills a little wider, so the name, the XP figure, the pill captions and the figures read at
+        /// 22 (the A2 floor) without meeting. The row is still about 1360 of the narrowest canvas (1821 at 1920x1200).
+        /// R82TextSwitch off keeps the old 470 and 224.
+        /// </summary>
+        private const float PlateWidthR82 = 560f;
+        private const float PillWidthR82 = 248f;
+        private const float PillCaptionWidthR82 = 104f;
+
+        private static float PlateW { get { return R82TextSwitch.Enabled ? PlateWidthR82 : PlateWidth; } }
+        private static float PillW { get { return R82TextSwitch.Enabled ? PillWidthR82 : PillWidth; } }
+
         private const float AvatarGlyphInset = 9f;
 
         public RectTransform Root;
@@ -89,11 +101,26 @@ namespace Emberfall.UI
         /// </summary>
         private void BuildRankBlock()
         {
-            _plate = EmberforgeUI.PlayerPlate("Plate", Root, PlateWidth, PlateHeight, OpenPlayerPanel);
+            _plate = EmberforgeUI.PlayerPlate("Plate", Root, PlateW, PlateHeight, OpenPlayerPanel);
             UIBuilder.Box(_plate.Root, UITheme.ScreenPadding,
                           -(UITheme.TopBarHeight - PlateHeight) * 0.5f,
-                          PlateWidth, PlateHeight, new Vector2(0f, 1f));
+                          PlateW, PlateHeight, new Vector2(0f, 1f));
             _avatarHost = _plate.AvatarHost;
+            if (R82TextSwitch.Enabled)
+            {
+                // R82: the name and the XP figure at 22 in boxes tall enough for one line of it; a long name or figure shrinks
+                // to fit its own box instead of running into the other. The rank badge's digit is pinned at 22.
+                FitPlateLineR82(_plate.Name);
+                FitPlateLineR82(_plate.Xp);
+                HubStyle.PinSizeR82(_plate.Rank, HubStyle.SmallText);
+            }
+        }
+
+        private static void FitPlateLineR82(Text line)
+        {
+            RectTransform rt = line.rectTransform;
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, HubStyle.LineBoxR82);
+            HubStyle.FitR82(line, UITheme.FontTiny - 6, HubStyle.SmallText);
         }
 
         /// <summary>
@@ -109,7 +136,7 @@ namespace Emberfall.UI
         /// </summary>
         private void BuildCurrencies()
         {
-            float step = PillWidth + UITheme.Space12;
+            float step = PillW + UITheme.Space12;
             _dustText = Pill("Dust", "DUST", -UITheme.ScreenPadding - step * 2f, UITheme.Dust, "dust");
             _goldText = Pill("Gold", "GOLD", -UITheme.ScreenPadding - step, UITheme.Gold, "gold");
             _shardText = Pill("Shards", "SHARDS", -UITheme.ScreenPadding, UITheme.Shard, "shards");
@@ -122,10 +149,10 @@ namespace Emberfall.UI
         /// </summary>
         private Text Pill(string name, string caption, float x, Color jewelTint, string purse)
         {
-            ForgePill pill = EmberforgeUI.CurrencyPill(name, Root, PillWidth, PillHeight,
+            ForgePill pill = EmberforgeUI.CurrencyPill(name, Root, PillW, PillHeight,
                                                        jewelTint, null, purse);
             UIBuilder.Box(pill.Root, x, -(UITheme.TopBarHeight - PillHeight) * 0.5f,
-                          PillWidth, PillHeight, new Vector2(1f, 1f));
+                          PillW, PillHeight, new Vector2(1f, 1f));
 
             // Hung in the pill's own left half, after the jewel, where the right-aligned figure
             // never reaches: the widest figure Format writes is five characters.
@@ -136,6 +163,14 @@ namespace Emberfall.UI
             UIBuilder.BestFit(label, UITheme.FontTiny - 8, UITheme.FontTiny - 4);
             UIBuilder.Outlined(label, Emberforge.Outline, Emberforge.StrokeThin);
             label.raycastTarget = false;
+            if (R82TextSwitch.Enabled)
+            {
+                // R82: the caption at 22 in a box wide enough for SHARDS, and the figure at the pill's own 24 instead of the
+                // scaled 21. The wider pill keeps a five character figure clear of the caption.
+                label.rectTransform.sizeDelta = new Vector2(PillCaptionWidthR82, HubStyle.LineBoxR82);
+                HubStyle.PinSizeR82(label, HubStyle.SmallText);
+                HubStyle.PinSizeR82(pill.Value, UITheme.FontSmall);
+            }
             return pill.Value;
         }
 

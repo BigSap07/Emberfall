@@ -152,6 +152,8 @@ namespace Emberfall.UI.Screens
         private const float CardBarTop = CardTitleTop + CardTitleHeight + Emberforge.Space8;
         private const float CardBarHeight = 22f;
         private const float CardSubTop = CardBarTop + CardBarHeight + 6f;
+        /// <summary>R82: the next stage line's box at 22 point (the old box is 26). It still ends above the button.</summary>
+        private const float CardSubHeightR82 = 30f;
 
         /// <summary>
         /// Deliberately NOT static, and deliberately not cached between builds. It was a static
@@ -432,6 +434,7 @@ namespace Emberfall.UI.Screens
             UIBuilder.Box(_chapterCount.rectTransform, -CardInner, -CardTitleTop, CardCountWidth, CardTitleHeight,
                           new Vector2(1f, 1f));
             UIBuilder.Outlined(_chapterCount, Emberforge.Outline, Emberforge.StrokeThin);
+            HubStyle.PinSizeR82(_chapterCount, HubStyle.SmallText);   // R82: the cleared count at 22
 
             _chapterFill = EmberforgeUI.ProgressBar("Bar", card);
             RectTransform barRoot = _chapterFill.rectTransform.parent as RectTransform;
@@ -441,8 +444,9 @@ namespace Emberfall.UI.Screens
             _continueSub = EmberforgeUI.Label("Sub", card, "", HubStyle.FontCaption,
                                               Emberforge.TextBody, TextAnchor.UpperCenter);
             UIBuilder.Box(_continueSub.rectTransform, 0f, -CardSubTop,
-                          CardWidth - CardInner * 2f, 26f, new Vector2(0.5f, 1f));
+                          CardWidth - CardInner * 2f, R82TextSwitch.Enabled ? CardSubHeightR82 : 26f, new Vector2(0.5f, 1f));
             UIBuilder.Outlined(_continueSub, Emberforge.Outline, Emberforge.StrokeThin);
+            HubStyle.PinSizeR82(_continueSub, HubStyle.SmallText);   // R82: the next stage line at 22, in the taller box
 
             // The one primary button on the Hub. The only other Ember-orange button anywhere in
             // this screen's four layers is CLAIM inside the idle popup, which is the primary
@@ -454,6 +458,7 @@ namespace Emberfall.UI.Screens
                           CardWidth - CardInner * 2f,
                           HubStyle.TouchMin, new Vector2(0.5f, 0f));
             _continueButton.OnClick(Gated("hub.card.Campaign", OpenCampaign));
+            HubStyle.PinSizeR82(_continueButton.Label, HubStyle.FontButton);   // R82: the button's own 24, not the scaled 21
         }
 
         /// <summary>
@@ -686,6 +691,7 @@ namespace Emberfall.UI.Screens
                           new Vector2(0f, 0f));
             UIBuilder.Outlined(stamp, Emberforge.Outline, Emberforge.StrokeThin);
             stamp.raycastTarget = false;
+            HubStyle.PinSizeR82(stamp, HubStyle.SmallText);   // R82: the build stamp at 22
         }
 
         /// <summary>

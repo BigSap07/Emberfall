@@ -646,6 +646,7 @@ namespace Emberfall.UI.Screens
             UIBuilder.Box(_statusNote.rectTransform, 0f, -8f, 1600f, 26f, new Vector2(0.5f, 1f));
             UIBuilder.BestFit(_statusNote, UITheme.FontTiny - 5, UITheme.FontTiny);
             UIBuilder.Outlined(_statusNote, Emberforge.Outline, Emberforge.StrokeThin);
+            if (R82TextSwitch.Enabled) PlaceStatusR82();
 
             // The points meter, on the left, and only on the convert tab. A conversion is bought
             // with a TOTAL rather than with a count of heroes - the fodder table prices a body by
@@ -680,6 +681,43 @@ namespace Emberfall.UI.Screens
             if (FusionCeremonySwitch.Enabled || AscensionCeremonySwitch.Enabled)
                 _hold = HoldToCommit.Attach(_actButton, 560f, 88f, A2Kit.StarGold, CanCommitHold, CommitHold);
         }
+
+        /// <summary>
+        /// R82: the hint and the blocker line, at 22, in the bar's left part only. The old line was a 1600 wide centred box
+        /// that ran under CLEAR (F1) and was best fit down to 15. Now it is stretched from the left pad to just short of the
+        /// first button (CLEAR on the convert tab, the act button on the ascend tab, set by FitStatusR82 on every Rebuild),
+        /// above the points bar, and a long blocker wraps to a second line instead of shrinking. Switch off keeps the old box.
+        /// </summary>
+        private void PlaceStatusR82()
+        {
+            RectTransform rt = _statusNote.rectTransform;
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.offsetMin = new Vector2(UITheme.ScreenPadding, -(StatusTopR82 + StatusHeightR82));
+            rt.offsetMax = new Vector2(-StatusRightConvertR82, -StatusTopR82);
+            _statusNote.resizeTextForBestFit = false;
+            _statusNote.fontSize = StatusSizeR82;
+            _statusNote.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _statusNote.verticalOverflow = VerticalWrapMode.Overflow;
+            _statusNote.lineSpacing = 0.9f;
+            _statusNote.alignment = TextAnchor.MiddleLeft;
+        }
+
+        private void FitStatusR82()
+        {
+            RectTransform rt = _statusNote.rectTransform;
+            rt.offsetMax = new Vector2(-(_convertTab ? StatusRightConvertR82 : StatusRightAscendR82), rt.offsetMax.y);
+        }
+
+        private const int StatusSizeR82 = 22;
+        private const float StatusTopR82 = 4f;
+        private const float StatusHeightR82 = 54f;
+        private const float StatusGapR82 = 24f;
+        /// <summary>From the bar's right edge to the hint's right edge: past the act button (560) and CLEAR (260, 20 apart).</summary>
+        private const float StatusRightConvertR82 = UITheme.ScreenPadding + 580f + 260f + StatusGapR82;
+        /// <summary>From the bar's right edge to the hint's right edge on the ascend tab, which has only the act button.</summary>
+        private const float StatusRightAscendR82 = UITheme.ScreenPadding + 560f + StatusGapR82;
 
         // ------------------------------------------------------------------ show and repaint
 
@@ -796,6 +834,7 @@ namespace Emberfall.UI.Screens
             _clearButton.Root.gameObject.SetActive(_convertTab);
             _pointsRoot.gameObject.SetActive(_convertTab);
             _pointsLabel.gameObject.SetActive(_convertTab);
+            if (R82TextSwitch.Enabled) FitStatusR82();
             if (_hold != null) _hold.SetActive(_convertTab ? ConvertHolds : AscendHolds);
 
             if (_convertTab) RefreshConvert();

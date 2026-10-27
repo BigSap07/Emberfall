@@ -312,10 +312,32 @@ namespace Emberfall.UI.Screens
                 bool inSkin = false;
                 for (Transform up = r.parent; up != null && up != _body; up = up.parent) if (up.name.StartsWith("Skin_")) inSkin = true;
                 if (!inSkin) continue;
+                if (R82TextSwitch.Enabled && r.name == "Owned") { OwnedMarkR82(r); continue; }
                 r.sizeDelta = new Vector2(r.sizeDelta.x, 64f);
                 A2Wrap(r.GetComponentInChildren<Text>(true));
             }
         }
+
+        /// <summary>
+        /// R82: the owned skin's dark chip ("YOURS  -  WEAR IT ON THE HERO SCREEN" in two wrapped lines) becomes the light A2
+        /// done mark, a check and YOURS, over one quiet line that says where to wear it, in the same slot on the cream card.
+        /// The chip is hidden, not removed, so nothing that looks it up by name breaks. Switch off keeps the chip.
+        /// </summary>
+        private static void OwnedMarkR82(RectTransform chip)
+        {
+            chip.gameObject.SetActive(false);
+            RectTransform body = chip.parent as RectTransform;
+            float width = chip.sizeDelta.x;
+            RectTransform mark = DoneMarkA2("OwnedMark", body, OwnedWordR82, 26);
+            UIBuilder.Box(mark, 16f, 16f + HubStyle.LineBoxR82 + 2f, width, 34f, new Vector2(0f, 0f));
+            Text hint = A2Kit.Label("OwnedHint", body, OwnedHintR82, StorePick.MinTextSize, A2Kit.InkSoft, TextAnchor.MiddleLeft, A2Kit.BodyBold);
+            UIBuilder.Box(hint.rectTransform, 16f, 16f, width, HubStyle.LineBoxR82, new Vector2(0f, 0f));
+            UIBuilder.BestFit(hint, StorePick.MinTextSize, StorePick.MinTextSize);
+        }
+
+        private const string OwnedWordR82 = "YOURS";
+        private const float PackNameSpacingR82 = 0.85f;
+        private const string OwnedHintR82 = "Wear it on the hero screen.";
 
         /// <summary>
         /// The hero and relic pickers at the floor: a dark panel behind them so the gold and white lettering keeps its
@@ -580,6 +602,17 @@ namespace Emberfall.UI.Screens
             Text limit = A2Kit.Label("Limit", row, o.LimitLabel, StorePick.MinTextSize, A2Kit.InkSoft, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             StripTop(limit.rectTransform, textLeft, textRight, 44f, 28f);
             UIBuilder.BestFit(limit, StorePick.MinTextSize, StorePick.MinTextSize);
+            if (R82TextSwitch.Enabled)
+            {
+                // R82: a name too long for one line at the floor ("WAYFARER'S ROAD PREMIUM") lost its last word in a 38 high
+                // box. The limit line under it never drew (a 28 high box is less than one line of 22, so best fit draws
+                // nothing), and the detail card already says the limit beside the price. So the blank limit is hidden and
+                // the name takes the row's height, top aligned as before, and wraps to a second line instead.
+                limit.gameObject.SetActive(false);
+                StripTop(name.rectTransform, textLeft, textRight, 6f, StorePick.RowHeight - 10f);
+                name.alignment = TextAnchor.UpperLeft;
+                name.lineSpacing = PackNameSpacingR82;
+            }
         }
 
         // ------------------------------------------------------------------ the detail card

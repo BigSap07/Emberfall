@@ -104,6 +104,7 @@ namespace Emberfall.EditorTools
                           + " names=" + names;
             if (r.Primary > 1) Debug.LogWarning(line + " MORE THAN ONE PRIMARY");
             else Debug.Log(line);
+            A2AuditCheck.Report(captureFile);   // R82: the text and touch floors, one A2AUDIT line per capture
         }
 
         private static bool IsEmber(Color c)

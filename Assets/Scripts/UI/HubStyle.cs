@@ -298,6 +298,38 @@ namespace Emberfall.UI
             label.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
+        /// <summary>
+        /// R82: PinSize for the Hub text P1 left under 22 (the card's lines, the chest bubble, the build stamp, the top bar's
+        /// figures). The same exact size with no shrinking, behind R82TextSwitch. Does nothing with the switch off.
+        /// </summary>
+        public static void PinSizeR82(Text label, int size)
+        {
+            if (!Emberfall.Core.Session.R82TextSwitch.Enabled || label == null) return;
+            label.resizeTextForBestFit = false;
+            label.fontSize = size;
+            label.horizontalOverflow = HorizontalWrapMode.Overflow;
+            label.verticalOverflow = VerticalWrapMode.Overflow;
+        }
+
+        /// <summary>
+        /// R82: a label that reads at `size` and only shrinks (to `min`) when its own string is too wide for its box, so a long
+        /// player name or a large figure gets smaller instead of losing its tail. The box must be at least LineBoxR82 high, or
+        /// the fit shrinks a short string too. Does nothing with the switch off.
+        /// </summary>
+        public static void FitR82(Text label, int min, int size)
+        {
+            if (!Emberfall.Core.Session.R82TextSwitch.Enabled || label == null) return;
+            label.fontSize = size;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = min;
+            label.resizeTextMaxSize = size;
+        }
+
+        /// <summary>R82: one line of 22 point text needs a box this high, or best fit shrinks it.</summary>
+        public const float LineBoxR82 = 32f;
+
         /// <summary>The nav caption's box height: the old 24, or NavCaptionHeightP1 with the polish switch on.</summary>
         public static float NavCaptionBoxHeight
         {

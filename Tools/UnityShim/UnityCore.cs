@@ -166,6 +166,7 @@ namespace UnityEngine
         public float xMax { get { return x + width; } }
         public float yMax { get { return y + height; } }
         public Vector2 center { get { return new Vector2(x + width * 0.5f, y + height * 0.5f); } }
+        public static Rect MinMaxRect(float xmin, float ymin, float xmax, float ymax) { return new Rect(xmin, ymin, xmax - xmin, ymax - ymin); }
         public static bool operator ==(Rect a, Rect b) { return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height; }
         public static bool operator !=(Rect a, Rect b) { return !(a == b); }
         public override bool Equals(object other) { return other is Rect && this == (Rect)other; }
@@ -266,6 +267,16 @@ namespace UnityEngine
 
     // ------------------------------------------------------------------ scene graph
 
+    public struct UIVertex { public Vector3 position; }
+
+    public class TextGenerator
+    {
+        public int fontSizeUsedForBestFit { get { return 0; } }
+        public int characterCount { get { return 0; } }
+        public int characterCountVisible { get { return 0; } }
+        public System.Collections.Generic.IList<UIVertex> verts { get { return new UIVertex[0]; } }
+    }
+
     public class Component : Object
     {
         public Transform transform { get { return null; } }
@@ -277,6 +288,7 @@ namespace UnityEngine
         public T[] GetComponentsInChildren<T>() where T : class { return new T[0]; }
         public T[] GetComponentsInChildren<T>(bool includeInactive) where T : class { return new T[0]; }
         public T GetComponentInParent<T>() where T : class { return null; }
+        public T[] GetComponentsInParent<T>() where T : class { return new T[0]; }
     }
 
     public class Behaviour : Component

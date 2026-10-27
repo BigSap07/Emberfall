@@ -443,6 +443,9 @@ namespace Emberfall.DevHarness
             CheckR76ArtImport(contentDir);
             // P1: the Hub small text, the Events Track spacing and the Marksman chip (P1PolishChecks.cs).
             CheckP1Polish(contentDir);
+
+            // R82: the Hub and top bar text at 22 and the clips P1 left open (R82TextChecks.cs).
+            CheckR82Text(contentDir);
             // F1: the fusion ceremony, hold to commit and the shared ceremony player (F1CeremonyChecks.cs).
             CheckF1Ceremony(contentDir);
             // F2: the ascension ceremony, F1's player on the ascend tab (F2CeremonyChecks.cs).
