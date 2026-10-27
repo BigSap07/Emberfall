@@ -289,12 +289,16 @@ namespace Emberfall.EditorTools
                       + _result.Events.Count + ", rounds " + _result.Rounds + ", big hits " + _bigHits.Count);
         }
 
-        /// <summary>Hero blows worth slowing down for: crits and skill damage in the part of the fight the shot reaches, each led
-        /// in from just before its attack or cast so the slow motion is already on for the wind-up.</summary>
+        /// <summary>Hero blows worth slowing down for: the heaviest squad hits in the part of the fight the shot reaches (crits and
+        /// skill hits first), one per attack or cast, each led in from just before that action so the slow motion is already on for
+        /// the wind-up.</summary>
         private void FindBigHits()
         {
+            List<int> hits = new List<int>();
+            List<int> leads = new List<int>();
+            List<int> weight = new List<int>();
             bool inSkill = false;
-            int lead = -1;
+            int lead = -1, crits = 0, skills = 0;
             for (int e = 0; e < _result.Events.Count && e <= ReachableEvents; e++)
             {
                 BattleEvent ev = _result.Events[e];
@@ -303,13 +307,25 @@ namespace Emberfall.EditorTools
                 if (ev.Type != BattleEventType.Damage || lead < 0) continue;
                 UnitSnapshot src = _result.FindUnit(ev.SourceId);
                 if (src == null || !src.IsPlayer) continue;
-                if (!ev.Critical && !inSkill) continue;
-                // One blow per action: the first crit or skill hit of an attack or cast, led in from one event before it.
                 int from = Mathf.Max(0, lead - 1);
-                if (_bigLeads.Count > 0 && _bigLeads[_bigLeads.Count - 1] == from) continue;
-                _bigHits.Add(e);
-                _bigLeads.Add(from);
+                if (leads.Count > 0 && leads[leads.Count - 1] == from) continue;
+                if (ev.Critical) crits++;
+                if (inSkill) skills++;
+                hits.Add(e);
+                leads.Add(from);
+                weight.Add(ev.Value * (ev.Critical || inSkill ? 2 : 1));
             }
+            List<int> sorted = new List<int>(weight);
+            sorted.Sort();
+            int bar = sorted.Count > 0 ? sorted[(sorted.Count * 3) / 4] : int.MaxValue;
+            for (int i = 0; i < hits.Count; i++)
+            {
+                if (weight[i] < bar) continue;
+                _bigHits.Add(hits[i]);
+                _bigLeads.Add(leads[i]);
+            }
+            Debug.Log("CINEMATIC: squad blows in reach " + hits.Count + " (crits " + crits + ", skill hits " + skills
+                      + "), weight bar " + bar + ", picked " + _bigHits.Count);
         }
 
         private static bool Drawn(HeroDef def)
@@ -1050,10 +1066,10 @@ namespace Emberfall.EditorTools
                           + ", played " + screen.PlayedEventIndex + " of " + screen.EventCount);
             }
             float s = Ease((t - BattleFrom) / (FusionFrom - BattleFrom));
-            // A push held on the frame's bottom-left corner, where the squad stands: the crop comes off the sky and the enemy
-            // side, so the heroes grow and the enemies stay a dark mass at the right edge.
-            float zoom = Mathf.Lerp(0.8f, 0.7f, s);
-            float dx = -(1f - zoom) * _orthoHome * _cam.aspect;
+            // A slow push that leans toward the squad's side and comes mostly off the sky: the heroes grow while both lines and
+            // the numbers over the enemies stay in frame.
+            float zoom = Mathf.Lerp(0.9f, 0.8f, s);
+            float dx = -(1f - zoom) * _orthoHome * _cam.aspect * 0.3f;
             float dy = -(1f - zoom) * _orthoHome * 0.85f;
             _cam.orthographicSize = _orthoHome * zoom;
             _cam.transform.localPosition = _camHome + _cam.transform.localRotation * new Vector3(dx, dy, 0f);
