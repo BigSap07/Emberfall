@@ -293,7 +293,10 @@ namespace Emberfall.DevHarness
                     {
                         int w0, b0;
                         session.ResumePointFor(stage, out w0, out b0);
-                        fr.Probes += FeelProbe(db, session, run, stage, w0, b0, v, warded ? curve : 1f, answerKind, readKind, dominant, walledSittings);
+                        // The probe's engaged candidate read the answer in every variant before R86 (A included), so only G2
+                        // takes it away; A, E0 and G stay the walks R81 measured.
+                        fr.Probes += FeelProbe(db, session, run, stage, w0, b0, v, warded ? curve : 1f, answerKind,
+                                               v.NoPreview ? 0 : answerKind, dominant, walledSittings);
                     }
                     int levels;
                     SpendGold(session, out levels, run.Now);
@@ -699,7 +702,7 @@ namespace Emberfall.DevHarness
             int fights = 0;
             List<string[]> lines = new List<string[]>();
             lines.Add((string[])p.Team.Clone());
-            // The engaged line as the player would pick it (readKind: the answer read from the preview, or 0 without one);
+            // The engaged line as the player would pick it (readKind: the answer read from the preview, 0 in G2);
             // answerKind is the wall's rule, which the scored fights meet either way.
             FeelChooseLine(s, run, dominant, readKind, stage); FeelOrderFormation(p, readKind == 2); lines.Add((string[])p.Team.Clone());
             FeelChooseLine(s, run, dominant, 1, stage); FeelOrderFormation(p, false); lines.Add((string[])p.Team.Clone());
