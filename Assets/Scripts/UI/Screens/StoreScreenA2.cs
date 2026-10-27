@@ -599,16 +599,20 @@ namespace Emberfall.UI.Screens
             Text name = A2Kit.Label("Name", row, o.Name.ToUpperInvariant(), 30, A2Kit.Ink, TextAnchor.MiddleLeft, A2Kit.Display);
             StripTop(name.rectTransform, textLeft, textRight, 6f, 38f);
             UIBuilder.BestFit(name, StorePick.MinTextSize, 30);
-            if (R82TextSwitch.Enabled && string.IsNullOrEmpty(o.LimitLabel))
-            {
-                // R82: a name too long for one line at the floor ("WAYFARER'S ROAD PREMIUM") lost its last word in a 38 high
-                // box. With no limit line under it, the name takes the row's height and wraps to a second line instead.
-                StripTop(name.rectTransform, textLeft, textRight, 4f, StorePick.RowHeight - 8f);
-                name.lineSpacing = PackNameSpacingR82;
-            }
             Text limit = A2Kit.Label("Limit", row, o.LimitLabel, StorePick.MinTextSize, A2Kit.InkSoft, TextAnchor.MiddleLeft, A2Kit.BodyBold);
             StripTop(limit.rectTransform, textLeft, textRight, 44f, 28f);
             UIBuilder.BestFit(limit, StorePick.MinTextSize, StorePick.MinTextSize);
+            if (R82TextSwitch.Enabled)
+            {
+                // R82: a name too long for one line at the floor ("WAYFARER'S ROAD PREMIUM") lost its last word in a 38 high
+                // box. The limit line under it never drew (a 28 high box is less than one line of 22, so best fit draws
+                // nothing), and the detail card already says the limit beside the price. So the blank limit is hidden and
+                // the name takes the row's height, top aligned as before, and wraps to a second line instead.
+                limit.gameObject.SetActive(false);
+                StripTop(name.rectTransform, textLeft, textRight, 6f, StorePick.RowHeight - 10f);
+                name.alignment = TextAnchor.UpperLeft;
+                name.lineSpacing = PackNameSpacingR82;
+            }
         }
 
         // ------------------------------------------------------------------ the detail card

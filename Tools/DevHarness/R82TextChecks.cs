@@ -78,8 +78,10 @@ namespace Emberfall.DevHarness
                   && events.Contains("private const float A2QuestRow = 60f;"), "EVENTS: the quest line's spacing changes only with the switch on, and the row stays 60");
 
             // Group 5: the pack name and the audit.
-            Check(store.Contains("if (R82TextSwitch.Enabled && string.IsNullOrEmpty(o.LimitLabel))") && store.Contains("StripTop(name.rectTransform, textLeft, textRight, 6f, 38f);")
-                  && store.Contains("private const float PackNameSpacingR82 = 0.85f;"), "STORE: a pack name with no limit line takes the row height only with the switch on; otherwise the old 38 high box");
+            Check(store.Contains("StripTop(name.rectTransform, textLeft, textRight, 6f, 38f);") && store.Contains("StripTop(limit.rectTransform, textLeft, textRight, 44f, 28f);")
+                  && store.Contains("private const float PackNameSpacingR82 = 0.85f;"), "ROLLBACK: with the switch off a pack row keeps the old 38 high name box and 28 high limit box");
+            Check(store.Contains("limit.gameObject.SetActive(false);") && store.Contains("StripTop(name.rectTransform, textLeft, textRight, 6f, StorePick.RowHeight - 10f);")
+                  && store.Contains("name.alignment = TextAnchor.UpperLeft;"), "STORE: with the switch on the blank limit line is hidden and the name wraps in the row height, top aligned");
             Check(audit.Contains("public const int TextFloor = 22;") && audit.Contains("public const int TouchFloor = 48;") && audit.Contains("if (DrawsOver(t.transform, b)) continue;"),
                   "AUDIT: A2AuditCheck reads the 22 and 48 floors, and an overlap counts only when the button draws over the text");
             Check(audit.StartsWith("#if UNITY_EDITOR"), "AUDIT: the audit is editor only");

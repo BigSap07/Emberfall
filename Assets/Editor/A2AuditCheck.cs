@@ -133,7 +133,8 @@ namespace Emberfall.EditorTools
             return p.x >= c[0].x - 1f && p.x <= c[2].x + 1f && p.y >= c[0].y - 1f && p.y <= c[2].y + 1f;
         }
 
-        /// <summary>The generator drew fewer visible characters than the string has: a line (or a tail) fell off the box.</summary>
+        /// <summary>The generator drew fewer visible characters than the string has: a line (or a tail) fell off the box, or
+        /// all of it did.</summary>
         private static bool Truncated(Text t)
         {
             if (t.verticalOverflow == VerticalWrapMode.Overflow && t.horizontalOverflow == HorizontalWrapMode.Overflow) return false;
@@ -142,7 +143,9 @@ namespace Emberfall.EditorTools
             int want = 0;
             for (int i = 0; i < s.Length; i++) if (!char.IsWhiteSpace(s[i])) want++;
             TextGenerator g = t.cachedTextGenerator;
-            if (g.characterCount == 0) return false;
+            // a shown text has been through its rebuild, so a generator with no characters drew nothing at all: a box
+            // shorter than one line at the best fit minimum (the Store pack rows' limit line was one)
+            if (g.characterCount == 0) return want > 0;
             int got = 0;
             int n = Mathf.Min(g.characterCountVisible, s.Length);
             for (int i = 0; i < n; i++) if (!char.IsWhiteSpace(s[i])) got++;
