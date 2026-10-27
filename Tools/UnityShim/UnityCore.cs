@@ -579,6 +579,7 @@ namespace UnityEngine
         public void SetPixel(int x, int y, Color color) { }
         public void SetPixels(Color[] colors) { }
         public void SetPixels32(Color32[] colors) { }
+        public byte[] GetRawTextureData() { return new byte[0]; }
         public Color GetPixel(int x, int y) { return Color.white; }
         public void ReadPixels(Rect source, int destX, int destY) { }
         public void Apply() { }
@@ -601,6 +602,7 @@ namespace UnityEngine
         public static byte[] EncodeToJPG(this Texture2D tex) { return new byte[0]; }
         public static byte[] EncodeToJPG(this Texture2D tex, int quality) { return new byte[0]; }
         public static bool LoadImage(this Texture2D tex, byte[] data) { return true; }
+        public static byte[] EncodeArrayToJPG(byte[] array, UnityEngine.Experimental.Rendering.GraphicsFormat format, uint width, uint height, uint rowBytes, int quality) { return new byte[0]; }
     }
 
     public sealed class RenderTexture : Texture
@@ -878,6 +880,13 @@ namespace UnityEngine
     {
         public static void CaptureScreenshot(string filename) { }
         public static void CaptureScreenshot(string filename, int superSize) { }
+        public static Texture2D CaptureScreenshotAsTexture() { return null; }
+        public static Texture2D CaptureScreenshotAsTexture(int superSize) { return null; }
+    }
+
+    public static class Graphics
+    {
+        public static void Blit(Texture source, RenderTexture dest) { }
     }
 }
 

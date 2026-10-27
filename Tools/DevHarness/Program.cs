@@ -464,6 +464,8 @@ namespace Emberfall.DevHarness
             CheckR81AnswerWalls(content, contentDir);
             // R86: no screen names a wall's answer; R81's lines behind AnswerWallLinesSwitch, off as shipped (R86NoGuideChecks.cs).
             CheckR86NoGuide(content, contentDir);
+            // R88: the trailer renders only when Screen:Cinematic is asked for, and the rollback (R88CinematicChecks.cs).
+            CheckR88Cinematic(content, contentDir);
             // R83: a new player's first fifteen minutes walked headless, and the first run polish switch (R83FirstRunChecks.cs).
             CheckR83FirstRunWalk(content);
             CheckR83Polish(content, contentDir);

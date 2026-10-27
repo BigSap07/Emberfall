@@ -53,7 +53,7 @@ namespace Emberfall.EditorTools
     /// resetting.
     /// </summary>
     [InitializeOnLoad]
-    public static class PlayModeScreenshot
+    public static partial class PlayModeScreenshot
     {
         private const string ActiveKey = "PlayModeScreenshot.Active";
         private const string TargetKey = "PlayModeScreenshot.Target";
@@ -3880,6 +3880,7 @@ namespace Emberfall.EditorTools
             if (IsF1Target(name)) { PumpF1(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (IsF2Target(name)) { PumpF2(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             if (TapTests.IsTarget(name)) { TapTests.Pump(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
+            if (IsCinematicTarget(name)) { PumpCinematic(app, name, frame, Math.Min(slot, list.Length - 1)); return; }
             // R24: BattleSkin is Battle with Azure Kael, an owned test skin, worn by the line's first hero.
             bool skinBattle = name == "BattleSkin";
             if (skinBattle) name = "Battle";

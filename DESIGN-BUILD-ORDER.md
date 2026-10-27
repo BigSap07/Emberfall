@@ -2209,6 +2209,15 @@ levelled and geared to each shipped stage's recommended power, at 12 battles a s
 A room proves a rule can work; this says whether a playtester will ever see it. Run it with
 `--check CheckArenaMatrix`.
 
+**The Closed Alpha trailer (R88)** is an editor capture target, not a game feature. `Screen:Cinematic` (or
+`Screen:CinematicS<seed>`, default seed 8801) renders 60 s at 30 fps, frame by frame, through `CinematicDirector`
+in `Assets/Editor/CinematicTrailer.cs`. It shows the intro, a real replayed 5v5 fight with two slow-motion blows, the
+CeremonyPlayer fusion and ascension, the wall and the title. The frames go to `D:\Emberfall\Builds\Trailer\frames`.
+The rebuild recipe, the environment variables and the encode are in `handoff\R88-CINEMATIC\README.md`, and the
+music cue sheet is in `Builds\Trailer\CUE-SHEET.md`. `CheckR88Cinematic` proves the switch (`CinematicTarget`)
+routes only the trailer names, and that nothing under `Assets/Scripts` refers to it. No gameplay, content or save
+is touched.
+
 ### Build targets
 
 A Windows desktop player builds today through `EmberfallBuild.BuildWindows`, Mono rather than
