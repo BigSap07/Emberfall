@@ -37,6 +37,7 @@ namespace Emberfall.UI.Screens
 
         private AudioSettingsCard _audioCard;
         private RemindersCard _remindersCard;
+        private RectTransform _deviceLogCard;
         private UIButton _fastSummonButton;
         private Text _fastSummonNote;
         private UIButton _screenShakeButton;
@@ -251,6 +252,7 @@ namespace Emberfall.UI.Screens
         private void BuildDeviceLogCard(RectTransform parent)
         {
             RectTransform card = Card(parent, 190f);
+            _deviceLogCard = card;
             Heading(card, "DEVICE LOG");
 
             UIButton copy = EmberforgeUI.Button("CopyDeviceLogPath", card, "COPY PATH", HubStyle.FontButton,
@@ -464,6 +466,17 @@ namespace Emberfall.UI.Screens
             // The card's pivot is its middle, so its anchored position is the middle of it: its top edge is half a height
             // above that. Scrolled by the middle instead, the page opened at the bottom of the card.
             float cardTop = card.anchoredPosition.y + card.rect.height * (1f - card.pivot.y);
+            content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Max(0f, -cardTop - 8f));
+        }
+
+        /// <summary>For the capture tool: the page scrolled so the DEVICE LOG card is at the top of the view.</summary>
+        public void ScrollToDeviceLogForCapture()
+        {
+            if (_scroll == null || _deviceLogCard == null) return;
+            Canvas.ForceUpdateCanvases();
+            RectTransform content = _scroll.content;
+            // Measured from the card's top edge, as ScrollToRemindersForCapture does.
+            float cardTop = _deviceLogCard.anchoredPosition.y + _deviceLogCard.rect.height * (1f - _deviceLogCard.pivot.y);
             content.anchoredPosition = new Vector2(content.anchoredPosition.x, Mathf.Max(0f, -cardTop - 8f));
         }
 

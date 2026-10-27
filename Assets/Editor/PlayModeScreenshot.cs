@@ -3598,6 +3598,8 @@ namespace Emberfall.EditorTools
                     case "Settings": id = ScreenId.Settings; break;
                     // The same page scrolled to its foot: the Credits card is below the fold.
                     case "SettingsCredits": id = ScreenId.Settings; break;
+                    // The same page scrolled to the DEVICE LOG card (R78), which sits just above YOUR SAVE.
+                    case "SettingsDeviceLog": id = ScreenId.Settings; break;
                     case "Guild": id = ScreenId.Guild; break;
                     case "GuildRequests": id = ScreenId.GuildRequests; break;
                     case "GuildChat": id = ScreenId.GuildChat; break;
@@ -5858,6 +5860,7 @@ namespace Emberfall.EditorTools
             if (IsR63Target(name) && GameApp.Instance != null) LogR63(GameApp.Instance, name);
             if (IsR64Target(name) && GameApp.Instance != null) LogR64(GameApp.Instance, name);
             if (name == "SettingsCredits" && GameApp.Instance != null) GameApp.Instance.Router.Settings.ScrollToEndForCapture();
+            if (name == "SettingsDeviceLog" && GameApp.Instance != null) GameApp.Instance.Router.Settings.ScrollToDeviceLogForCapture();
             ButtonHierarchyCheck.Report(file);   // R53: one BUTTONCHECK line per capture, read by Tools/button-check-table.ps1
             ScreenCapture.CaptureScreenshot(OutputPath(file), 1);
             Debug.Log("PlayModeScreenshot: requested " + file);
