@@ -2216,7 +2216,10 @@ CeremonyPlayer fusion and ascension, the wall and the title. The frames go to `D
 The rebuild recipe, the environment variables and the encode are in `handoff\R88-CINEMATIC\README.md`, and the
 music cue sheet is in `Builds\Trailer\CUE-SHEET.md`. `CheckR88Cinematic` proves the switch (`CinematicTarget`)
 routes only the trailer names, and that nothing under `Assets/Scripts` refers to it. No gameplay, content or save
-is touched.
+is touched. Since R89 the trailer's `Sprite2D` turns a figure by the way its sheet is drawn (`HeroDrawnFacingRight`,
+`EnemyDrawnFacingRight`), squad right and shape left, and never by `UnitRig.SpriteFlipped`, which is for the battle
+quad seen from behind and mirrored every trailer figure when it was fed to a flat image. At the wall the squad falls
+at 44.5 s, stays down to 46.3 s, then rises through a short dip toward black and is lit by 47.4 s.
 
 ### Build targets
 
