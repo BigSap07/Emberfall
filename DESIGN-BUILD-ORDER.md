@@ -62,7 +62,12 @@ about reasoning.
   fitted to its tile and on an aspect backdrop, on the Hero Detail Stats and Skills tabs;
   `P1PolishSwitch` (`EMBERFALL_P1POLISH_OFF`) sets the Hub's rail, nav and map captions at 22
   (`HubStyle.PinSize`), spreads the Events Track quest pane (`EventsGapFit`) and draws the Marksman
-  role chip light with a dark mark (`FormationScreen.DressRoleChip`). Every
+  role chip light with a dark mark (`FormationScreen.DressRoleChip`); `R82TextSwitch`
+  (`EMBERFALL_R82_TEXT_OFF`) sets the rest of the Hub's small text and the top bar (`HudTopBar`, a
+  wider plate and pills) at 22 (`HubStyle.PinSizeR82`, `HubStyle.FitR82`), turns the owned skin chip
+  into a light done mark (`StoreScreenA2`), moves the Fusion hint clear of CLEAR
+  (`FusionScreen.PlaceStatusR82`) and keeps the second quest line and a long pack name. The editor
+  probe `A2AuditCheck` logs every text under 22 and target under 48 on every capture. Every
   other screen (Hub, Campaign, Battle, Summon, Forge, Armory, Quartermaster, the Guild pages,
   Account, Settings and the rest) keeps the earlier Emberforge look under the A2 skin. Every
   `ScreenId` has at least one capture target.
