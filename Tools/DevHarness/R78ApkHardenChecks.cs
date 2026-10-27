@@ -87,6 +87,28 @@ namespace Emberfall.DevHarness
             string cap = R78Read(root, "Assets/Editor/ApkTextureCap.cs");
             Check(cap.Contains("EditorUserBuildSettings.overrideMaxTextureSize") && !cap.Contains("TextureImporter") && !cap.Contains("SaveAndReimport"),
                   "BUILD: the cap is Unity's Library-held import override; no importer is edited and no .meta is written");
+
+            // The sheet format: a battle sheet packs as ASTC 8x8 while the cap is applied, and only a battle sheet.
+            Check(ApkTexturePolicy.SheetFormatApplies("Assets/Resources/Sprites/Units/ember_knight/idle.png")
+                  && ApkTexturePolicy.SheetFormatApplies("Assets\\Resources\\Sprites\\Units\\ember_knight\\idle.PNG")
+                  && !ApkTexturePolicy.SheetFormatApplies("Assets/Resources/Sprites/Units/ember_knight/idle.json")
+                  && !ApkTexturePolicy.SheetFormatApplies("Assets/Resources/Backgrounds/hub.png")
+                  && !ApkTexturePolicy.SheetFormatApplies(null) && ApkTexturePolicy.SheetFormatName == "ASTC 8x8",
+                  "SHEET: only a PNG under " + ApkTexturePolicy.SheetFolder + " packs as " + ApkTexturePolicy.SheetFormatName + " in the capped build");
+            string sheet = R78Read(root, "Assets/Editor/ApkSheetFormat.cs");
+            int gate = sheet.IndexOf("if (!ApkTextureCap.Active) return;", StringComparison.Ordinal);
+            int depends = sheet.IndexOf("context.DependsOnCustomDependency(Dependency);", StringComparison.Ordinal);
+            int format = sheet.IndexOf("android.format = TextureImporterFormat.ASTC_8x8;", StringComparison.Ordinal);
+            Check(sheet.Contains("void OnPreprocessTexture()") && sheet.Contains("ApkTexturePolicy.SheetFormatApplies(assetPath)")
+                  && depends > 0 && gate > depends && format > gate && sheet.Contains("!android.overridden")
+                  && !sheet.Contains("SaveAndReimport") && !sheet.Contains("SetDirty") && !sheet.Contains("WriteImportSettings"),
+                  "SHEET: ApkSheetFormat changes the Android format in its preprocessor only while the cap is applied, and only a sheet that already overrides Android; nothing saves an importer");
+            int applyAt = cap.IndexOf("public static int Apply(", StringComparison.Ordinal);
+            int restoreAt = cap.IndexOf("public static void Restore(", StringComparison.Ordinal);
+            int onAt = applyAt < 0 ? -1 : cap.IndexOf("ApkSheetFormat.Register(true);", applyAt, StringComparison.Ordinal);
+            int offAt = restoreAt < 0 ? -1 : cap.IndexOf("ApkSheetFormat.Register(false);", restoreAt, StringComparison.Ordinal);
+            Check(onAt > applyAt && offAt > restoreAt && cap.Contains("File.Exists(NoteRelative)"),
+                  "ROLLBACK: Apply switches the sheet dependency on and Restore switches it off, so the sheets reimport as their own ASTC 6x6 with the cap");
             string script = R78Read(root, "Tools/build-android.ps1");
             Check(script.Contains("[switch]$FullResTextures") && script.Contains("\"-emberfallFullResTextures\"") &&
                   ApkTexturePolicy.FullResArgument == "-emberfallFullResTextures", "SCRIPT: build-android.ps1 -FullResTextures passes the rollback argument");

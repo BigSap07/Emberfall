@@ -19,7 +19,7 @@ namespace Emberfall.EditorTools
     /// A session that dies before it restores leaves a note in Library/Emberfall/apk-texture-cap.txt with the value to put
     /// back, and the next editor start without the preview variable puts it back. Changing the override reimports the
     /// textures it touches; Unity keeps the artifacts of both values, so going back and forth is a cache lookup after the
-    /// first time.
+    /// first time. While it is applied the battle sheets also import as ASTC 8x8 (ApkSheetFormat).
     /// </summary>
     [InitializeOnLoad]
     public static class ApkTextureCap
@@ -81,6 +81,7 @@ namespace Emberfall.EditorTools
             int stillToRestore;
             if (TryReadNote(out stillToRestore)) previous = stillToRestore;
             WriteNote(previous);
+            ApkSheetFormat.Register(true);
             EditorUserBuildSettings.overrideMaxTextureSize = size;
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             return previous;
@@ -100,6 +101,15 @@ namespace Emberfall.EditorTools
             EditorUserBuildSettings.overrideMaxTextureSize = previous;
             string note = NotePath();
             if (File.Exists(note)) File.Delete(note);
+            ApkSheetFormat.Register(false);
+        }
+
+        /// <summary>Whether the cap is applied right now: the note is there exactly from Apply to Restore. Read by
+        /// ApkSheetFormat during an import, which may run in an import worker, so it goes by the file and not by a field;
+        /// the path is relative to the project folder, which is every Unity process's working directory.</summary>
+        public static bool Active
+        {
+            get { return File.Exists(NoteRelative); }
         }
 
         /// <summary>The probe sheet's imported size, for the log.</summary>

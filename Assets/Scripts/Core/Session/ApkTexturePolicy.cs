@@ -7,7 +7,8 @@ namespace Emberfall.Core.Session
     /// 3024x3168 each and made the R77 APK 414 MB. A unit is drawn about 250 to 280 pixels tall on a 1080 pixel high screen,
     /// and a frame is 396 pixels tall in the sheet, so a sheet capped at 2048 on its long side (a frame about 256 pixels
     /// tall) carries what the screen shows. Every other texture the game loads is 2048 or smaller, so the cap reaches the
-    /// battle sheets only.
+    /// battle sheets only. The cap alone made a 285 MB APK; the battle sheets also pack as ASTC 8x8 instead of 6x6 for the
+    /// same build (SheetFormatName, ApkSheetFormat in Assets/Editor), every other texture keeps its own format.
     ///
     /// HOW: EmberfallBuild.BuildAndroidPlaytest sets Unity's own import override (EditorUserBuildSettings.overrideMaxTextureSize,
     /// held in the Library, never in a .meta) for the length of the build and puts the previous value back afterwards, the
@@ -20,6 +21,21 @@ namespace Emberfall.Core.Session
     /// </summary>
     public static class ApkTexturePolicy
     {
+        /// <summary>The folder of the battle sprite sheets, the only textures the APK packs in SheetFormatName.</summary>
+        public const string SheetFolder = "Assets/Resources/Sprites/Units/";
+
+        /// <summary>The Android format the capped build packs a battle sheet in, instead of its own ASTC 6x6 (ApkSheetFormat).
+        /// 8x8 blocks are 2 bits a pixel against 6x6's 3.56.</summary>
+        public const string SheetFormatName = "ASTC 8x8";
+
+        /// <summary>Whether an asset is a battle sheet the capped build packs in SheetFormatName.</summary>
+        public static bool SheetFormatApplies(string assetPath)
+        {
+            if (string.IsNullOrEmpty(assetPath)) return false;
+            string path = assetPath.Replace('\\', '/');
+            return path.StartsWith(SheetFolder, StringComparison.Ordinal) && path.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary>The longest side a packed texture may have in the APK.</summary>
         public const int MaxTextureSize = 2048;
 
