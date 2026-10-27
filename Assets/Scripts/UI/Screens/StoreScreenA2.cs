@@ -312,10 +312,31 @@ namespace Emberfall.UI.Screens
                 bool inSkin = false;
                 for (Transform up = r.parent; up != null && up != _body; up = up.parent) if (up.name.StartsWith("Skin_")) inSkin = true;
                 if (!inSkin) continue;
+                if (R82TextSwitch.Enabled && r.name == "Owned") { OwnedMarkR82(r); continue; }
                 r.sizeDelta = new Vector2(r.sizeDelta.x, 64f);
                 A2Wrap(r.GetComponentInChildren<Text>(true));
             }
         }
+
+        /// <summary>
+        /// R82: the owned skin's dark chip ("YOURS  -  WEAR IT ON THE HERO SCREEN" in two wrapped lines) becomes the light A2
+        /// done mark, a check and YOURS, over one quiet line that says where to wear it, in the same slot on the cream card.
+        /// The chip is hidden, not removed, so nothing that looks it up by name breaks. Switch off keeps the chip.
+        /// </summary>
+        private static void OwnedMarkR82(RectTransform chip)
+        {
+            chip.gameObject.SetActive(false);
+            RectTransform body = chip.parent as RectTransform;
+            float width = chip.sizeDelta.x;
+            RectTransform mark = DoneMarkA2("OwnedMark", body, OwnedWordR82, 26);
+            UIBuilder.Box(mark, 16f, 16f + HubStyle.LineBoxR82 + 2f, width, 34f, new Vector2(0f, 0f));
+            Text hint = A2Kit.Label("OwnedHint", body, OwnedHintR82, StorePick.MinTextSize, A2Kit.InkSoft, TextAnchor.MiddleLeft, A2Kit.BodyBold);
+            UIBuilder.Box(hint.rectTransform, 16f, 16f, width, HubStyle.LineBoxR82, new Vector2(0f, 0f));
+            UIBuilder.BestFit(hint, StorePick.MinTextSize, StorePick.MinTextSize);
+        }
+
+        private const string OwnedWordR82 = "YOURS";
+        private const string OwnedHintR82 = "Wear it on the hero screen.";
 
         /// <summary>
         /// The hero and relic pickers at the floor: a dark panel behind them so the gold and white lettering keeps its
