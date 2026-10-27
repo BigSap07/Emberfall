@@ -449,6 +449,7 @@ namespace Emberfall.DevHarness
             CheckF2Ceremony(contentDir);
             // R78: the APK texture cap, safe area, back button and on-device log (R78ApkHardenChecks.cs).
             CheckR78ApkTexture(contentDir);
+            CheckR78SafeArea(contentDir);
             // R28 UI: the Leaderboards screen and the REMINDERS card, read and run (R28UiChecks.cs).
             CheckR28Ui(content, contentDir);
             // R28 builder b: the guild dungeon ladder screen and the rewarded ad block, as built (R28AdsLadderUiChecks.cs).

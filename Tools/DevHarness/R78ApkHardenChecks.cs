@@ -91,5 +91,53 @@ namespace Emberfall.DevHarness
             Check(script.Contains("[switch]$FullResTextures") && script.Contains("\"-emberfallFullResTextures\"") &&
                   ApkTexturePolicy.FullResArgument == "-emberfallFullResTextures", "SCRIPT: build-android.ps1 -FullResTextures passes the rollback argument");
         }
+
+        private static void CheckR78SafeArea(string contentDir)
+        {
+            Line("");
+            Line("R78 SAFE AREA - the HUD frame, Hub, Battle and the popups keep inside Screen.safeArea on a landscape notched phone; EMBERFALL_SAFEAREA_OFF draws edge to edge");
+            string root = R78Root(contentDir);
+            bool saved = SafeAreaSwitch.Enabled;
+            try
+            {
+                Check(SafeAreaSwitch.ShippedDefault, "SWITCH: the safe area is on by default");
+                int nx, ny, nw, nh;
+                SafeAreaPolicy.Notch(2400, 1080, out nx, out ny, out nw, out nh);
+                Check(nx == 132 && ny == 63 && nw == 2136 && nh == 1017,
+                      "NOTCH: the simulated 2400x1080 phone keeps 132 px off each short edge and 63 px off the bottom (2136x1017 at 132,63)");
+                float rx, ry, rw, rh;
+                SafeAreaPolicy.Resolve(true, 2400, 1080, nx, ny, nw, nh, out rx, out ry, out rw, out rh);
+                Check(rx == 132f && ry == 63f && rw == 2136f && rh == 1017f, "ON: the game lays out in the reported safe area");
+                SafeAreaPolicy.Resolve(true, 2400, 1080, -50, 0, 3000, 1200, out rx, out ry, out rw, out rh);
+                bool clamped = rx == 0f && ry == 0f && rw == 2400f && rh == 1080f;
+                SafeAreaPolicy.Resolve(true, 2400, 1080, 500, 0, 0, 1080, out rx, out ry, out rw, out rh);
+                bool degenerate = rx == 0f && ry == 0f && rw == 2400f && rh == 1080f;
+                Check(clamped && degenerate, "ON: a safe area larger than the screen is clamped to it, an empty one falls back to the whole screen");
+                SafeAreaSwitch.Enabled = false;
+                SafeAreaPolicy.Resolve(SafeAreaSwitch.Enabled, 2400, 1080, nx, ny, nw, nh, out rx, out ry, out rw, out rh);
+                Check(rx == 0f && ry == 0f && rw == 2400f && rh == 1080f, "ROLLBACK: with the switch off the game lays out over the whole screen, whatever the device reports");
+                Check(SafeAreaPolicy.NotchRequested("1") && !SafeAreaPolicy.NotchRequested(null) && !SafeAreaPolicy.NotchRequested("0"),
+                      "CAPTURE: only " + SafeAreaPolicy.NotchVariable + "=1 makes an editor capture pretend to be a notched phone");
+            }
+            finally
+            {
+                SafeAreaSwitch.Enabled = saved;
+            }
+
+            string rect = R78Read(root, "Assets/Scripts/UI/Hud/SafeAreaRect.cs");
+            int current = rect.IndexOf("public static Rect Current", StringComparison.Ordinal);
+            int resolve = current < 0 ? -1 : rect.IndexOf("SafeAreaPolicy.Resolve(SafeAreaSwitch.Enabled", current, StringComparison.Ordinal);
+            int notch = rect.IndexOf("Environment.GetEnvironmentVariable(SafeAreaPolicy.NotchVariable)", StringComparison.Ordinal);
+            int editorOnly = rect.IndexOf("#if UNITY_EDITOR", StringComparison.Ordinal);
+            Check(resolve > current && notch > editorOnly && editorOnly > 0,
+                  "WIRING: SafeAreaRect.Current passes every rect through SafeAreaPolicy.Resolve, and the notch variable is read in the editor only");
+            string hub = R78Read(root, "Assets/Scripts/UI/Screens/MainMenuScreen.cs");
+            string battle = R78Read(root, "Assets/Scripts/UI/Screens/BattleScreen.cs");
+            string claim = R78Read(root, "Assets/Scripts/UI/Hud/IdleClaimPopup.cs");
+            string app = R78Read(root, "Assets/Scripts/Game/GameApp.cs");
+            Check(hub.Contains("SafeAreaRect.Attach(_hud)") && battle.Contains("SafeAreaRect.Attach(safe)") && battle.Contains("SafeAreaRect.Current")
+                  && claim.Contains("SafeAreaRect.Attach(safe)") && app.Contains("SafeAreaRect.Attach(HudFrame)"),
+                  "WIRING: the HUD frame, the Hub, the Battle screen (its frame and its formation) and the idle claim popup read the safe area");
+        }
     }
 }
