@@ -175,7 +175,7 @@ namespace Emberfall.EditorTools
         private readonly List<Sprite2D> _intro = new List<Sprite2D>();
         private readonly List<Sprite2D> _wall = new List<Sprite2D>();
         private Sprite2D _shape, _rim;
-        private const float ShapeHeight = 740f;
+        private const float ShapeHeight = 620f;
         private readonly List<Ember2D> _embers = new List<Ember2D>();
         private readonly List<Ember2D> _burst = new List<Ember2D>();
 
@@ -290,25 +290,25 @@ namespace Emberfall.EditorTools
         }
 
         /// <summary>Hero blows worth slowing down for: crits and skill damage in the part of the fight the shot reaches, each led
-        /// in from the start of its turn so the slow motion is already on for the wind-up.</summary>
+        /// in from just before its attack or cast so the slow motion is already on for the wind-up.</summary>
         private void FindBigHits()
         {
             bool inSkill = false;
-            int turn = -1;
+            int lead = -1;
             for (int e = 0; e < _result.Events.Count && e <= ReachableEvents; e++)
             {
                 BattleEvent ev = _result.Events[e];
-                if (ev.Type == BattleEventType.TurnStart) { inSkill = false; turn = e; continue; }
-                if (ev.Type == BattleEventType.AbilityCast) { inSkill = true; continue; }
-                if (ev.Type == BattleEventType.BasicAttack) { inSkill = false; continue; }
-                if (ev.Type != BattleEventType.Damage || turn < 0) continue;
+                if (ev.Type == BattleEventType.AbilityCast) { inSkill = true; lead = e; continue; }
+                if (ev.Type == BattleEventType.BasicAttack) { inSkill = false; lead = e; continue; }
+                if (ev.Type != BattleEventType.Damage || lead < 0) continue;
                 UnitSnapshot src = _result.FindUnit(ev.SourceId);
                 if (src == null || !src.IsPlayer) continue;
                 if (!ev.Critical && !inSkill) continue;
-                // One blow per turn: the first crit or skill hit of the squad's turn, led in from that turn's start.
-                if (_bigLeads.Count > 0 && _bigLeads[_bigLeads.Count - 1] == turn) continue;
+                // One blow per action: the first crit or skill hit of an attack or cast, led in from one event before it.
+                int from = Mathf.Max(0, lead - 1);
+                if (_bigLeads.Count > 0 && _bigLeads[_bigLeads.Count - 1] == from) continue;
                 _bigHits.Add(e);
-                _bigLeads.Add(turn);
+                _bigLeads.Add(from);
             }
         }
 
@@ -456,8 +456,8 @@ namespace Emberfall.EditorTools
                 _intro.Add(s);
             }
             // The wall line: two ranks, the back one a little smaller and higher.
-            Vector2[] wallAt = { new Vector2(-600f, -350f), new Vector2(-270f, -350f), new Vector2(-780f, -280f),
-                                 new Vector2(-440f, -280f), new Vector2(-110f, -280f) };
+            Vector2[] wallAt = { new Vector2(-640f, -360f), new Vector2(-280f, -360f), new Vector2(-830f, -270f),
+                                 new Vector2(-470f, -270f), new Vector2(-110f, -270f) };
             float[] wallH = { 370f, 370f, 320f, 320f, 320f };
             int[] drawOrder = { 2, 3, 4, 0, 1 };
             for (int n = 0; n < drawOrder.Length; n++)
@@ -473,8 +473,8 @@ namespace Emberfall.EditorTools
             // The shape is a silhouette with an ember rim: a slightly larger copy behind it, so its edge reads on the dark painting.
             if (boss != null) _shape = Sprite2D.MakeFor(boss.Visual, boss.Visual.Sprite, _wallLayer, ShapeHeight, false);
             if (boss != null) _rim = Sprite2D.MakeFor(boss.Visual, boss.Visual.Sprite, _wallLayer, ShapeHeight * 1.03f, false);
-            if (_shape != null) { _shape.Home = new Vector2(500f, -420f); _shape.Rt.SetAsFirstSibling(); }
-            if (_rim != null) { _rim.Home = new Vector2(500f, -424f); _rim.Rt.SetAsFirstSibling(); }
+            if (_shape != null) { _shape.Home = new Vector2(540f, -400f); _shape.Rt.SetAsFirstSibling(); }
+            if (_rim != null) { _rim.Home = new Vector2(540f, -404f); _rim.Rt.SetAsFirstSibling(); }
             Debug.Log("CINEMATIC: intro heroes " + _intro.Count + ", wall heroes " + _wall.Count + ", shape " + (_shape != null));
 
             Rng rng = new Rng(_seed * 31 + 5);
@@ -873,7 +873,7 @@ namespace Emberfall.EditorTools
             for (int i = 0; i < _embers.Count; i++) _embers[i].Pose(t, emberAlpha);
             for (int i = 0; i < _burst.Count; i++) _burst[i].PoseBurst(t - 48.9f, wall ? 1f : 0f);
 
-            float dim = wall ? 0.72f * Win(t, 44.3f, 45.3f, 46f, 47.2f) : 0f;
+            float dim = wall ? 0.5f * Win(t, 44.3f, 45.3f, 46f, 47.2f) : 0f;
             // The ceremony flash (1.4 s on its clock, about 1.5 s into the shot) is held to a glow rather than a white frame.
             if (fusion) dim = 0.45f * Win(t - FusionFrom, 1.2f, 1.42f, 1.62f, 2.2f);
             if (ascend) dim = 0.45f * Win(t - AscendFrom, 1.2f, 1.42f, 1.62f, 2.2f);
@@ -994,7 +994,7 @@ namespace Emberfall.EditorTools
             if (_rim == null) return;
             PoseShape(_rim, t, sink, Strike, Answer, Break);
             _rim.Rt.gameObject.SetActive(_shape.Img.gameObject.activeSelf);
-            _rim.Img.color = new Color(0.6f, 0.2f, 0.07f, (0.35f + 0.4f * hurt) * rise * (1f - gone));
+            _rim.Img.color = new Color(0.8f, 0.3f, 0.09f, (0.55f + 0.35f * hurt) * rise * (1f - gone));
         }
 
         private static void PoseShape(Sprite2D s, float t, Vector2 sink, float strike, float answer, float brk)
