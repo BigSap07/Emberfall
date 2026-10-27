@@ -66,7 +66,15 @@ about reasoning.
   (`EMBERFALL_R82_TEXT_OFF`) sets the rest of the Hub's small text and the top bar (`HudTopBar`, a
   wider plate and pills) at 22 (`HubStyle.PinSizeR82`, `HubStyle.FitR82`), turns the owned skin chip
   into a light done mark (`StoreScreenA2`), moves the Fusion hint clear of CLEAR
-  (`FusionScreen.PlaceStatusR82`) and keeps the second quest line and a long pack name. The editor
+  (`FusionScreen.PlaceStatusR82`) and keeps the second quest line and a long pack name;
+  `FirstRunPolishSwitch` (`EMBERFALL_FIRSTRUN_POLISH_OFF`) fixes where a stranger's first session went
+  dark without coaching how to win: the coach's skip reads SKIP TUTORIAL, its text and tips keep the
+  A2 floor (`OnboardingCoach.FirstRunFloor`) and a tip says TAP TO CONTINUE, a line with no target
+  sits high, the team step line comes from `onboarding.json` `firstRun` (`OnboardingConfig.StepLineFor`),
+  the Hub shows one goal line from the unlock table (`FirstRunGoal`, `MainMenuScreen.BuildGoalLine`),
+  the Hub's UNLOCKS AT tags read at 22 (`FeatureGates` lock tag), and Settings opens a Playtest page
+  with the build id, COPY LOG PATH and the `Docs/PLAYTEST-FEEDBACK.md` questions (`PlaytestPageText`,
+  no network). `R83PolishChecks.cs` proves the rollback. The editor
   probe `A2AuditCheck` logs every text under 22 and target under 48 on every capture. Every
   other screen (Hub, Campaign, Battle, Summon, Forge, Armory, Quartermaster, the Guild pages,
   Account, Settings and the rest) keeps the earlier Emberforge look under the A2 skin. Every
