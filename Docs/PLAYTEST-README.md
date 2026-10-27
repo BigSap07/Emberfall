@@ -20,7 +20,8 @@ There is an Android build and two Windows builds:
 **All of these builds are offline.** Nothing you do is sent anywhere or synced anywhere: there
 are no accounts, and your progress lives on this computer or phone and nowhere else. The
 Account, Friends and Guild pages are still there, and each one says **LOCAL ONLY** and that
-this build has no cloud, rather than offering buttons that cannot work. The rest of the game plays as normal.
+this build has no cloud, rather than offering buttons that cannot work. The rest of the game
+plays as normal.
 A later build may ask whether to share anonymous play stats. The answer is No unless you click or
 tap Yes. These builds never ask and send nothing.
 
