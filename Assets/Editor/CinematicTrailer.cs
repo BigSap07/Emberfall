@@ -284,7 +284,7 @@ namespace Emberfall.EditorTools
                 }
             }
             if (_result == null) throw new InvalidOperationException("no five-a-side fight among the candidate stages");
-            FindBigHits();
+            FindBigHits(0);
             Debug.Log("CINEMATIC: battle " + _stage.Id + " seed " + _result.Seed + ", victory " + _result.Victory + ", events "
                       + _result.Events.Count + ", rounds " + _result.Rounds + ", big hits " + _bigHits.Count);
         }
@@ -292,14 +292,16 @@ namespace Emberfall.EditorTools
         /// <summary>Hero blows worth slowing down for: the heaviest squad hits in the part of the fight the shot reaches (crits and
         /// skill hits first), one per attack or cast, each led in from just before that action so the slow motion is already on for
         /// the wind-up.</summary>
-        private void FindBigHits()
+        private void FindBigHits(int start)
         {
+            _bigHits.Clear();
+            _bigLeads.Clear();
             List<int> hits = new List<int>();
             List<int> leads = new List<int>();
             List<int> weight = new List<int>();
             bool inSkill = false;
             int lead = -1, crits = 0, skills = 0;
-            for (int e = 0; e < _result.Events.Count && e <= ReachableEvents; e++)
+            for (int e = start; e < _result.Events.Count && e <= ReachableEvents; e++)
             {
                 BattleEvent ev = _result.Events[e];
                 if (ev.Type == BattleEventType.AbilityCast) { inSkill = true; lead = e; continue; }
@@ -315,16 +317,17 @@ namespace Emberfall.EditorTools
                 leads.Add(from);
                 weight.Add(ev.Value * (ev.Critical || inSkill ? 2 : 1));
             }
+            // The three heaviest, kept in fight order; the slow motion spaces them out itself.
             List<int> sorted = new List<int>(weight);
             sorted.Sort();
-            int bar = sorted.Count > 0 ? sorted[(sorted.Count * 3) / 4] : int.MaxValue;
+            int bar = sorted.Count > 0 ? sorted[Mathf.Max(0, sorted.Count - 3)] : int.MaxValue;
             for (int i = 0; i < hits.Count; i++)
             {
                 if (weight[i] < bar) continue;
                 _bigHits.Add(hits[i]);
                 _bigLeads.Add(leads[i]);
             }
-            Debug.Log("CINEMATIC: squad blows in reach " + hits.Count + " (crits " + crits + ", skill hits " + skills
+            Debug.Log("CINEMATIC: squad blows from event " + start + " in reach " + hits.Count + " (crits " + crits + ", skill hits " + skills
                       + "), weight bar " + bar + ", picked " + _bigHits.Count);
         }
 
@@ -1082,6 +1085,9 @@ namespace Emberfall.EditorTools
             int played = screen.PlayedEventIndex;
             float target = BaseSpeed;
             int first = Mathf.RoundToInt((BattleFrom + 0.6f) * Fps), last = Mathf.RoundToInt((FusionFrom - 3f) * Fps);
+            // The picks are made when the window opens, from the blows still to come, so none of them is spent before it.
+            if (f == first) FindBigHits(played + 1);
+            if (f == last) Debug.Log("CINEMATIC: slow motion window closes at frame " + f + ", played " + played + " of " + screen.EventCount);
             if (_slowIndex >= 0)
             {
                 if (played >= _bigHits[_slowIndex] && _slowHitAt < 0) _slowHitAt = f;
