@@ -1032,6 +1032,8 @@ namespace Emberfall.UI.Screens
                 Destroy(_world.gameObject);
                 _world = null;
             }
+            // R84 (MemoryTrimSwitch): the fight's unit sheets are let go; a next battle of the chain loads its own.
+            MemoryTrim.Request("battle end");
         }
 
         private IEnumerator LeaveNextFrame()

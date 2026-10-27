@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Emberfall.Core.Combat;
 using Emberfall.Core.Data;
+using Emberfall.Core.Session;
 
 namespace Emberfall.Battle
 {
@@ -303,7 +304,24 @@ namespace Emberfall.Battle
                 _slotOf.Add(resolved != null ? resolved[i] : snapshot.Slot);
             }
             if (FormationLayout.Enabled) FitFormation();
+            // R84 (MemoryTrimSwitch): the clips of this fight's own fighters load now, not on their first play mid fight.
+            if (MemoryTrimSwitch.Enabled) BattleAssets.PrewarmUnits(FighterSprites(result));
             if (Director != null) Director.Bind(result);
+        }
+
+        /// <summary>R84: the sprite id every unit of the result is drawn with, the look its rig was built from
+        /// (StageFeel.Resolve): its own sheet, the shared mannequin when pending, nothing for a procedural body.</summary>
+        private static List<string> FighterSprites(BattleResult result)
+        {
+            List<string> ids = new List<string>();
+            for (int i = 0; i < result.Units.Count; i++)
+            {
+                VisualDef look = StageFeel.Resolve(result.Units[i]);
+                if (look == null) continue;
+                if (look.SpritePending) ids.Add(BattleAssets.DummySpriteId);
+                else if (!string.IsNullOrEmpty(look.Sprite)) ids.Add(look.Sprite);
+            }
+            return ids;
         }
 
         /// <summary>The slot each unit of the result stands in, a side at a time

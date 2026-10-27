@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Emberfall.Core.Json;
+using Emberfall.Core.Session;
 using Emberfall.UI;
 
 namespace Emberfall.Battle
@@ -150,9 +151,10 @@ namespace Emberfall.Battle
         {
             string key = "unitsprite_" + spriteId;
             Texture2D cached;
-            if (TextureCache.TryGetValue(key, out cached)) return cached;
+            if (TextureCache.TryGetValue(key, out cached)) { if (MemoryTrimSwitch.Enabled && SheetPolicy.Contains(key)) SheetPolicy.Touch(key); return cached; }
 
             Texture2D tex = Resources.Load<Texture2D>("Sprites/Units/" + spriteId);
+            bool found = tex != null;
             if (tex == null)
             {
                 Debug.LogError("Emberfall: BROKEN SPRITE - " + (string.IsNullOrEmpty(unitLabel) ? "a unit" : unitLabel)
@@ -162,6 +164,8 @@ namespace Emberfall.Battle
                 tex = MissingSpriteTexture;
             }
             TextureCache[key] = tex;
+            if (found) SheetNames.Add(tex.name);
+            if (MemoryTrimSwitch.Enabled && found) { SheetPolicy.Touch(key); EnforceSheetCap(); }
             return tex;
         }
 
@@ -201,7 +205,11 @@ namespace Emberfall.Battle
         {
             string key = spriteId + "_" + clipId;
             SpriteAnimClip cached;
-            if (ClipCache.TryGetValue(key, out cached)) return cached;
+            if (ClipCache.TryGetValue(key, out cached))
+            {
+                if (cached != null && MemoryTrimSwitch.Enabled) SheetPolicy.Touch(key);
+                return cached;
+            }
 
             TextAsset sidecar = Resources.Load<TextAsset>("Sprites/Units/" + key);
             if (sidecar == null) { ClipCache[key] = null; return null; }
@@ -239,7 +247,72 @@ namespace Emberfall.Battle
             clip.FootFraction = defaultAnim.GetFloat("footFraction", -1f);
 
             ClipCache[key] = clip;
+            SheetNames.Add(tex.name);
+            if (MemoryTrimSwitch.Enabled) { SheetPolicy.Touch(key); EnforceSheetCap(); }
             return clip;
+        }
+
+        // ------------------------------------------------------------------ R84 memory trim (MemoryTrimSwitch)
+
+        // The unit sheets the caches above hold, least recently used first. Off, it is never touched and nothing is dropped.
+        private static readonly SheetCachePolicy SheetPolicy = new SheetCachePolicy(SheetCachePolicy.DefaultCap);
+
+        /// <summary>Unit sheets the cache holds now (clips and plain unit sprites; misses and the mannequin not counted).</summary>
+        public static int CachedSheetCount { get { return SheetPolicy.Count; } }
+
+        public static int SheetCacheCap { get { return SheetPolicy.Cap; } }
+
+        // The names of the unit sheets loaded this session, so MemoryProbe can tell a resident sheet from any other texture.
+        // Names only, with the switch on or off; it holds no texture.
+        private static readonly HashSet<string> SheetNames = new HashSet<string>();
+
+        public static bool IsUnitSheetName(string textureName)
+        {
+            return !string.IsNullOrEmpty(textureName) && SheetNames.Contains(textureName);
+        }
+
+        private static void EnforceSheetCap()
+        {
+            foreach (string key in SheetPolicy.OverCap()) DropSheet(key);
+        }
+
+        private static void DropSheet(string key)
+        {
+            if (key.StartsWith("unitsprite_", StringComparison.Ordinal)) TextureCache.Remove(key);
+            else ClipCache.Remove(key);
+        }
+
+        /// <summary>
+        /// Lets go of every unit sheet the caches hold, for a battle that ended or a hero view that closed. Only the cache's
+        /// references go: a sheet still drawn keeps its material's or image's reference, so it stays, and the next load of a
+        /// dropped one finds it in Resources again. MemoryTrim.Request calls this and then Resources.UnloadUnusedAssets once the
+        /// screen's objects are destroyed. Returns how many were dropped; 0 and nothing done with the switch off.
+        /// </summary>
+        public static int TrimUnitSheets()
+        {
+            if (!MemoryTrimSwitch.Enabled) return 0;
+            List<string> drop = SheetPolicy.TrimAll();
+            foreach (string key in drop) DropSheet(key);
+            return drop.Count;
+        }
+
+        /// <summary>
+        /// Loads the clips of the units in this fight before it plays, so a clip is not read from disk mid battle. Only the
+        /// fighters' own sheets, and only the clips a battle can play (BattleClips.Played); a clip a unit does not ship is a
+        /// cached miss, as it is when SpriteAnimator asks. Nothing with the switch off (the clips load on first play, as before).
+        /// </summary>
+        public static int PrewarmUnits(IList<string> spriteIds)
+        {
+            if (!MemoryTrimSwitch.Enabled || spriteIds == null) return 0;
+            int loaded = 0;
+            HashSet<string> seen = new HashSet<string>();
+            foreach (string id in spriteIds)
+            {
+                if (string.IsNullOrEmpty(id) || !seen.Add(id)) continue;
+                foreach (string clip in BattleClips.Played)
+                    if (UnitAnimClip(id, clip) != null) loaded++;
+            }
+            return loaded;
         }
 
         // ------------------------------------------------------------------ shared textures

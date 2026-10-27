@@ -599,6 +599,9 @@ namespace Emberfall.UI.Screens
                 });
             }
 
+            // R84 (MemoryTrimSwitch): the texture memory overlay, off until this button shows it.
+            if (Core.Session.MemoryTrimSwitch.Enabled) BuildMemoryCard(list);
+
             TextCard(list, "", Core.Session.PlaytestPageText.Intro, 0f);
             TextCard(list, Core.Session.PlaytestPageText.FirstSessionHeading,
                      Core.Session.PlaytestPageText.Numbered(Core.Session.PlaytestPageText.FirstSession), 0f);
@@ -607,6 +610,28 @@ namespace Emberfall.UI.Screens
             TextCard(list, Core.Session.PlaytestPageText.BreaksHeading, Core.Session.PlaytestPageText.Breaks, 0f);
 
             _playtestPage.gameObject.SetActive(false);
+        }
+
+        /// <summary>R84: the MEMORY card, a note and one button that shows or hides MemoryOverlay.</summary>
+        private void BuildMemoryCard(RectTransform list)
+        {
+            RectTransform memory = TextCard(list, Core.Session.MemoryOverlayText.CardHeading,
+                                            Core.Session.MemoryOverlayText.CardNote, HubStyle.TouchMin + 16f);
+            memory.name = "PlaytestMemory";
+            UIButton toggle = EmberforgeUI.Button("ToggleMemory", memory, MemoryButtonText(), HubStyle.FontButton,
+                                                  ForgeButtonKind.Secondary);
+            UIBuilder.Box(toggle.Root, 30f, 24f, 440f, HubStyle.TouchMin, new Vector2(0f, 0f));
+            toggle.OnClick(delegate
+            {
+                App.Audio.Tap();
+                MemoryOverlay.SetShown(!MemoryOverlay.Shown);
+                if (toggle.Label != null) toggle.Label.text = MemoryButtonText();
+            });
+        }
+
+        private static string MemoryButtonText()
+        {
+            return MemoryOverlay.Shown ? Core.Session.MemoryOverlayText.HideButton : Core.Session.MemoryOverlayText.ShowButton;
         }
 
         /// <summary>A card as tall as its words: a heading (none when empty), the body at the A2 floor's 24, and
