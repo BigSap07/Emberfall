@@ -5,12 +5,6 @@ using UnityEngine.SceneManagement;
 
 namespace UnityEngine
 {
-    /// The custom dependency value ApkSheetFormat registers (AssetDatabase.RegisterCustomDependency).
-    public struct Hash128
-    {
-        public static Hash128 Compute(string data) { return new Hash128(); }
-    }
-
     /// Escape is the Android hardware back button as well as the desktop key - legacy
     /// Input reports both as this - which is why GameApp's one handler covers both.
     public enum KeyCode { Escape = 27, LeftBracket = 91 }
@@ -81,15 +75,6 @@ namespace UnityEngine
         public static void DrawTexture(Rect rect, Texture image) { }
         public static void DrawTextureWithTexCoords(Rect rect, Texture image, Rect texCoords) { }
         public static void DrawTextureWithTexCoords(Rect rect, Texture image, Rect texCoords, bool alphaBlend) { }
-    }
-}
-
-namespace UnityEditor.AssetImporters
-{
-    /// Only the dependency call ApkSheetFormat makes from its preprocessor.
-    public class AssetImportContext
-    {
-        public void DependsOnCustomDependency(string dependency) { }
     }
 }
 
@@ -211,15 +196,6 @@ namespace UnityEditor
         public static string GUIDToAssetPath(string guid) { return ""; }
         public static bool IsValidFolder(string path) { return true; }
         public static string CreateFolder(string parent, string newFolderName) { return ""; }
-        public static void RegisterCustomDependency(string dependency, UnityEngine.Hash128 hashOfValue) { }
-    }
-
-    /// The import hooks ApkSheetFormat uses: the importer of the asset being imported, changed in memory for that import.
-    public class AssetPostprocessor
-    {
-        public string assetPath { get; set; }
-        public AssetImporter assetImporter { get { return null; } }
-        public UnityEditor.AssetImporters.AssetImportContext context { get { return null; } }
     }
 
     // ------------------------------------------------------------------ the sprite importer
@@ -232,16 +208,6 @@ namespace UnityEditor
 
     public enum TextureImporterType { Default = 0, NormalMap = 1, GUI = 2, Sprite = 8, Cursor = 7, Cookie = 4, Lightmap = 6, SingleChannel = 10 }
     public enum SpriteImportMode { None = 0, Single = 1, Multiple = 2, Polygon = 3 }
-    public enum TextureImporterFormat { Automatic = -1, ASTC_4x4 = 48, ASTC_5x5 = 49, ASTC_6x6 = 50, ASTC_8x8 = 51 }
-
-    public sealed class TextureImporterPlatformSettings
-    {
-        public string name { get; set; }
-        public bool overridden { get; set; }
-        public int maxTextureSize { get; set; }
-        public TextureImporterFormat format { get; set; }
-    }
-
     public enum TextureImporterCompression { Uncompressed = 0, Compressed = 1, CompressedHQ = 2, CompressedLQ = 3 }
     public enum SpriteAlignment { Center = 0, TopLeft = 1, TopCenter = 2, TopRight = 3, LeftCenter = 4, RightCenter = 5, BottomLeft = 6, BottomCenter = 7, BottomRight = 8, Custom = 9 }
 
@@ -274,8 +240,6 @@ namespace UnityEditor
         public int maxTextureSize { get; set; }
         public void ReadTextureSettings(TextureImporterSettings dest) { }
         public void SetTextureSettings(TextureImporterSettings src) { }
-        public TextureImporterPlatformSettings GetPlatformTextureSettings(string platform) { return new TextureImporterPlatformSettings(); }
-        public void SetPlatformTextureSettings(TextureImporterPlatformSettings platformSettings) { }
     }
 
     public static class EditorUtility
