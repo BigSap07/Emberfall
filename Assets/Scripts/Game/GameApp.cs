@@ -137,6 +137,8 @@ namespace Emberfall.Game
             BootStage = "start";
             BootCompleted = false;
             BootFailed = false;
+            // R78: the on-device rolling log (DeviceLogSwitch), first so a failing boot is in it. Never throws.
+            DeviceLogService.Install();
             try
             {
             BootStage = "ConfigureRuntime";
@@ -691,6 +693,7 @@ namespace Emberfall.Game
         private void Update()
         {
             HandleBackKey();
+            DeviceLogService.Tick(Time.unscaledDeltaTime);
 
 #if UNITY_EDITOR
             DebugSlowMotionToggle();
@@ -830,6 +833,7 @@ namespace Emberfall.Game
         private void OnApplicationPause(bool paused)
         {
             if (TelemetrySwitch.Enabled) TelemetryService.OnPause(paused);
+            if (paused) DeviceLogService.FlushNow();
 #if EMBERFALL_PLAYLOG
             PlayLogService.OnPause(paused);
 #endif
@@ -850,6 +854,7 @@ namespace Emberfall.Game
             SaveNow();
             NotificationScheduler.OnBackground(Session);
             if (Cloud != null) Cloud.SyncOnLeaving();
+            DeviceLogService.Shutdown();
         }
 
         /// <summary>
