@@ -138,7 +138,7 @@ namespace Emberfall.EditorTools
         private const float TitleFrom = 50f;
 
         private const float LetterboxHeight = 110f;
-        private const int ReachableEvents = 180;
+        private const int ReachableEvents = 130;
         private const float BaseSpeed = 1.25f;
         private const float SlowSpeed = 0.35f;
 
@@ -289,39 +289,26 @@ namespace Emberfall.EditorTools
                       + _result.Events.Count + ", rounds " + _result.Rounds + ", big hits " + _bigHits.Count);
         }
 
-        /// <summary>Hero blows worth slowing down for: crits and skill damage in the top third by size, each with the attack or
-        /// cast that leads into it, so the slow motion starts on the wind-up.</summary>
+        /// <summary>Hero blows worth slowing down for: crits and skill damage in the part of the fight the shot reaches, each led
+        /// in from the start of its turn so the slow motion is already on for the wind-up.</summary>
         private void FindBigHits()
         {
-            List<int> values = new List<int>();
             bool inSkill = false;
-            int lead = -1;
-            List<int> candidates = new List<int>();
-            List<int> leads = new List<int>();
-            for (int e = 0; e < _result.Events.Count; e++)
+            int turn = -1;
+            for (int e = 0; e < _result.Events.Count && e <= ReachableEvents; e++)
             {
                 BattleEvent ev = _result.Events[e];
-                if (ev.Type == BattleEventType.AbilityCast) { inSkill = true; lead = e; continue; }
-                if (ev.Type == BattleEventType.BasicAttack) { inSkill = false; lead = e; continue; }
-                if (ev.Type == BattleEventType.TurnStart) { inSkill = false; continue; }
-                // Only blows the 15 second shot can reach: the replay plays about ten events a second.
-                if (e > ReachableEvents) break;
-                if (ev.Type != BattleEventType.Damage || lead < 0) continue;
+                if (ev.Type == BattleEventType.TurnStart) { inSkill = false; turn = e; continue; }
+                if (ev.Type == BattleEventType.AbilityCast) { inSkill = true; continue; }
+                if (ev.Type == BattleEventType.BasicAttack) { inSkill = false; continue; }
+                if (ev.Type != BattleEventType.Damage || turn < 0) continue;
                 UnitSnapshot src = _result.FindUnit(ev.SourceId);
                 if (src == null || !src.IsPlayer) continue;
                 if (!ev.Critical && !inSkill) continue;
-                values.Add(ev.Value);
-                candidates.Add(e);
-                leads.Add(lead);
-            }
-            values.Sort();
-            int threshold = values.Count > 0 ? values[values.Count / 2] : 0;
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                if (_result.Events[candidates[i]].Value < threshold) continue;
-                if (_bigLeads.Count > 0 && _bigLeads[_bigLeads.Count - 1] == leads[i]) continue;
-                _bigHits.Add(candidates[i]);
-                _bigLeads.Add(leads[i]);
+                // One blow per turn: the first crit or skill hit of the squad's turn, led in from that turn's start.
+                if (_bigLeads.Count > 0 && _bigLeads[_bigLeads.Count - 1] == turn) continue;
+                _bigHits.Add(e);
+                _bigLeads.Add(turn);
             }
         }
 
@@ -730,7 +717,7 @@ namespace Emberfall.EditorTools
             {
                 yield return null;
                 if (f == 0) { time0 = Time.time; unscaled0 = Time.unscaledTime; real0 = Time.realtimeSinceStartup; }
-                if (f > 0) Track(Time.unscaledDeltaTime);
+                if (f > 0) Track(f, Time.unscaledDeltaTime);
                 if (f == 60)
                     Debug.Log("CINEMATIC: clock check over 60 frames, game time +" + (Time.time - time0).ToString("F4", CultureInfo.InvariantCulture)
                               + ", unscaledTime +" + (Time.unscaledTime - unscaled0).ToString("F4", CultureInfo.InvariantCulture)
@@ -766,12 +753,12 @@ namespace Emberfall.EditorTools
 
         private int Pending() { return Interlocked.CompareExchange(ref _pending, 0, 0); }
 
-        private void Track(float dt)
+        private void Track(int f, float dt)
         {
             _paced++;
             _pacedSum += dt;
             if (dt > _pacedMax) _pacedMax = dt;
-            if (dt > 0.040f) _pacedLate++;
+            if (dt > 0.040f) { _pacedLate++; if (_pacedLate <= 12) Debug.Log("CINEMATIC: slow real frame " + f + " took " + dt.ToString("F3", CultureInfo.InvariantCulture) + " s"); }
         }
 
         private bool Safe(int f, bool capture)
@@ -1063,11 +1050,13 @@ namespace Emberfall.EditorTools
                           + ", played " + screen.PlayedEventIndex + " of " + screen.EventCount);
             }
             float s = Ease((t - BattleFrom) / (FusionFrom - BattleFrom));
-            // A slow push that keeps the squad's edge of the frame where it is: the crop comes off the enemy side.
-            float zoom = Mathf.Lerp(1f, 0.92f, s);
+            // A push held on the frame's bottom-left corner, where the squad stands: the crop comes off the sky and the enemy
+            // side, so the heroes grow and the enemies stay a dark mass at the right edge.
+            float zoom = Mathf.Lerp(0.8f, 0.7f, s);
             float dx = -(1f - zoom) * _orthoHome * _cam.aspect;
+            float dy = -(1f - zoom) * _orthoHome * 0.85f;
             _cam.orthographicSize = _orthoHome * zoom;
-            _cam.transform.localPosition = _camHome + _cam.transform.localRotation * new Vector3(dx, 0f, 0f);
+            _cam.transform.localPosition = _camHome + _cam.transform.localRotation * new Vector3(dx, dy, 0f);
         }
 
         /// <summary>Slow motion on up to three of the squad's biggest blows. It starts on the attack or cast that leads into the
