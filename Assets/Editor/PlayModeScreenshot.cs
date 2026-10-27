@@ -119,6 +119,7 @@ namespace Emberfall.EditorTools
         private const string F2SubjectKey = "PlayModeScreenshot.F2Subject";
         private const string IconsForceKey = "PlayModeScreenshot.IconsForce";
         private const string HeroIdleForceKey = "PlayModeScreenshot.HeroIdleForce";
+        private const string R82ForceKey = "PlayModeScreenshot.R82Force";
         private const string PassPageKey = "PlayModeScreenshot.PassPage";
         private const string KitForceKey ="PlayModeScreenshot.UiKitForce";
         private const string KitWasKey = "PlayModeScreenshot.UiKitWas";
@@ -193,6 +194,7 @@ namespace Emberfall.EditorTools
             ApplyBagA2Force();
             ApplyIconsForce();
             ApplyHeroIdleForce();
+            ApplyR82Force();
             EditorApplication.update += Pump;
             EditorApplication.update += PollTriggerFile;
             EditorApplication.update += WatchdogTick;
@@ -343,6 +345,15 @@ namespace Emberfall.EditorTools
             if (force == 3) HeroIdleSwitch.Fit = false; // R73: +nofit, the R71 tile (cell sized from the foot line, no ground)
             if (force == 4) HeroIdleSwitch.Backdrop = false; // R76: +nobg, the R73 tile on the flat aspect colour
             if (force == 5) IconsPaintedSwitch.NewMarks = false; // R76: +nomarks, the code drawn seat plus, skin and starter glyphs and Marksman arrow
+        }
+
+        /// <summary>R82: the text switch for the run (2 off). Set only by a target named with +r82off, the Legacy twin of the R82
+        /// text pass: the same screen on the same tree with R82TextSwitch forced off.</summary>
+        private static void ApplyR82Force()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(R82ForceKey, 0);
+            if (force != 0) R82TextSwitch.Enabled = force == 1;
         }
 
         private static void PollTriggerFile()
@@ -910,6 +921,9 @@ namespace Emberfall.EditorTools
             // the target name so every existing target can be shot both ways without a new code path, and
             // it goes into the file name so the two shots sit side by side.
             // Screen:<Name>+oldicons (R67) forces the painted icons switch OFF: the A2 screen with its old code drawn glyphs.
+            // Screen:<Name>+r82off (R82) forces the R82 text switch OFF: the Legacy twin of the text pass.
+            int r82Force = 0;
+            if (target.EndsWith("+r82off")) { r82Force = 2; target = target.Substring(0, target.Length - 7); suffix = "+r82off" + suffix; }
             int iconsForce = 0;
             if (target.EndsWith("+oldicons")) { iconsForce = 2; target = target.Substring(0, target.Length - 9); suffix = "+oldicons" + suffix; }
             // Screen:<Name>+staticportrait (R71) forces the hero idle switch OFF: the Hero Detail tile with its still portrait.
@@ -1026,6 +1040,8 @@ namespace Emberfall.EditorTools
             ApplyIconsForce();
             SessionState.SetInt(HeroIdleForceKey, heroIdleForce);
             ApplyHeroIdleForce();
+            SessionState.SetInt(R82ForceKey, r82Force);
+            ApplyR82Force();
             SessionState.SetInt(PassPageKey, passPage);
             SessionState.SetBool(VerifiedKey, false);
             SessionState.SetString(TargetKey, target);
@@ -1815,6 +1831,11 @@ namespace Emberfall.EditorTools
                 HeroIdleSwitch.Backdrop = HeroIdleSwitch.BackdropShippedDefault;
                 IconsPaintedSwitch.NewMarks = IconsPaintedSwitch.NewMarksShippedDefault;
                 SessionState.SetInt(HeroIdleForceKey, 0);
+            }
+            if (SessionState.GetInt(R82ForceKey, 0) != 0)
+            {
+                R82TextSwitch.Enabled = R82TextSwitch.ShippedDefault;
+                SessionState.SetInt(R82ForceKey, 0);
             }
             SessionState.SetInt(PassPageKey, 0);
             R46Restore();

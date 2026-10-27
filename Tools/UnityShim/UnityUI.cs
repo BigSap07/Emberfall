@@ -135,6 +135,8 @@ namespace UnityEngine.UI
         public bool supportRichText { get; set; }
         public float preferredWidth { get { return 0f; } }
         public float preferredHeight { get { return 0f; } }
+        public TextGenerator cachedTextGenerator { get { return new TextGenerator(); } }
+        public float pixelsPerUnit { get { return 1f; } }
     }
 
     public class Selectable : Behaviour
@@ -250,7 +252,7 @@ namespace UnityEngine.UI
     }
 
     public sealed class Mask : Behaviour { public bool showMaskGraphic { get; set; } }
-    public sealed class RectMask2D : Behaviour { public Vector4 padding { get; set; } }
+    public sealed class RectMask2D : Behaviour { public Vector4 padding { get; set; } public RectTransform rectTransform { get { return null; } } }
 
     public abstract class LayoutGroup : Behaviour
     {
