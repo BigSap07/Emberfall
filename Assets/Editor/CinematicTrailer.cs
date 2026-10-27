@@ -138,8 +138,8 @@ namespace Emberfall.EditorTools
         private const float TitleFrom = 50f;
 
         private const float LetterboxHeight = 110f;
-        private const int ReachableEvents = 28;
-        private const float BaseSpeed = 1.25f;
+        private const int ReachableEvents = 40;
+        private const float BaseSpeed = 2f;
         private const float SlowSpeed = 0.35f;
 
         private static readonly Color Ember = new Color(1f, 0.55f, 0.22f, 1f);
