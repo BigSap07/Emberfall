@@ -27,12 +27,13 @@ namespace Emberfall.EditorTools
 {
     /// <summary>
     /// R88: the Closed Alpha trailer, rendered by the engine frame by frame (Screen:Cinematic, or Screen:CinematicS&lt;seed&gt;).
-    /// One target rebuilds every frame of the cut (R90: 1392 frames, 46.4 s) from a seed; nothing is captured in real time,
+    /// One target rebuilds every frame of the cut (R91: 1437 frames, 47.9 s) from a seed; nothing is captured in real time,
     /// because Time.captureFramerate fixes every frame at 1/30 s whatever the editor's real frame rate is.
     ///
-    /// R90 RECUT. Hook first (the lore line, then the wall's image as a flash forward), the world and the squad lit one by one
-    /// with three name titles, the fight as a montage of four camera shots over the same replay with slow motion on the two
-    /// heaviest squad blows in reach, three seconds of each ceremony around its reveal, the tightened wall, the title card.
+    /// R90 RECUT, R91 RECUT 2. Hook first (the lore line, then the wall's image as a flash forward), the world and the squad lit
+    /// one by one from left to right, each with its name title over its head, the fight as a montage of four shots at one wide
+    /// scale (the whole squad left, the dark line right, slow sideways dollies only) over the same replay with eased slow
+    /// motion on the two heaviest squad blows in reach, three seconds of each ceremony around its reveal, the wall, the card.
     /// The craft is all uGUI over the engine's own render: letterbox, a colour wash per section, vignette, film grain, softened
     /// paintings and out of focus foreground embers for depth, light shafts, ember rim light behind the drawn figures, dips to
     /// dark under every cut. The Built-In pipeline here runs no post processing, so there is no real depth of field or grade.
@@ -119,7 +120,7 @@ namespace Emberfall.EditorTools
     internal sealed class CinematicDirector
     {
         public const int Fps = 30;
-        public const int TotalFrames = 1392;
+        public const int TotalFrames = 1437;
 
         /// <summary>The five the trailer follows: the harness's pinned line, every one with delivered art.</summary>
         public static readonly string[] Squad =
@@ -134,24 +135,26 @@ namespace Emberfall.EditorTools
         private const string WallBoss = "the_shepherd";
 
         // Section and shot boundaries, in seconds. The cue sheet (Builds\Trailer\CUE-SHEET.md) is written against these.
+        // R91: the world section is 1.5 s longer so all five heroes get a title, and everything after it moved by 1.5 s.
         private const float WorldFrom = 4f;
-        private const float BattleShowAt = 7f;
-        private const float BattleFrom = 12f;
-        private const float FusionFrom = 22.9f;
-        private const float AscendFrom = 25.9f;
-        private const float WallFrom = 28.9f;
-        private const float TitleFrom = 37.9f;
+        private const float BattleShowAt = 8.5f;
+        private const float BattleFrom = 13.5f;
+        private const float FusionFrom = 24.4f;
+        private const float AscendFrom = 27.4f;
+        private const float WallFrom = 30.4f;
+        private const float TitleFrom = 39.4f;
 
-        /// <summary>The fight montage: A wide push, B close on the hero whose blow is next, C a fast dolly across, D over the
-        /// front hero's shoulder toward the dark line. Each cut sits in a short dip toward black. The cuts are placed so each
-        /// slow beat plays inside one shot (B holds the first, D the second; the times are in the log and the cue sheet).</summary>
-        private static readonly float[] ShotAt = { 12f, 14f, 16.6f, 19.4f, FusionFrom };
-        private static readonly string[] ShotName = { "A wide push", "B close on a hero", "C fast dolly", "D over the shoulder" };
+        /// <summary>The fight montage (R91): four shots at the one wide scale FitMontage picks, the whole squad left and the
+        /// dark line right in every one, each a slow eased sideways dolly, alternating direction. No close-up, no whip pan, no
+        /// punch in. Each cut sits in a short dip toward black. The cuts are placed so each slow beat plays inside one shot (B
+        /// holds the first, C the second; the times are in the log and the cue sheet).</summary>
+        private static readonly float[] ShotAt = { 13.5f, 15.6f, 18.4f, 22.4f, FusionFrom };
+        private static readonly string[] ShotName = { "A wide, dolly right", "B wide, dolly left", "C wide, dolly right", "D wide, dolly left" };
 
         private const float LetterboxHeight = 110f;
         private const int ReachableEvents = 30;
         private const float BaseSpeed = 2.5f;
-        private const float SlowSpeed = 0.3f;
+        private const float SlowSpeed = 0.6f;
         private const int SlowBeats = 2;
 
         private static readonly Color Ember = new Color(1f, 0.55f, 0.22f, 1f);
@@ -506,15 +509,14 @@ namespace Emberfall.EditorTools
 
             HeroIdleFitLoad();
             ContentDatabase content = _app.Session.Content;
-            float[] introX = { -720f, -360f, 0f, 360f, 720f };
             for (int i = 0; i < Squad.Length; i++)
             {
                 HeroDef def = content.GetHero(Squad[i]);
                 // The rim: the same figure a little larger, in ember, drawn first so only its edge shows past the hero.
-                Sprite2D rim = Sprite2D.Make(def, _heroLayer, 380f * 1.035f);
-                Sprite2D s = Sprite2D.Make(def, _heroLayer, 380f);
+                Sprite2D rim = Sprite2D.Make(def, _heroLayer, FigureHeight * 1.035f);
+                Sprite2D s = Sprite2D.Make(def, _heroLayer, FigureHeight);
                 if (s == null || rim == null) continue;
-                s.Home = new Vector2(introX[i], -330f);
+                s.Home = new Vector2(IntroX(i), FeetY);
                 s.Order = i;
                 rim.Home = s.Home + new Vector2(-5f, -3f);
                 rim.Order = i;
@@ -580,13 +582,13 @@ namespace Emberfall.EditorTools
             _letterBottom = Solid("LetterBottom", _root, Color.black);
             Pin(_letterBottom.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), LetterboxHeight);
 
-            // Name titles for three of the squad: the painted portrait and the name, over the hero as it is lit.
-            int[] named = { 0, 1, 3 };
-            for (int n = 0; n < named.Length; n++)
+            // Name titles for all five (R91), one style: the painted portrait, the name and the epithet, over the hero as it is lit.
+            for (int i = 0; i < Squad.Length; i++)
             {
-                HeroDef def = content.GetHero(Squad[named[n]]);
-                if (def == null || !Widgets.HasPortraitArt(def)) { Debug.LogWarning("CINEMATIC: no portrait art for " + Squad[named[n]] + ", no title"); continue; }
-                _names.Add(NameTitle.Make(_root, def, named[n], cinzel));
+                HeroDef def = content.GetHero(Squad[i]);
+                if (def == null || !Widgets.HasPortraitArt(def)) { Debug.LogWarning("CINEMATIC: no portrait art for " + Squad[i] + ", no title"); continue; }
+                _names.Add(NameTitle.Make(_root, def, i, cinzel));
+                Debug.Log("CINEMATIC: title " + def.Id + " reads " + _names[_names.Count - 1].Text + ", block " + _names[_names.Count - 1].Width.ToString("F0", CultureInfo.InvariantCulture) + " px wide");
             }
 
             _captionOpen = Label("CaptionOpen", cinzel, 50, Bone, new Vector2(0f, 0f));
@@ -896,6 +898,7 @@ namespace Emberfall.EditorTools
             Debug.Log("CINEMATIC: real frame time over " + _paced + " frames: mean " + (_pacedSum / Mathf.Max(1, _paced)).ToString("F4", CultureInfo.InvariantCulture)
                       + " s, max " + _pacedMax.ToString("F4", CultureInfo.InvariantCulture) + " s, " + _pacedLate + " frames over 0.040 s");
             Time.captureFramerate = 0;
+            Time.timeScale = 1f;
             ScreenShakePrefs.Enabled = _shakeWas;
             Done = true;
         }
@@ -977,10 +980,18 @@ namespace Emberfall.EditorTools
             return Ease(1f - Mathf.Abs(t - at) / half);
         }
 
-        // The world: the squad comes in dark, then each hero is lit in turn (by Order: Kael, Nereia, Aeron, Isolde, Seraphine),
-        // and Kael, Aeron and Seraphine get their name title while they are lit.
-        private static readonly float[] LitAt = { 5.0f, 6.8f, 5.9f, 8.6f, 7.7f };
-        private const float NameFor = 1.6f;
+        // The world: the squad comes in dark, then each hero is lit in turn from left to right (by Order: Kael, Aeron, Nereia,
+        // Seraphine, Isolde), each with its name title while it is lit. The titles follow one another and never overlap.
+        private static readonly float[] LitAt = { 4.5f, 6.2f, 7.9f, 9.6f, 11.3f };
+        private const float NameFor = 1.7f;
+
+        // Where the drawn squad stands in the world section (canvas units, 1920x1080 about the centre), and the title-safe frame
+        // a title is held inside: 90 percent of the width, and below the top letterbox bar with a margin.
+        private const float FeetY = -330f;
+        private const float FigureHeight = 380f;
+        private const float TitleGap = 26f;
+        private const float SafeX = 864f;
+        private const float SafeTop = 540f - LetterboxHeight - 30f;
 
         // The hook: the lore line on black, then the one image (the shape over the crossing, the first hero facing it).
         private const float HookImageAt = 1.9f;
@@ -1022,9 +1033,25 @@ namespace Emberfall.EditorTools
             {
                 NameTitle n = _names[i];
                 float lit = LitAt[n.Order];
-                float a = world ? Win(t, lit + 0.1f, lit + 0.45f, lit + NameFor - 0.3f, lit + NameFor) : 0f;
-                float x = _heroLayer.anchoredPosition.x + IntroX(n.Order) * _heroLayer.localScale.x;
-                n.Pose(a, new Vector2(Mathf.Clamp(x, -740f, 740f), 290f), t - lit);
+                // In once the hero is mostly lit, fully readable for 1.25 s, out just before the next one starts (NameFor apart).
+                float a = world ? Win(t, lit + 0.25f, lit + 0.5f, lit + NameFor + 0.05f, lit + NameFor + 0.18f) : 0f;
+                // Over its own hero's head: the block's bottom a little above the head, then held inside the title-safe frame.
+                float scale = _heroLayer.localScale.x;
+                float x = _heroLayer.anchoredPosition.x + IntroX(n.Order) * scale;
+                float head = _heroLayer.anchoredPosition.y + (FeetY + FigureHeight) * scale;
+                float half = n.Width * 0.5f;
+                Vector2 at = new Vector2(Mathf.Clamp(x, -SafeX + half, SafeX - half),
+                                         Mathf.Min(head + TitleGap - NameTitle.Bottom, SafeTop - NameTitle.Top - NameTitle.Rise));
+                n.Pose(a, at, t - lit);
+                if (a >= 1f && !n.Logged)
+                {
+                    n.Logged = true;
+                    Debug.Log("CINEMATIC: title " + Squad[n.Order] + " full at " + t.ToString("F2", CultureInfo.InvariantCulture) + " s, hero x "
+                              + x.ToString("F0", CultureInfo.InvariantCulture) + " head y " + head.ToString("F0", CultureInfo.InvariantCulture)
+                              + ", block x " + (at.x - half).ToString("F0", CultureInfo.InvariantCulture) + ".." + (at.x + half).ToString("F0", CultureInfo.InvariantCulture)
+                              + " y " + (at.y + NameTitle.Bottom).ToString("F0", CultureInfo.InvariantCulture) + ".." + (at.y + NameTitle.Top + NameTitle.Rise).ToString("F0", CultureInfo.InvariantCulture)
+                              + " (safe x +-" + SafeX + ", top " + SafeTop + ")");
+                }
             }
 
             // The wall.
@@ -1081,7 +1108,7 @@ namespace Emberfall.EditorTools
             _vignette.color = new Color(1f, 1f, 1f, title ? 0.4f : 1f);
 
             // Grain: a hashed offset per frame, so it moves every frame and is still a pure function of it.
-            _grain.color = new Color(1f, 1f, 1f, title ? 0.035f : 0.06f);
+            _grain.color = new Color(1f, 1f, 1f, title ? 0.035f : 0.05f);
             _grain.uvRect = new Rect(Hash(f, 1, _seed), Hash(f, 2, _seed), 3.75f, 2.11f);
 
             // The ceremonies keep their own full-height layout, so those two shots run without the bars (each change sits in a dip).
@@ -1108,6 +1135,7 @@ namespace Emberfall.EditorTools
             _fade.color = new Color(0f, 0f, 0f, fade);
 
             if (t >= BattleShowAt && t < FusionFrom) DriveBattle(f, t);
+            else Time.timeScale = 1f;
         }
 
         private static float IntroX(int order) { return -720f + 360f * order; }
@@ -1217,7 +1245,7 @@ namespace Emberfall.EditorTools
 
         // The wall beat, in seconds (R90: tightened to nine seconds, the same five beats). Low is where the held fall ends and
         // the dip toward black starts.
-        private const float Strike = 31.2f, Fall = 32.2f, Low = 33.8f, Answer = 34.9f, Break = 36.2f;
+        private const float Strike = 32.7f, Fall = 33.7f, Low = 35.3f, Answer = 36.4f, Break = 37.7f;
         private const float DeathSpeed = 1.8f;
         private const float LitFloor = 0.45f;
         private const float LowDip = 0.85f;
@@ -1311,6 +1339,7 @@ namespace Emberfall.EditorTools
             }
 
             Slowdown(screen, f, t);
+            LogPlayed(screen, f, t);
 
             if (t < BattleFrom || _cam == null) return;
             if (!_camBased)
@@ -1326,122 +1355,175 @@ namespace Emberfall.EditorTools
             int shot = 0;
             while (shot < ShotAt.Length - 2 && t >= ShotAt[shot + 1]) shot++;
             float u = Mathf.Clamp01((t - ShotAt[shot]) / (ShotAt[shot + 1] - ShotAt[shot]));
+            if (!_montageFit) FitMontage(screen);
             if (shot != _shot) StartShot(screen, shot, f, t);
 
-            // A slight push in while the slow motion holds.
-            float slow = Mathf.Clamp01((BaseSpeed - _speedNow) / (BaseSpeed - SlowSpeed));
-            float zoom, vx, vy;
-            Vector3 at;
-            switch (shot)
-            {
-                case 0:
-                    // A: wide over both lines, pushing in.
-                    at = (_shotHeroes + _shotFoes) * 0.5f;
-                    zoom = Mathf.Lerp(0.92f, 0.8f, Ease(u));
-                    vx = Mathf.Lerp(0.47f, 0.52f, u);
-                    vy = 0.42f;
-                    break;
-                case 1:
-                    // B: close on the hero whose blow is next, creeping in and settling a little lower in frame.
-                    at = _shotFocus;
-                    zoom = Mathf.Lerp(0.5f, 0.45f, Ease(u));
-                    vx = 0.4f;
-                    vy = Mathf.Lerp(0.5f, 0.54f, u);
-                    if (_beatShot == shot && _beatAimed)
-                    {
-                        // The whip pan: once the slow beat has the cast going, the frame swings to the blow's target in a
-                        // third of a second, so the number lands in shot (it spawns where the target is on screen at that moment).
-                        float w = Ease((f - _beatFrom - 3) / 10f);
-                        at = Vector3.Lerp(_shotFocus, _beatTarget, w);
-                        vx = Mathf.Lerp(0.4f, 0.56f, w);
-                    }
-                    break;
-                case 2:
-                    // C: a fast dolly from the squad across to the dark line, quickest through the middle.
-                    at = Vector3.Lerp(_shotHeroes, _shotFoes, Ease((u - 0.1f) / 0.75f));
-                    zoom = 0.64f;
-                    vx = 0.5f;
-                    vy = 0.45f;
-                    break;
-                default:
-                    // D: over the front hero's shoulder, the hero against the left edge, the dark line filling the right.
-                    at = _shotFront;
-                    zoom = _shotZoom * Mathf.Lerp(1f, 0.95f, u);
-                    vx = Mathf.Lerp(0.12f, 0.14f, u);
-                    vy = 0.42f;
-                    break;
-            }
-            Frame(at, vx, vy, zoom * (1f - 0.07f * slow));
+            // Every shot holds the montage's one scale and one height; the camera only slides sideways, eased from rest to
+            // rest across the whole shot, alternating direction from shot to shot.
+            float x = Mathf.Lerp(_dollyFrom, _dollyTo, Ease(u));
+            Place(x, _montY, _montZoom);
+            if (f == _shotMid) LogShot(shot, f, t);
         }
 
-        private Vector3 _shotHeroes, _shotFoes, _shotFront, _shotFocus;
         private Quaternion _camRot;
-        private float _shotZoom;
-        private int _beatFrom = -1, _beatShot = -1;
-        private bool _beatAimed;
-        private Vector3 _beatTarget;
+        private bool _montageFit;
+        private float _montZoom, _montX, _montY;
+        private float _dollyFrom, _dollyTo;
+        private int _shotMid = -1;
+        private Vector2 _quadAt, _quadHalf;
+        private bool _quadFound;
 
-        /// <summary>Fixes what a shot is framed on when it starts, so units dying mid-shot never jerk the camera: the two lines'
-        /// centres, the hero nearest the enemy, and the hero whose big blow comes next (the front hero when there is none).</summary>
+        // The montage frame: the units' box fills at most this much of the letterboxed picture, the floating numbers get this
+        // much room over the heads (world units), and each shot slides at most Dolly either side of the centred frame.
+        private const float MontageFill = 0.9f;
+        private const float NumberRoom = 0.7f;
+        private const float Dolly = 0.22f;
+        private const float BackdropEdge = 0.04f;
+
+        /// <summary>A point in the camera's own plane, relative to the home position (x right, y up on screen).</summary>
+        private Vector3 InPlane(Vector3 world) { return Quaternion.Inverse(_camRot) * (world - _camHome); }
+
+        /// <summary>The letterboxed picture in the camera's viewport: its centre and height as fractions of the viewport.</summary>
+        private void Picture(out float mid, out float height)
+        {
+            Rect r = _cam.rect;
+            float lo = (LetterboxHeight / 1080f - r.y) / Mathf.Max(0.01f, r.height);
+            float hi = Mathf.Min(1f, ((1080f - LetterboxHeight) / 1080f - r.y) / Mathf.Max(0.01f, r.height));
+            mid = 0.5f * (lo + hi);
+            height = hi - lo;
+        }
+
+        /// <summary>R91: the one scale every montage shot is framed at, picked once when the montage starts. It is the zoom
+        /// that fits the box of every standing unit (feet to head plus room for the numbers, and half a figure either side)
+        /// into the picture, held to what the painted backdrop covers, with the box centred in the picture.</summary>
+        private void FitMontage(BattleScreen screen)
+        {
+            _montageFit = true;
+            Transform back = FindDeep(_world.transform, "Backdrop");
+            _quadFound = back != null;
+            if (_quadFound)
+            {
+                Vector3 c = InPlane(back.position);
+                _quadAt = new Vector2(c.x, c.y);
+                _quadHalf = new Vector2(back.lossyScale.x * 0.5f, back.lossyScale.y * 0.5f);
+            }
+            float minX = float.MaxValue, maxX = float.MinValue, minY = float.MaxValue, maxY = float.MinValue;
+            int n = 0;
+            for (int i = 0; i < _world.Actors.Count; i++)
+            {
+                UnitActor a = _world.Actors[i];
+                if (a == null || a.Snapshot == null || !a.Alive) continue;
+                Vector3 feet = InPlane(a.transform.position), head = InPlane(a.HeadPosition);
+                float half = Mathf.Max(0.5f, 0.32f * (head.y - feet.y));
+                minX = Mathf.Min(minX, feet.x - half);
+                maxX = Mathf.Max(maxX, feet.x + half);
+                minY = Mathf.Min(minY, feet.y - 0.2f);
+                maxY = Mathf.Max(maxY, head.y + NumberRoom);
+                n++;
+            }
+            float mid, height;
+            Picture(out mid, out height);
+            float aspect = _cam.aspect;
+            float zoom = 1f;
+            if (n > 0)
+            {
+                float zw = (maxX - minX) / (MontageFill * 2f * _orthoHome * aspect);
+                float zh = (maxY - minY) / (MontageFill * 2f * _orthoHome * height);
+                zoom = Mathf.Max(zw, zh);
+            }
+            // The widest the backdrop allows while still leaving a little room to dolly.
+            float most = _quadFound ? Mathf.Min((_quadHalf.x - BackdropEdge - 0.1f) / (_orthoHome * aspect), (_quadHalf.y - BackdropEdge) / _orthoHome) : 1f;
+            _montZoom = Mathf.Clamp(zoom, 0.8f, most);
+            float o = _orthoHome * _montZoom;
+            _montX = n > 0 ? 0.5f * (minX + maxX) : 0f;
+            _montY = n > 0 ? 0.5f * (minY + maxY) - (mid - 0.5f) * 2f * o : 0f;
+            Debug.Log("CINEMATIC: montage frame fitted on " + n + " units, box x " + F2(minX) + ".." + F2(maxX) + " y " + F2(minY) + ".." + F2(maxY)
+                      + ", zoom wanted " + F2(zoom) + ", backdrop allows " + F2(most) + (_quadFound ? " (quad " + F2(_quadHalf.x * 2f) + " x " + F2(_quadHalf.y * 2f)
+                      + " at " + F2(_quadAt.x) + ", " + F2(_quadAt.y) + ")" : " (no backdrop found)") + ", zoom " + F2(_montZoom)
+                      + ", centre " + F2(_montX) + ", " + F2(_montY) + " (held to " + F2(ClampX(_montX, _montZoom)) + ", " + F2(ClampY(_montY, _montZoom))
+                      + "), played " + screen.PlayedEventIndex);
+        }
+
+        private static string F2(float v) { return v.ToString("F2", CultureInfo.InvariantCulture); }
+
+        /// <summary>Sets up a shot: its dolly runs from one side of the centred frame to the other, both ends held inside the
+        /// backdrop first, so the move never meets the clamp halfway and stalls.</summary>
         private void StartShot(BattleScreen screen, int shot, int f, float t)
         {
             _shot = shot;
-            Vector3 heroes = Vector3.zero, foes = Vector3.zero;
+            float side = shot % 2 == 0 ? 1f : -1f;
+            _dollyFrom = ClampX(_montX - side * Dolly, _montZoom);
+            _dollyTo = ClampX(_montX + side * Dolly, _montZoom);
+            _shotMid = Mathf.RoundToInt((ShotAt[shot] + ShotAt[shot + 1]) * 0.5f * Fps);
             int nh = 0, nf = 0;
             for (int i = 0; i < _world.Actors.Count; i++)
             {
                 UnitActor a = _world.Actors[i];
                 if (a == null || a.Snapshot == null || !a.Alive) continue;
-                if (a.Snapshot.IsPlayer) { heroes += a.CenterPosition; nh++; }
-                else { foes += a.CenterPosition; nf++; }
+                if (a.Snapshot.IsPlayer) nh++; else nf++;
             }
-            _shotHeroes = nh > 0 ? heroes / nh : _camHome;
-            _shotFoes = nf > 0 ? foes / nf : _shotHeroes;
-            Vector3 toward = Quaternion.Inverse(_camRot) * (_shotFoes - _shotHeroes);
-            UnitActor front = null, focus = null;
-            float best = float.MinValue;
-            int next = -1;
-            int played = screen.PlayedEventIndex;
-            for (int i = 0; i < _bigHits.Count && next < 0; i++) if (_bigHits[i] > played) next = _result.Events[_bigHits[i]].SourceId;
+            Debug.Log("CINEMATIC: shot " + ShotName[shot] + " at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture) + " s), played "
+                      + screen.PlayedEventIndex + " of " + screen.EventCount + ", heroes up " + nh + ", enemies up " + nf
+                      + ", zoom " + F2(_montZoom) + ", dolly x " + F2(_dollyFrom) + " to " + F2(_dollyTo));
+        }
+
+        /// <summary>The middle of each shot, written to the log: every standing unit's feet and head on screen, the squad's
+        /// figure height in pixels, and whether any unit's box leaves the letterboxed picture.</summary>
+        private void LogShot(int shot, int f, float t)
+        {
+            float bar = LetterboxHeight * Screen.height / 1080f;
+            string heroes = "", foes = "";
+            float sum = 0f;
+            int nh = 0, cropped = 0;
             for (int i = 0; i < _world.Actors.Count; i++)
             {
                 UnitActor a = _world.Actors[i];
-                if (a == null || a.Snapshot == null || !a.Alive || !a.Snapshot.IsPlayer) continue;
-                float along = (Quaternion.Inverse(_camRot) * a.CenterPosition).x * Mathf.Sign(toward.x);
-                if (along > best) { best = along; front = a; }
-                if (a.Snapshot.Id == next) focus = a;
+                if (a == null || a.Snapshot == null || !a.Alive) continue;
+                Vector3 feet = _cam.WorldToScreenPoint(a.transform.position), head = _cam.WorldToScreenPoint(a.HeadPosition);
+                float tall = head.y - feet.y, half = 0.32f * tall;
+                bool inside = feet.x - half >= 0f && feet.x + half <= Screen.width && feet.y >= bar && head.y <= Screen.height - bar;
+                if (!inside) cropped++;
+                string one = a.Snapshot.DefId + " x " + feet.x.ToString("F0", CultureInfo.InvariantCulture) + " feet y "
+                             + (Screen.height - feet.y).ToString("F0", CultureInfo.InvariantCulture) + " head y "
+                             + (Screen.height - head.y).ToString("F0", CultureInfo.InvariantCulture) + (inside ? "" : " CROPPED");
+                if (a.Snapshot.IsPlayer) { heroes += (heroes.Length > 0 ? "; " : "") + one; sum += tall; nh++; }
+                else foes += (foes.Length > 0 ? "; " : "") + one;
             }
-            _shotFront = front != null ? front.CenterPosition : _shotHeroes;
-            _shotFocus = focus != null ? focus.CenterPosition : _shotFront;
-            // D: the zoom that puts the front hero at 0.12 and the enemy centre at about 0.7 of the width.
-            float dx = Mathf.Abs((Quaternion.Inverse(_camRot) * (_shotFoes - _shotFront)).x);
-            _shotZoom = Mathf.Clamp(dx / (0.58f * 2f * _cam.aspect) / Mathf.Max(0.01f, _orthoHome), 0.5f, 0.78f);
-            Debug.Log("CINEMATIC: shot " + ShotName[shot] + " at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture) + " s), played "
-                      + played + " of " + screen.EventCount + ", heroes up " + nh + ", enemies up " + nf
-                      + (shot == 1 ? ", close on " + (focus != null ? focus.Snapshot.DefId + " (next big blow)" : front != null ? front.Snapshot.DefId + " (front)" : "nobody") : "")
-                      + (shot == 3 ? ", zoom " + _shotZoom.ToString("F2", CultureInfo.InvariantCulture) : ""));
+            Debug.Log("CINEMATIC: shot " + ShotName[shot] + " middle, frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture) + " s), hero height "
+                      + (nh > 0 ? (sum / nh).ToString("F0", CultureInfo.InvariantCulture) : "-") + " px, units cropped " + cropped
+                      + " (y from the top, picture " + bar.ToString("F0", CultureInfo.InvariantCulture) + ".." + (Screen.height - bar).ToString("F0", CultureInfo.InvariantCulture)
+                      + "). Heroes: " + heroes + ". Enemies: " + foes);
         }
 
-        /// <summary>Puts a world point at (vx, vy) of the letterboxed picture (0..1 inside the bars) at zoom times the home
-        /// orthographic size. The camera only slides in its own plane and never turns, because the painted backdrop is a quad
-        /// fitted to the 28 degree home view; the slide is clamped so the frame never leaves the painting.</summary>
-        private void Frame(Vector3 at, float vx, float vy, float zoom)
+        /// <summary>The camera's sideways offset held so the frame never leaves the painting (the old 0.25 margin when no
+        /// backdrop is found).</summary>
+        private float ClampX(float x, float zoom)
         {
-            Rect r = _cam.rect;
-            float camX = (vx - r.x) / Mathf.Max(0.01f, r.width);
-            float camY = ((LetterboxHeight + vy * (1080f - 2f * LetterboxHeight)) / 1080f - r.y) / Mathf.Max(0.01f, r.height);
             float o = _orthoHome * zoom;
-            float aspect = _cam.aspect;
-            Vector3 q = Quaternion.Inverse(_camRot) * (at - _camHome);
-            float ox = q.x - (camX - 0.5f) * 2f * o * aspect;
-            float oy = q.y - (camY - 0.5f) * 2f * o;
-            float mx = (_orthoHome - o) * aspect + 0.25f, my = (_orthoHome - o) + 0.25f;
-            _cam.orthographicSize = o;
-            _cam.transform.position = _camHome + _camRot * new Vector3(Mathf.Clamp(ox, -mx, mx), Mathf.Clamp(oy, -my, my), 0f);
+            if (!_quadFound) { float m = (_orthoHome - o) * _cam.aspect + 0.25f; return Mathf.Clamp(x, -m, m); }
+            float room = Mathf.Max(0f, _quadHalf.x - o * _cam.aspect - BackdropEdge);
+            return Mathf.Clamp(x, _quadAt.x - room, _quadAt.x + room);
+        }
+
+        private float ClampY(float y, float zoom)
+        {
+            float o = _orthoHome * zoom;
+            if (!_quadFound) { float m = (_orthoHome - o) + 0.25f; return Mathf.Clamp(y, -m, m); }
+            float room = Mathf.Max(0f, _quadHalf.y - o - BackdropEdge);
+            return Mathf.Clamp(y, _quadAt.y - room, _quadAt.y + room);
+        }
+
+        /// <summary>Slides the camera in its own plane to (x, y) from home at zoom times the home orthographic size. It never
+        /// turns, because the painted backdrop is a quad fitted to the 28 degree home view, and it is held inside the painting.</summary>
+        private void Place(float x, float y, float zoom)
+        {
+            _cam.orthographicSize = _orthoHome * zoom;
+            _cam.transform.position = _camHome + _camRot * new Vector3(ClampX(x, zoom), ClampY(y, zoom), 0f);
         }
 
         /// <summary>Slow motion on the squad's two heaviest blows in reach of the montage. It starts on the attack or cast that
-        /// leads into the blow and lets go about a second after the number lands, ramping both ways so nothing snaps.</summary>
+        /// leads into the blow and lets go about a second after the number lands. R91: both ramps are eased in and out
+        /// (smoothstep over RampDown frames into the slow and RampUp frames out of it), so the speed never kinks.</summary>
         private void Slowdown(BattleScreen screen, int f, float t)
         {
             int played = screen.PlayedEventIndex;
@@ -1455,7 +1537,8 @@ namespace Emberfall.EditorTools
                 if (played >= _bigHits[_slowIndex] && _slowHitAt < 0)
                 {
                     _slowHitAt = f;
-                    Debug.Log("CINEMATIC: slow motion " + _slowCount + " hit lands at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture) + " s)");
+                    Debug.Log("CINEMATIC: slow motion " + _slowCount + " hit lands at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture) + " s), "
+                              + Where(_result.Events[_bigHits[_slowIndex]].TargetId) + ", speed " + F2(_speedNow));
                 }
                 bool over = (_slowHitAt >= 0 && f - _slowHitAt > 36) || f - _slowStart > 90;
                 if (over)
@@ -1479,25 +1562,67 @@ namespace Emberfall.EditorTools
                         _slowCount++;
                         target = SlowSpeed;
                         BattleEvent ev = _result.Events[_bigHits[i]];
-                        _beatFrom = f;
-                        _beatShot = _shot;
-                        _beatAimed = false;
-                        for (int k = 0; k < _world.Actors.Count; k++)
-                        {
-                            UnitActor a = _world.Actors[k];
-                            if (a == null || a.Snapshot == null || a.Snapshot.Id != ev.TargetId) continue;
-                            _beatTarget = a.CenterPosition;
-                            _beatAimed = true;
-                        }
+                        UnitSnapshot src = _result.FindUnit(ev.SourceId);
                         Debug.Log("CINEMATIC: slow motion " + _slowCount + " at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture)
-                                  + " s) for event " + _bigHits[i] + ", " + ev.Value + (ev.Critical ? " crit" : " skill")
-                                  + " in shot " + (_shot >= 0 ? ShotName[_shot] : "none") + (_beatAimed ? ", target found" : ", target not found"));
+                                  + " s) for event " + _bigHits[i] + ", " + ev.Value + (ev.Critical ? " crit" : " skill") + " by "
+                                  + (src != null ? src.DefId : "?") + " in shot " + (_shot >= 0 ? ShotName[_shot] : "none"));
                     }
                     break;
                 }
             }
-            _speedNow = Mathf.MoveTowards(_speedNow, target, target < _speedNow ? 0.15f : 0.08f);
-            screen.SpeedForCapture = _speedNow;
+            if (target != _rampTo)
+            {
+                _rampFrom = _speedNow;
+                _rampTo = target;
+                _rampAt = f;
+                _rampFrames = target < _speedNow ? RampDown : RampUp;
+            }
+            _speedNow = Mathf.Lerp(_rampFrom, _rampTo, Ease((f - _rampAt) / (float)_rampFrames));
+            // R91: the slow is a time scale, not the screen's speed. The screen fixes each wait's length from its speed when the
+            // wait starts, so a follow-through that started in the slow ran on at the slow length long after the ramp back up
+            // (3.8 s of nothing after the first blow in the R91 first render). A time scale slows every wait, clip, number and
+            // effect at once and lets them all go together. Only the capture sets it, and it is 1 again outside the battle.
+            screen.SpeedForCapture = BaseSpeed;
+            Time.timeScale = _speedNow / BaseSpeed;
+        }
+
+        /// <summary>Every event the screen starts in the montage, with its frame, for the cue sheet: type, source, target, value.</summary>
+        private void LogPlayed(BattleScreen screen, int f, float t)
+        {
+            int played = screen.PlayedEventIndex;
+            if (played == _loggedPlayed || t < BattleFrom - 0.5f || t >= FusionFrom) return;
+            for (int i = Mathf.Max(_loggedPlayed + 1, 0); i <= played && i < _result.Events.Count; i++)
+            {
+                BattleEvent e = _result.Events[i];
+                UnitSnapshot src = _result.FindUnit(e.SourceId), dst = _result.FindUnit(e.TargetId);
+                Debug.Log("CINEMATIC: event " + i + " at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture) + " s) " + e.Type
+                          + " " + (src != null ? src.DefId : "-") + " to " + (dst != null ? dst.DefId : "-") + " value " + e.Value + (e.Critical ? " crit" : ""));
+            }
+            _loggedPlayed = played;
+        }
+
+        private int _loggedPlayed = -1;
+
+        private const int RampDown = 14;
+        private const int RampUp = 22;
+        private float _rampFrom = BaseSpeed, _rampTo = BaseSpeed;
+        private int _rampAt, _rampFrames = RampUp;
+
+        /// <summary>Where a unit is on screen right now, for the log: its head point and whether it is inside the picture.</summary>
+        private string Where(int unitId)
+        {
+            if (_world == null || _cam == null) return "target not placed";
+            for (int k = 0; k < _world.Actors.Count; k++)
+            {
+                UnitActor a = _world.Actors[k];
+                if (a == null || a.Snapshot == null || a.Snapshot.Id != unitId) continue;
+                Vector3 head = _cam.WorldToScreenPoint(a.HeadPosition), feet = _cam.WorldToScreenPoint(a.transform.position);
+                float bar = LetterboxHeight * Screen.height / 1080f;
+                bool inside = feet.x >= 0f && feet.x <= Screen.width && feet.y >= bar && head.y <= Screen.height - bar;
+                return "target " + a.Snapshot.DefId + " head at " + head.x.ToString("F0", CultureInfo.InvariantCulture) + ", "
+                       + (Screen.height - head.y).ToString("F0", CultureInfo.InvariantCulture) + " from the top, " + (inside ? "in the picture" : "OUT OF THE PICTURE");
+            }
+            return "target not found";
         }
 
         /// <summary>Everything on the battle screen's root but the floating numbers and the ability callout is scaled to nothing
@@ -1707,7 +1832,15 @@ namespace Emberfall.EditorTools
         /// hero's epithet under it, faded in over the hero while it is lit.</summary>
         private sealed class NameTitle
         {
+            // The block about its anchor (the badge's centre): the badge's top, the epithet line's foot, and the most it rises.
+            public const float Top = 72f;
+            public const float Bottom = -190f;
+            public const float Rise = 12f;
+
             public int Order;
+            public float Width;
+            public string Text;
+            public bool Logged;
             private RectTransform _rt;
             private CanvasGroup _group;
 
@@ -1728,8 +1861,10 @@ namespace Emberfall.EditorTools
                 badge.anchorMin = new Vector2(0.5f, 0.5f);
                 badge.anchorMax = new Vector2(0.5f, 0.5f);
                 badge.anchoredPosition = Vector2.zero;
-                Line(n._rt, cinzel, 52, new Color(1f, 0.86f, 0.64f, 1f), new Vector2(0f, -102f), def.Name.ToUpperInvariant());
-                Line(n._rt, cinzel, 26, Bone, new Vector2(0f, -146f), Epithet(def));
+                Text name = Line(n._rt, cinzel, 60, new Color(1f, 0.86f, 0.64f, 1f), new Vector2(0f, -108f), def.Name.ToUpperInvariant());
+                Text epithet = Line(n._rt, cinzel, 32, Bone, new Vector2(0f, -164f), Epithet(def));
+                n.Width = Mathf.Max(140f, Mathf.Max(name.preferredWidth, epithet.preferredWidth));
+                n.Text = name.text + " / " + epithet.text;
                 n.Pose(0f, Vector2.zero, 0f);
                 return n;
             }
@@ -1742,7 +1877,7 @@ namespace Emberfall.EditorTools
                 return cut < 0 ? "" : def.Id.Substring(cut + 1).Replace('_', ' ').ToUpperInvariant();
             }
 
-            private static void Line(RectTransform parent, Font font, int size, Color color, Vector2 at, string text)
+            private static Text Line(RectTransform parent, Font font, int size, Color color, Vector2 at, string text)
             {
                 GameObject go = new GameObject("Line");
                 RectTransform rt = go.AddComponent<RectTransform>();
@@ -1763,14 +1898,15 @@ namespace Emberfall.EditorTools
                 UnityEngine.UI.Shadow s = go.AddComponent<UnityEngine.UI.Shadow>();
                 s.effectColor = new Color(0f, 0f, 0f, 0.8f);
                 s.effectDistance = new Vector2(2f, -2f);
+                return t;
             }
 
-            /// <summary>Placed over its hero, rising a few pixels while it shows.</summary>
+            /// <summary>Placed over its hero, rising a few pixels (at most Rise) while it shows.</summary>
             public void Pose(float alpha, Vector2 at, float age)
             {
                 _rt.gameObject.SetActive(alpha > 0.001f);
                 _group.alpha = alpha;
-                _rt.anchoredPosition = at + new Vector2(0f, 6f * Mathf.Clamp(age, 0f, 2f));
+                _rt.anchoredPosition = at + new Vector2(0f, Rise * 0.5f * Mathf.Clamp(age, 0f, 2f));
             }
         }
 
