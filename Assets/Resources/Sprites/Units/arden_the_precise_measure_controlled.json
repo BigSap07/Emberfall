@@ -7,7 +7,7 @@
   },
   "defaultAnimation": {
     "start": 0,
-    "end": 65,
+    "end": 61,
     "fps": 30,
     "loop": true,
     "footFraction": 0.223
