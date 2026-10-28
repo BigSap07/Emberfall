@@ -147,14 +147,14 @@ namespace Emberfall.EditorTools
         /// <summary>The fight montage (R91): four shots at the one wide scale FitMontage picks, the whole squad left and the
         /// dark line right in every one, each a slow eased sideways dolly, alternating direction. No close-up, no whip pan, no
         /// punch in. Each cut sits in a short dip toward black. The cuts are placed so each slow beat plays inside one shot (B
-        /// holds the first, D the second; the times are in the log and the cue sheet).</summary>
-        private static readonly float[] ShotAt = { 13.5f, 15.5f, 18.1f, 20.9f, FusionFrom };
+        /// holds the first, C the second; the times are in the log and the cue sheet).</summary>
+        private static readonly float[] ShotAt = { 13.5f, 15.6f, 18.4f, 22.4f, FusionFrom };
         private static readonly string[] ShotName = { "A wide, dolly right", "B wide, dolly left", "C wide, dolly right", "D wide, dolly left" };
 
         private const float LetterboxHeight = 110f;
         private const int ReachableEvents = 30;
         private const float BaseSpeed = 2.5f;
-        private const float SlowSpeed = 0.3f;
+        private const float SlowSpeed = 0.6f;
         private const int SlowBeats = 2;
 
         private static readonly Color Ember = new Color(1f, 0.55f, 0.22f, 1f);
@@ -898,6 +898,7 @@ namespace Emberfall.EditorTools
             Debug.Log("CINEMATIC: real frame time over " + _paced + " frames: mean " + (_pacedSum / Mathf.Max(1, _paced)).ToString("F4", CultureInfo.InvariantCulture)
                       + " s, max " + _pacedMax.ToString("F4", CultureInfo.InvariantCulture) + " s, " + _pacedLate + " frames over 0.040 s");
             Time.captureFramerate = 0;
+            Time.timeScale = 1f;
             ScreenShakePrefs.Enabled = _shakeWas;
             Done = true;
         }
@@ -1134,6 +1135,7 @@ namespace Emberfall.EditorTools
             _fade.color = new Color(0f, 0f, 0f, fade);
 
             if (t >= BattleShowAt && t < FusionFrom) DriveBattle(f, t);
+            else Time.timeScale = 1f;
         }
 
         private static float IntroX(int order) { return -720f + 360f * order; }
@@ -1337,6 +1339,7 @@ namespace Emberfall.EditorTools
             }
 
             Slowdown(screen, f, t);
+            LogPlayed(screen, f, t);
 
             if (t < BattleFrom || _cam == null) return;
             if (!_camBased)
@@ -1575,8 +1578,30 @@ namespace Emberfall.EditorTools
                 _rampFrames = target < _speedNow ? RampDown : RampUp;
             }
             _speedNow = Mathf.Lerp(_rampFrom, _rampTo, Ease((f - _rampAt) / (float)_rampFrames));
-            screen.SpeedForCapture = _speedNow;
+            // R91: the slow is a time scale, not the screen's speed. The screen fixes each wait's length from its speed when the
+            // wait starts, so a follow-through that started in the slow ran on at the slow length long after the ramp back up
+            // (3.8 s of nothing after the first blow in the R91 first render). A time scale slows every wait, clip, number and
+            // effect at once and lets them all go together. Only the capture sets it, and it is 1 again outside the battle.
+            screen.SpeedForCapture = BaseSpeed;
+            Time.timeScale = _speedNow / BaseSpeed;
         }
+
+        /// <summary>Every event the screen starts in the montage, with its frame, for the cue sheet: type, source, target, value.</summary>
+        private void LogPlayed(BattleScreen screen, int f, float t)
+        {
+            int played = screen.PlayedEventIndex;
+            if (played == _loggedPlayed || t < BattleFrom - 0.5f || t >= FusionFrom) return;
+            for (int i = Mathf.Max(_loggedPlayed + 1, 0); i <= played && i < _result.Events.Count; i++)
+            {
+                BattleEvent e = _result.Events[i];
+                UnitSnapshot src = _result.FindUnit(e.SourceId), dst = _result.FindUnit(e.TargetId);
+                Debug.Log("CINEMATIC: event " + i + " at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture) + " s) " + e.Type
+                          + " " + (src != null ? src.DefId : "-") + " to " + (dst != null ? dst.DefId : "-") + " value " + e.Value + (e.Critical ? " crit" : ""));
+            }
+            _loggedPlayed = played;
+        }
+
+        private int _loggedPlayed = -1;
 
         private const int RampDown = 14;
         private const int RampUp = 22;
