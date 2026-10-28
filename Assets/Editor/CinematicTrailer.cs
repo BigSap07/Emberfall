@@ -981,7 +981,7 @@ namespace Emberfall.EditorTools
 
         // The world: the squad comes in dark, then each hero is lit in turn from left to right (by Order: Kael, Aeron, Nereia,
         // Seraphine, Isolde), each with its name title while it is lit. The titles follow one another and never overlap.
-        private static readonly float[] LitAt = { 4.6f, 6.3f, 8.0f, 9.7f, 11.4f };
+        private static readonly float[] LitAt = { 4.5f, 6.2f, 7.9f, 9.6f, 11.3f };
         private const float NameFor = 1.7f;
 
         // Where the drawn squad stands in the world section (canvas units, 1920x1080 about the centre), and the title-safe frame
@@ -1032,8 +1032,8 @@ namespace Emberfall.EditorTools
             {
                 NameTitle n = _names[i];
                 float lit = LitAt[n.Order];
-                // In over a quarter second, fully readable for 1.25 s, out by NameFor, and the next one only starts after.
-                float a = world ? Win(t, lit + 0.05f, lit + 0.3f, lit + NameFor - 0.15f, lit + NameFor - 0.02f) : 0f;
+                // In once the hero is mostly lit, fully readable for 1.25 s, out just before the next one starts (NameFor apart).
+                float a = world ? Win(t, lit + 0.25f, lit + 0.5f, lit + NameFor + 0.05f, lit + NameFor + 0.18f) : 0f;
                 // Over its own hero's head: the block's bottom a little above the head, then held inside the title-safe frame.
                 float scale = _heroLayer.localScale.x;
                 float x = _heroLayer.anchoredPosition.x + IntroX(n.Order) * scale;
@@ -1809,7 +1809,7 @@ namespace Emberfall.EditorTools
         {
             // The block about its anchor (the badge's centre): the badge's top, the epithet line's foot, and the most it rises.
             public const float Top = 72f;
-            public const float Bottom = -168f;
+            public const float Bottom = -190f;
             public const float Rise = 12f;
 
             public int Order;
@@ -1836,8 +1836,8 @@ namespace Emberfall.EditorTools
                 badge.anchorMin = new Vector2(0.5f, 0.5f);
                 badge.anchorMax = new Vector2(0.5f, 0.5f);
                 badge.anchoredPosition = Vector2.zero;
-                Text name = Line(n._rt, cinzel, 52, new Color(1f, 0.86f, 0.64f, 1f), new Vector2(0f, -102f), def.Name.ToUpperInvariant());
-                Text epithet = Line(n._rt, cinzel, 26, Bone, new Vector2(0f, -146f), Epithet(def));
+                Text name = Line(n._rt, cinzel, 60, new Color(1f, 0.86f, 0.64f, 1f), new Vector2(0f, -108f), def.Name.ToUpperInvariant());
+                Text epithet = Line(n._rt, cinzel, 32, Bone, new Vector2(0f, -164f), Epithet(def));
                 n.Width = Mathf.Max(140f, Mathf.Max(name.preferredWidth, epithet.preferredWidth));
                 n.Text = name.text + " / " + epithet.text;
                 n.Pose(0f, Vector2.zero, 0f);
