@@ -1108,7 +1108,7 @@ namespace Emberfall.EditorTools
             _vignette.color = new Color(1f, 1f, 1f, title ? 0.4f : 1f);
 
             // Grain: a hashed offset per frame, so it moves every frame and is still a pure function of it.
-            _grain.color = new Color(1f, 1f, 1f, title ? 0.035f : 0.06f);
+            _grain.color = new Color(1f, 1f, 1f, title ? 0.035f : 0.05f);
             _grain.uvRect = new Rect(Hash(f, 1, _seed), Hash(f, 2, _seed), 3.75f, 2.11f);
 
             // The ceremonies keep their own full-height layout, so those two shots run without the bars (each change sits in a dip).
