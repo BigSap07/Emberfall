@@ -27,8 +27,15 @@ namespace Emberfall.EditorTools
 {
     /// <summary>
     /// R88: the Closed Alpha trailer, rendered by the engine frame by frame (Screen:Cinematic, or Screen:CinematicS&lt;seed&gt;).
-    /// One target rebuilds all 1800 frames of the 60 second cut from a seed; nothing is captured in real time, because
-    /// Time.captureFramerate fixes every frame at 1/30 s whatever the editor's real frame rate is.
+    /// One target rebuilds every frame of the cut (R90: 1392 frames, 46.4 s) from a seed; nothing is captured in real time,
+    /// because Time.captureFramerate fixes every frame at 1/30 s whatever the editor's real frame rate is.
+    ///
+    /// R90 RECUT. Hook first (the lore line, then the wall's image as a flash forward), the world and the squad lit one by one
+    /// with three name titles, the fight as a montage of four camera shots over the same replay with slow motion on the two
+    /// heaviest squad blows in reach, three seconds of each ceremony around its reveal, the tightened wall, the title card.
+    /// The craft is all uGUI over the engine's own render: letterbox, a colour wash per section, vignette, film grain, softened
+    /// paintings and out of focus foreground embers for depth, light shafts, ember rim light behind the drawn figures, dips to
+    /// dark under every cut. The Built-In pipeline here runs no post processing, so there is no real depth of field or grade.
     ///
     /// WHAT IS REAL. The battle is a CombatSimulation record of the scratch squad, played by the real BattleScreen as a replay
     /// (GuildBattleRun with IsReplay, so it writes nothing); the damage numbers, callouts and hit juice are the screen's own. The two
@@ -112,7 +119,7 @@ namespace Emberfall.EditorTools
     internal sealed class CinematicDirector
     {
         public const int Fps = 30;
-        public const int TotalFrames = 1800;
+        public const int TotalFrames = 1392;
 
         /// <summary>The five the trailer follows: the harness's pinned line, every one with delivered art.</summary>
         public static readonly string[] Squad =
@@ -126,18 +133,26 @@ namespace Emberfall.EditorTools
         private const string AscendHero = "hale_the_relentless_hunter";
         private const string WallBoss = "the_shepherd";
 
-        // Shot boundaries, in seconds. The cue sheet (Builds\Trailer\CUE-SHEET.md) is written against these.
-        private const float BattleShowAt = 10f;
-        private const float BattleFrom = 15f;
-        private const float FusionFrom = 30f;
-        private const float AscendFrom = 35f;
-        private const float WallFrom = 40f;
-        private const float TitleFrom = 50f;
+        // Section and shot boundaries, in seconds. The cue sheet (Builds\Trailer\CUE-SHEET.md) is written against these.
+        private const float WorldFrom = 4f;
+        private const float BattleShowAt = 7f;
+        private const float BattleFrom = 12f;
+        private const float FusionFrom = 22.9f;
+        private const float AscendFrom = 25.9f;
+        private const float WallFrom = 28.9f;
+        private const float TitleFrom = 37.9f;
+
+        /// <summary>The fight montage: A wide push, B close on the hero whose blow is next, C a fast dolly across, D over the
+        /// front hero's shoulder toward the dark line. Each cut sits in a short dip toward black. The cuts are placed so each
+        /// slow beat plays inside one shot (B holds the first, D the second; the times are in the log and the cue sheet).</summary>
+        private static readonly float[] ShotAt = { 12f, 14f, 16.6f, 19.4f, FusionFrom };
+        private static readonly string[] ShotName = { "A wide push", "B close on a hero", "C fast dolly", "D over the shoulder" };
 
         private const float LetterboxHeight = 110f;
-        private const int ReachableEvents = 40;
-        private const float BaseSpeed = 2f;
-        private const float SlowSpeed = 0.35f;
+        private const int ReachableEvents = 30;
+        private const float BaseSpeed = 2.5f;
+        private const float SlowSpeed = 0.3f;
+        private const int SlowBeats = 2;
 
         private static readonly Color Ember = new Color(1f, 0.55f, 0.22f, 1f);
         private static readonly Color Bone = new Color(0.93f, 0.88f, 0.82f, 1f);
@@ -157,22 +172,27 @@ namespace Emberfall.EditorTools
 
         private RectTransform _root;
         private Image _base;
-        private RawImage _bgRuins, _bgCrossing, _bgWall, _bgFusion, _bgAscend;
+        private RawImage _bgRuins, _bgHook, _bgWall, _bgFusion, _bgAscend;
         private RawImage _fogLow, _fogRight;
-        private RectTransform _heroLayer, _wallLayer;
-        private RectTransform _emberLayer;
+        private RawImage _shafts;
+        private RectTransform _heroLayer, _hookLayer, _wallLayer;
+        private RectTransform _emberLayer, _bokehLayer;
         private RectTransform _fusionHost, _ascendHost;
+        private Image _grade;
         private Image _dim;
-        private RawImage _vignette;
+        private RawImage _vignette, _grain;
         private Image _letterTop, _letterBottom;
         private Text _captionOpen, _captionWall, _title, _subtitle, _playtest;
         private RawImage _titleGlow;
         private Image _fade;
 
         private readonly List<Sprite2D> _intro = new List<Sprite2D>();
+        private readonly List<Sprite2D> _introRim = new List<Sprite2D>();
+        private readonly List<NameTitle> _names = new List<NameTitle>();
         private readonly List<Sprite2D> _wall = new List<Sprite2D>();
         private readonly List<Sprite2D> _wallUp = new List<Sprite2D>();
         private Sprite2D _shape, _rim;
+        private Sprite2D _hookHero, _hookHeroRim, _hookShape, _hookShapeRim;
         private const float ShapeHeight = 620f;
 
         // The way the sheets are drawn (DESIGN-ART-DELIVERY section 6: heroes turned right, enemies turned left). R89 read it
@@ -182,6 +202,7 @@ namespace Emberfall.EditorTools
         private const bool EnemyDrawnFacingRight = false;
         private readonly List<Ember2D> _embers = new List<Ember2D>();
         private readonly List<Ember2D> _burst = new List<Ember2D>();
+        private readonly List<Ember2D> _bokeh = new List<Ember2D>();
 
         private CeremonyPlayer _fusion, _ascend;
         private List<CeremonyInput> _fusionInputs, _ascendInputs;
@@ -202,6 +223,7 @@ namespace Emberfall.EditorTools
         private int _slowStart;
         private int _slowHitAt;
         private int _slowEnd = -1000;
+        private int _shot = -1;
         private bool _hudLogged;
         private bool _shakeWas;
 
@@ -321,18 +343,28 @@ namespace Emberfall.EditorTools
                 leads.Add(from);
                 weight.Add(ev.Value * (ev.Critical || inSkill ? 2 : 1));
             }
-            // The heavier two thirds, kept in fight order; the slow motion spaces them out itself.
-            List<int> sorted = new List<int>(weight);
-            sorted.Sort();
-            int bar = sorted.Count > 0 ? sorted[sorted.Count / 3] : int.MaxValue;
-            for (int i = 0; i < hits.Count; i++)
+            // R90: the SlowBeats heaviest, at least six events apart so two beats never run into each other, then put back in
+            // fight order. Ties go to the earlier blow, so the pick is a function of the record alone.
+            List<int> order = new List<int>();
+            for (int i = 0; i < hits.Count; i++) order.Add(i);
+            order.Sort(delegate (int x, int y) { return weight[x] != weight[y] ? weight[y].CompareTo(weight[x]) : x.CompareTo(y); });
+            List<int> chosen = new List<int>();
+            for (int n = 0; n < order.Count && chosen.Count < SlowBeats; n++)
             {
-                if (weight[i] < bar) continue;
-                _bigHits.Add(hits[i]);
-                _bigLeads.Add(leads[i]);
+                bool near = false;
+                for (int c = 0; c < chosen.Count; c++) if (Mathf.Abs(hits[order[n]] - hits[chosen[c]]) < 6) near = true;
+                if (!near) chosen.Add(order[n]);
+            }
+            chosen.Sort();
+            string picks = "";
+            for (int c = 0; c < chosen.Count; c++)
+            {
+                _bigHits.Add(hits[chosen[c]]);
+                _bigLeads.Add(leads[chosen[c]]);
+                picks += (picks.Length > 0 ? ", " : "") + "event " + hits[chosen[c]] + " weight " + weight[chosen[c]];
             }
             Debug.Log("CINEMATIC: squad blows from event " + start + " in reach " + hits.Count + " (crits " + crits + ", skill hits " + skills
-                      + "), weight bar " + bar + ", picked " + _bigHits.Count);
+                      + "), picked the " + _bigHits.Count + " heaviest: " + picks);
         }
 
         private static bool Drawn(HeroDef def)
@@ -456,27 +488,38 @@ namespace Emberfall.EditorTools
             Texture2D fogRight = FogTexture(512, 256, _seed + 7, false);
 
             _base = Solid("Base", _root, Color.black);
-            _bgRuins = Backdrop("Ruins", Resources.Load<Texture2D>("Backgrounds/ember"));
-            _bgCrossing = Backdrop("Crossing", Resources.Load<Texture2D>("Backgrounds/crossing"));
+            // The paintings are softened for depth (the pipeline has no depth of field): the world's ruins a little, the hook's
+            // image more, the ceremony grounds most. The figures in front of them stay sharp.
+            _bgRuins = Backdrop("Ruins", Soft(Resources.Load<Texture2D>("Backgrounds/ember"), 720));
+            _bgHook = Backdrop("Hook", Soft(Resources.Load<Texture2D>("Backgrounds/crossing_boss"), 480));
             _bgWall = Backdrop("Wall", Resources.Load<Texture2D>("Backgrounds/crossing_boss"));
-            _bgFusion = Backdrop("FusionBack", Soft(Resources.Load<Texture2D>("Backgrounds/old_kingdom")));
-            _bgAscend = Backdrop("AscendBack", Soft(Resources.Load<Texture2D>("Backgrounds/ashen")));
+            _bgFusion = Backdrop("FusionBack", Soft(Resources.Load<Texture2D>("Backgrounds/old_kingdom"), 240));
+            _bgAscend = Backdrop("AscendBack", Soft(Resources.Load<Texture2D>("Backgrounds/ashen"), 240));
+            _shafts = Raw("Shafts", _root, ShaftTexture(512, 256, _seed + 3));
 
             _heroLayer = Node("Heroes", _root);
+            _hookLayer = Node("Hook", _root);
             _wallLayer = Node("Wall", _root);
             _fogRight = Raw("FogRight", _root, fogRight);
             _fogLow = Raw("FogLow", _root, fogLow);
             _emberLayer = Node("Embers", _root);
 
             HeroIdleFitLoad();
+            ContentDatabase content = _app.Session.Content;
             float[] introX = { -720f, -360f, 0f, 360f, 720f };
             for (int i = 0; i < Squad.Length; i++)
             {
-                Sprite2D s = Sprite2D.Make(_app.Session.Content.GetHero(Squad[i]), _heroLayer, 380f);
-                if (s == null) continue;
+                HeroDef def = content.GetHero(Squad[i]);
+                // The rim: the same figure a little larger, in ember, drawn first so only its edge shows past the hero.
+                Sprite2D rim = Sprite2D.Make(def, _heroLayer, 380f * 1.035f);
+                Sprite2D s = Sprite2D.Make(def, _heroLayer, 380f);
+                if (s == null || rim == null) continue;
                 s.Home = new Vector2(introX[i], -330f);
                 s.Order = i;
+                rim.Home = s.Home + new Vector2(-5f, -3f);
+                rim.Order = i;
                 _intro.Add(s);
+                _introRim.Add(rim);
             }
             // The wall line: two ranks, the back one a little smaller and higher.
             Vector2[] wallAt = { new Vector2(-640f, -360f), new Vector2(-280f, -360f), new Vector2(-830f, -270f),
@@ -486,7 +529,7 @@ namespace Emberfall.EditorTools
             for (int n = 0; n < drawOrder.Length; n++)
             {
                 int i = drawOrder[n];
-                HeroDef def = _app.Session.Content.GetHero(Squad[i]);
+                HeroDef def = content.GetHero(Squad[i]);
                 Sprite2D s = Sprite2D.Make(def, _wallLayer, wallH[i]);
                 if (s == null) continue;
                 s.Home = wallAt[i];
@@ -498,13 +541,22 @@ namespace Emberfall.EditorTools
                 up.Order = i;
                 _wallUp.Add(up);
             }
-            EnemyDef boss = _app.Session.Content.GetEnemy(WallBoss);
+            EnemyDef boss = content.GetEnemy(WallBoss);
             // The shape is a silhouette with an ember rim: a slightly larger copy behind it, so its edge reads on the dark painting.
             if (boss != null) _shape = Sprite2D.MakeFor(boss.Visual.Sprite, _wallLayer, ShapeHeight, EnemyDrawnFacingRight, false);
             if (boss != null) _rim = Sprite2D.MakeFor(boss.Visual.Sprite, _wallLayer, ShapeHeight * 1.03f, EnemyDrawnFacingRight, false);
             if (_shape != null) { _shape.Home = new Vector2(540f, -400f); _shape.Rt.SetAsFirstSibling(); }
             if (_rim != null) { _rim.Home = new Vector2(540f, -404f); _rim.Rt.SetAsFirstSibling(); }
-            Debug.Log("CINEMATIC: intro heroes " + _intro.Count + ", wall heroes " + _wall.Count + ", shape " + (_shape != null));
+
+            // The hook's one image: the shape over the crossing and the first hero facing it, both rim lit.
+            if (boss != null) _hookShapeRim = Sprite2D.MakeFor(boss.Visual.Sprite, _hookLayer, 700f * 1.03f, EnemyDrawnFacingRight, false);
+            if (boss != null) _hookShape = Sprite2D.MakeFor(boss.Visual.Sprite, _hookLayer, 700f, EnemyDrawnFacingRight, false);
+            _hookHeroRim = Sprite2D.Make(content.GetHero(Squad[0]), _hookLayer, 430f * 1.035f);
+            _hookHero = Sprite2D.Make(content.GetHero(Squad[0]), _hookLayer, 430f);
+            if (_hookShape != null) { _hookShape.Home = new Vector2(430f, -430f); _hookShapeRim.Home = new Vector2(430f, -434f); }
+            if (_hookHero != null) { _hookHero.Home = new Vector2(-470f, -400f); _hookHeroRim.Home = new Vector2(-476f, -403f); }
+            Debug.Log("CINEMATIC: intro heroes " + _intro.Count + ", wall heroes " + _wall.Count + ", shape " + (_shape != null)
+                      + ", hook hero " + (_hookHero != null) + ", hook shape " + (_hookShape != null));
 
             Rng rng = new Rng(_seed * 31 + 5);
             for (int i = 0; i < 90; i++) _embers.Add(Ember2D.Make(_emberLayer, dot, rng, false));
@@ -515,12 +567,27 @@ namespace Emberfall.EditorTools
             _fusion = CeremonyPlayer.Build(_fusionHost);
             _ascend = CeremonyPlayer.Build(_ascendHost);
 
+            // Out of focus embers close to the lens: few, large, soft, on the fastest plane.
+            _bokehLayer = Node("Bokeh", _root);
+            for (int i = 0; i < 9; i++) _bokeh.Add(Ember2D.MakeBokeh(_bokehLayer, dot, rng));
+
+            _grade = Solid("Grade", _root, Color.clear);
             _dim = Solid("Dim", _root, Color.black);
             _vignette = Raw("Vignette", _root, VignetteTexture(256, 144));
+            _grain = Raw("Grain", _root, GrainTexture(256, _seed + 11));
             _letterTop = Solid("LetterTop", _root, Color.black);
             Pin(_letterTop.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), LetterboxHeight);
             _letterBottom = Solid("LetterBottom", _root, Color.black);
             Pin(_letterBottom.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 0f), LetterboxHeight);
+
+            // Name titles for three of the squad: the painted portrait and the name, over the hero as it is lit.
+            int[] named = { 0, 1, 3 };
+            for (int n = 0; n < named.Length; n++)
+            {
+                HeroDef def = content.GetHero(Squad[named[n]]);
+                if (def == null || !Widgets.HasPortraitArt(def)) { Debug.LogWarning("CINEMATIC: no portrait art for " + Squad[named[n]] + ", no title"); continue; }
+                _names.Add(NameTitle.Make(_root, def, named[n], cinzel));
+            }
 
             _captionOpen = Label("CaptionOpen", cinzel, 50, Bone, new Vector2(0f, 0f));
             _captionOpen.text = "You don't even remember them.";
@@ -715,14 +782,65 @@ namespace Emberfall.EditorTools
             }
         }
 
-        /// <summary>A painted backdrop made soft for the ceremonies: halved through render textures until it is about 240 wide,
-        /// then drawn back up with bilinear filtering. The pipeline has no depth of field, so this is the depth cue.</summary>
-        private static Texture Soft(Texture2D src)
+        /// <summary>Light shafts: a few soft diagonal beams falling from the upper left, brightest at the top, faded along their
+        /// length. Drawn in a warm tint at low alpha and drifted sideways, never pulsed.</summary>
+        private static Texture2D ShaftTexture(int w, int h, int seed)
+        {
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            Color[] px = new Color[w * h];
+            float[] at = { 0.12f, 0.31f, 0.47f, 0.66f, 0.83f };
+            float[] width = { 0.05f, 0.09f, 0.035f, 0.07f, 0.045f };
+            float[] power = { 0.7f, 1f, 0.55f, 0.85f, 0.5f };
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float u = (float)x / w, v = (float)y / h;
+                    // Slanted: a beam's centre moves right as it falls.
+                    float slant = u - (1f - v) * 0.35f;
+                    float a = 0f;
+                    for (int b = 0; b < at.Length; b++)
+                    {
+                        float d = Mathf.Abs(slant - at[b] + 0.15f * Hash(b, 0, seed)) / width[b];
+                        a += power[b] * Mathf.Exp(-d * d);
+                    }
+                    a *= Mathf.SmoothStep(0f, 1f, v) * 0.9f + 0.1f;
+                    px[y * w + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(a));
+                }
+            tex.SetPixels(px);
+            tex.wrapMode = TextureWrapMode.Clamp;
+            tex.filterMode = FilterMode.Bilinear;
+            tex.Apply();
+            return tex;
+        }
+
+        /// <summary>Film grain: hashed noise, light and dark specks around transparent grey. The frame picks a hashed offset
+        /// into it, so the grain moves every frame and is still a function of the frame number.</summary>
+        private static Texture2D GrainTexture(int size, int seed)
+        {
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            Color[] px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float n = Hash(x, y, seed) - 0.5f;
+                    float c = n > 0f ? 1f : 0f;
+                    px[y * size + x] = new Color(c, c, c, Mathf.Abs(n) * 2f);
+                }
+            tex.SetPixels(px);
+            tex.wrapMode = TextureWrapMode.Repeat;
+            tex.filterMode = FilterMode.Point;
+            tex.Apply();
+            return tex;
+        }
+
+        /// <summary>A painted backdrop made soft: halved through render textures until it is about the given width, then drawn
+        /// back up with bilinear filtering. The pipeline has no depth of field, so this is the depth cue.</summary>
+        private static Texture Soft(Texture2D src, int width)
         {
             if (src == null) return null;
             Texture current = src;
             int w = src.width, h = src.height;
-            while (w > 240)
+            while (w / 2 >= width)
             {
                 w = Mathf.Max(1, w / 2);
                 h = Mathf.Max(1, h / 2);
@@ -730,6 +848,13 @@ namespace Emberfall.EditorTools
                 rt.filterMode = FilterMode.Bilinear;
                 Graphics.Blit(current, rt);
                 current = rt;
+            }
+            if (w > width)
+            {
+                RenderTexture last = new RenderTexture(width, Mathf.Max(1, Mathf.RoundToInt(h * (float)width / w)), 0);
+                last.filterMode = FilterMode.Bilinear;
+                Graphics.Blit(current, last);
+                current = last;
             }
             return current;
         }
@@ -846,16 +971,30 @@ namespace Emberfall.EditorTools
             return 1f - Ease((t - c) / (d - c));
         }
 
-        /// <summary>A dip to black centred on a cut: half a second down and half a second up, never a hard flash.</summary>
-        private static float Dip(float t, float at)
+        /// <summary>A dip toward black centred on a cut: half seconds down and the same up, never a hard flash.</summary>
+        private static float Dip(float t, float at, float half)
         {
-            return Ease(1f - Mathf.Abs(t - at) / 0.5f);
+            return Ease(1f - Mathf.Abs(t - at) / half);
         }
+
+        // The world: the squad comes in dark, then each hero is lit in turn (by Order: Kael, Nereia, Aeron, Isolde, Seraphine),
+        // and Kael, Aeron and Seraphine get their name title while they are lit.
+        private static readonly float[] LitAt = { 5.0f, 6.8f, 5.9f, 8.6f, 7.7f };
+        private const float NameFor = 1.6f;
+
+        // The hook: the lore line on black, then the one image (the shape over the crossing, the first hero facing it).
+        private const float HookImageAt = 1.9f;
 
         private void Apply(int f)
         {
             float t = f / (float)Fps;
+            bool hook = t < WorldFrom;
+            bool world = t >= WorldFrom && t < BattleFrom;
             bool battle = t >= BattleFrom && t < FusionFrom;
+            bool fusion = t >= FusionFrom && t < AscendFrom;
+            bool ascend = t >= AscendFrom && t < WallFrom;
+            bool wall = t >= WallFrom && t < TitleFrom;
+            bool title = t >= TitleFrom;
 
             if (f == Mathf.RoundToInt(BattleShowAt * Fps)) ShowBattle();
             if (f == Mathf.RoundToInt(FusionFrom * Fps)) _fusion.Play(_fusionInputs, _fusionReveal, null, Nothing);
@@ -863,66 +1002,106 @@ namespace Emberfall.EditorTools
 
             _base.color = new Color(0f, 0f, 0f, battle ? 0f : 1f);
 
-            // Intro: ruins, then the crossing, one slow push with the heroes on a faster plane than the paintings.
-            float intro = t < BattleFrom ? 1f : 0f;
-            float push = Ease((t - 4.6f) / 10.4f);
-            SetBackdrop(_bgRuins, intro * Win(t, 4.6f, 6.4f, 9.6f, 10.8f), 1.05f + 0.09f * push, new Vector2(50f - 100f * push, 0f));
-            SetBackdrop(_bgCrossing, intro * Win(t, 9.6f, 10.8f, 99f, 99f), 1.06f + 0.08f * push, new Vector2(40f - 90f * push, -10f));
-            _heroLayer.gameObject.SetActive(t >= 4.6f && t < BattleFrom);
-            if (_heroLayer.gameObject.activeSelf) PoseIntro(t, push);
+            // The hook.
+            float hookIn = hook ? Win(t, HookImageAt, HookImageAt + 0.9f, 99f, 99f) : 0f;
+            float hookPush = Ease((t - HookImageAt) / 2.4f);
+            SetBackdrop(_bgHook, hookIn, 1.06f + 0.06f * hookPush, new Vector2(-24f * hookPush, 10f * hookPush));
+            _bgHook.color = new Color(0.62f, 0.5f, 0.48f, _bgHook.color.a);
+            _hookLayer.gameObject.SetActive(hookIn > 0.001f);
+            if (hookIn > 0.001f) PoseHook(t, hookIn, hookPush);
+
+            // The world: one slow push held through the whole section, the paintings slowest, the heroes faster, the out of
+            // focus embers fastest.
+            float push = Mathf.Clamp01((t - WorldFrom) / (BattleFrom - WorldFrom));
+            push = 0.5f * push + 0.5f * Ease(push);
+            SetBackdrop(_bgRuins, world ? 1f : 0f, 1.05f + 0.08f * push, new Vector2(50f - 100f * push, 0f));
+            _bgRuins.color = new Color(0.82f, 0.74f, 0.68f, _bgRuins.color.a);
+            _heroLayer.gameObject.SetActive(world);
+            if (world) PoseWorld(t, push);
+            for (int i = 0; i < _names.Count; i++)
+            {
+                NameTitle n = _names[i];
+                float lit = LitAt[n.Order];
+                float a = world ? Win(t, lit + 0.1f, lit + 0.45f, lit + NameFor - 0.3f, lit + NameFor) : 0f;
+                float x = _heroLayer.anchoredPosition.x + IntroX(n.Order) * _heroLayer.localScale.x;
+                n.Pose(a, new Vector2(Mathf.Clamp(x, -740f, 740f), 290f), t - lit);
+            }
 
             // The wall.
-            bool wall = t >= WallFrom && t < TitleFrom;
-            float wallPush = Ease((t - WallFrom) / 10f);
+            float wallPush = Ease((t - WallFrom) / (TitleFrom - WallFrom));
             SetBackdrop(_bgWall, wall ? 1f : 0f, 1.04f + 0.1f * wallPush, new Vector2(-30f * wallPush, 20f * wallPush));
             _wallLayer.gameObject.SetActive(wall);
             if (wall) PoseWall(t, wallPush);
 
-            // Ceremonies, each over a softened painting.
-            bool fusion = t >= FusionFrom && t < AscendFrom;
-            bool ascend = t >= AscendFrom && t < WallFrom;
-            SetBackdrop(_bgFusion, fusion ? 0.5f : 0f, 1.08f + 0.04f * Ease((t - FusionFrom) / 5f), Vector2.zero);
-            SetBackdrop(_bgAscend, ascend ? 0.5f : 0f, 1.08f + 0.04f * Ease((t - AscendFrom) / 5f), Vector2.zero);
+            // Ceremonies, each over a softened painting, three seconds around the reveal.
+            SetBackdrop(_bgFusion, fusion ? 0.5f : 0f, 1.08f + 0.04f * Ease((t - FusionFrom) / 3f), Vector2.zero);
+            SetBackdrop(_bgAscend, ascend ? 0.5f : 0f, 1.08f + 0.04f * Ease((t - AscendFrom) / 3f), Vector2.zero);
             _bgFusion.color = new Color(0.55f, 0.5f, 0.6f, _bgFusion.color.a);
             _bgAscend.color = new Color(0.6f, 0.5f, 0.45f, _bgAscend.color.a);
             _fusionHost.gameObject.SetActive(fusion);
             _ascendHost.gameObject.SetActive(ascend);
-            if (fusion) { _fusion.FreezeAt(CeremonyClock(t - FusionFrom)); HideContinue(_fusionHost); }
-            if (ascend) { _ascend.FreezeAt(CeremonyClock(t - AscendFrom)); HideContinue(_ascendHost); }
+            if (fusion) { _fusion.FreezeAt(CeremonyClock(t - FusionFrom)); HideContinue(_fusionHost); HoldFlash(_fusionHost); }
+            if (ascend) { _ascend.FreezeAt(CeremonyClock(t - AscendFrom)); HideContinue(_ascendHost); HoldFlash(_ascendHost); }
 
-            // Fog: low smoke across the intro and the wall, a rising bank over the enemy side of the battle and the wall.
-            _fogLow.color = new Color(1f, 1f, 1f, (t >= 4.6f && t < BattleFrom) || wall ? 0.85f : 0f);
+            // Fog: low smoke across the world and the wall, a rising bank over the enemy side of the hook, the battle and the wall.
+            _fogLow.color = new Color(1f, 1f, 1f, world || wall ? 0.85f : 0.6f * hookIn);
             _fogLow.uvRect = new Rect(t * 0.025f, 0f, 1.4f, 1f);
-            _fogRight.color = new Color(1f, 1f, 1f, battle ? 0.55f : wall ? 0.75f : 0f);
+            _fogRight.color = new Color(1f, 1f, 1f, battle ? 0.55f : wall ? 0.75f : 0.7f * hookIn);
             _fogRight.uvRect = new Rect(0f, -t * 0.02f, 1f, 1f);
 
-            // Embers everywhere except over the ceremonies, and the burst when the shape breaks.
-            float emberAlpha = fusion || ascend ? 0f : battle ? 0.45f : t >= TitleFrom ? Ease((t - TitleFrom) / 1f) : 1f;
-            if (wall) emberAlpha *= 1f - 0.7f * Win(t, 44.2f, 45f, Low + 0.4f, Answer - 0.1f);
-            for (int i = 0; i < _embers.Count; i++) _embers[i].Pose(t, emberAlpha);
-            for (int i = 0; i < _burst.Count; i++) _burst[i].PoseBurst(t - 48.9f, wall ? 1f : 0f);
+            // Light shafts over the paintings, drifting, never pulsing.
+            float shafts = world ? 0.2f : wall ? 0.1f : 0.16f * hookIn;
+            _shafts.color = new Color(1f, 0.78f, 0.5f, shafts);
+            _shafts.gameObject.SetActive(shafts > 0.001f);
+            _shafts.uvRect = new Rect(0.03f * Mathf.Sin(t * 0.15f), 0f, 1f, 1f);
 
-            float dim = wall ? 0.5f * Win(t, 44.3f, 45.3f, Low + 0.3f, Answer - 0.1f) : 0f;
-            // The ceremony flash (1.4 s on its clock, about 1.5 s into the shot) is held to a glow rather than a white frame.
-            if (fusion) dim = 0.45f * Win(t - FusionFrom, 1.2f, 1.42f, 1.62f, 2.2f);
-            if (ascend) dim = 0.45f * Win(t - AscendFrom, 1.2f, 1.42f, 1.62f, 2.2f);
+            // Embers everywhere except over the ceremonies, and the burst when the shape breaks.
+            float emberAlpha = fusion || ascend ? 0f : battle ? 0.4f : title ? Ease((t - TitleFrom) / 1f) : 1f;
+            if (wall) emberAlpha *= 1f - 0.7f * Win(t, Fall - 0.3f, Fall + 0.5f, Low + 0.4f, Answer - 0.1f);
+            for (int i = 0; i < _embers.Count; i++) _embers[i].Pose(t, emberAlpha);
+            for (int i = 0; i < _burst.Count; i++) _burst[i].PoseBurst(t - Break, wall ? 1f : 0f);
+            float bokeh = world ? 0.5f : battle ? 0.3f : wall ? 0.35f : 0.45f * hookIn;
+            _bokehLayer.anchoredPosition = world ? new Vector2(220f - 440f * push, 0f) : Vector2.zero;
+            for (int i = 0; i < _bokeh.Count; i++) _bokeh[i].PoseBokeh(t, bokeh);
+
+            // A colour wash per section (the grade the pipeline cannot do): hook ember, world amber, fight cold teal,
+            // fusion violet, ascension gold, wall night blue, the card clean.
+            Color grade = hook ? new Color(0.45f, 0.08f, 0.02f, 0.16f)
+                        : world ? new Color(0.55f, 0.28f, 0.08f, 0.10f)
+                        : battle ? new Color(0.03f, 0.10f, 0.12f, 0.16f)
+                        : fusion ? new Color(0.25f, 0.12f, 0.35f, 0.10f)
+                        : ascend ? new Color(0.45f, 0.30f, 0.08f, 0.10f)
+                        : wall ? new Color(0.05f, 0.06f, 0.14f, 0.18f)
+                        : new Color(0f, 0f, 0f, 0f);
+            _grade.color = grade;
+            _grade.gameObject.SetActive(grade.a > 0.001f);
+
+            float dim = wall ? 0.5f * Win(t, Fall - 0.2f, Fall + 0.8f, Low + 0.3f, Answer - 0.1f) : 0f;
             _dim.color = new Color(0.03f, 0.0f, 0.0f, dim);
-            _vignette.color = new Color(1f, 1f, 1f, t >= TitleFrom ? 0.4f : 1f);
+            _vignette.color = new Color(1f, 1f, 1f, title ? 0.4f : 1f);
+
+            // Grain: a hashed offset per frame, so it moves every frame and is still a pure function of it.
+            _grain.color = new Color(1f, 1f, 1f, title ? 0.035f : 0.06f);
+            _grain.uvRect = new Rect(Hash(f, 1, _seed), Hash(f, 2, _seed), 3.75f, 2.11f);
+
             // The ceremonies keep their own full-height layout, so those two shots run without the bars (each change sits in a dip).
-            bool bars = t >= 4.6f && t < TitleFrom && !fusion && !ascend;
+            bool bars = !title && !fusion && !ascend;
             _letterTop.gameObject.SetActive(bars);
             _letterBottom.gameObject.SetActive(bars);
 
-            Fade(_captionOpen, Win(t, 1.0f, 2.0f, 3.5f, 4.4f));
-            Fade(_captionWall, Win(t, 40.9f, 41.8f, 43.2f, 44.0f));
-            float title = Win(t, TitleFrom + 0.4f, TitleFrom + 2.0f, 99f, 99f);
-            Fade(_title, title);
-            _title.rectTransform.localScale = Vector3.one * (1.05f - 0.05f * Ease((t - TitleFrom) / 7f));
-            _titleGlow.color = new Color(0.85f, 0.3f, 0.08f, 0.32f * title);
-            Fade(_subtitle, Win(t, 53.6f, 54.6f, 99f, 99f));
-            Fade(_playtest, Win(t, 56.2f, 57.0f, 99f, 99f));
+            Fade(_captionOpen, Win(t, 0.3f, 0.9f, 1.9f, 2.5f));
+            Fade(_captionWall, Win(t, WallFrom + 0.3f, WallFrom + 0.9f, WallFrom + 1.9f, WallFrom + 2.4f));
+            float card = Win(t, TitleFrom + 0.3f, TitleFrom + 1.6f, 99f, 99f);
+            Fade(_title, card);
+            _title.rectTransform.localScale = Vector3.one * (1.05f - 0.05f * Ease((t - TitleFrom) / 8.5f));
+            _titleGlow.color = new Color(0.85f, 0.3f, 0.08f, 0.32f * card);
+            Fade(_subtitle, Win(t, TitleFrom + 2.3f, TitleFrom + 3.1f, 99f, 99f));
+            Fade(_playtest, Win(t, TitleFrom + 3.8f, TitleFrom + 4.6f, 99f, 99f));
 
-            float fade = Mathf.Max(Mathf.Max(Dip(t, BattleFrom), Dip(t, FusionFrom)), Mathf.Max(Dip(t, AscendFrom), Dip(t, WallFrom)));
+            // Dips to black on the section cuts, and a shorter dip toward black (never black) under each montage cut.
+            float fade = Mathf.Max(Dip(t, WorldFrom, 0.35f), Dip(t, BattleFrom, 0.3f));
+            for (int s = 1; s < ShotAt.Length - 1; s++) fade = Mathf.Max(fade, 0.85f * Dip(t, ShotAt[s], 0.2f));
+            fade = Mathf.Max(fade, Mathf.Max(Dip(t, FusionFrom, 0.3f), Mathf.Max(Dip(t, AscendFrom, 0.3f), Dip(t, WallFrom, 0.35f))));
             // The dip toward black after the held fall: down over 0.3 s, held 0.1 s, back over 0.35 s, and never fully black.
             if (wall) fade = Mathf.Max(fade, LowDip * Win(t, Low, Low + 0.3f, Low + 0.4f, Low + 0.75f));
             if (t >= TitleFrom - 0.7f && t < TitleFrom) fade = Mathf.Max(fade, Ease((t - (TitleFrom - 0.7f)) / 0.7f));
@@ -931,9 +1110,20 @@ namespace Emberfall.EditorTools
             if (t >= BattleShowAt && t < FusionFrom) DriveBattle(f, t);
         }
 
+        private static float IntroX(int order) { return -720f + 360f * order; }
+
         private static void Nothing() { }
 
         /// <summary>A trailer has nothing to tap: the ceremony's CONTINUE button is scaled away (kept alive for the player).</summary>
+        /// <summary>The ceremony's white flash at its reveal (the "Flash" image CeremonyPlayer poses every frame) is held to a
+        /// faint warm glow, so the reveal brightens a little instead of flashing.</summary>
+        private static void HoldFlash(Transform host)
+        {
+            Transform b = FindDeep(host, "Flash");
+            Image img = b != null ? b.GetComponent<Image>() : null;
+            if (img != null) img.color = new Color(1f, 0.82f, 0.6f, img.color.a * 0.12f);
+        }
+
         private static void HideContinue(Transform host)
         {
             Transform b = FindDeep(host, "Continue");
@@ -951,9 +1141,9 @@ namespace Emberfall.EditorTools
             return null;
         }
 
-        /// <summary>Five seconds of screen over the ceremony clock from 0.15 to 4.4 s: the 1.4 s flash lands at about 1.5 s of
-        /// the shot and the reveal settles (3.4 s) with a second of hold.</summary>
-        private static float CeremonyClock(float s) { return 0.15f + s * 0.85f; }
+        /// <summary>Three seconds of screen over the ceremony clock from 0.9 to 3.6 s, the strongest stretch only: the gather
+        /// closing, the 1.4 s flash about 0.55 s into the shot, the name, the stars, and the reveal settled (3.4 s).</summary>
+        private static float CeremonyClock(float s) { return 0.9f + s * 0.9f; }
 
         private static void Fade(Graphic g, float a)
         {
@@ -973,30 +1163,62 @@ namespace Emberfall.EditorTools
             img.rectTransform.anchoredPosition = pan;
         }
 
-        private void PoseIntro(float t, float push)
+        private void PoseHook(float t, float a, float push)
         {
-            // The heroes' plane moves about one and a half times the painting's pan, and scales with the push.
-            float scale = 1f + 0.07f * push;
-            _heroLayer.localScale = new Vector3(scale, scale, 1f);
-            _heroLayer.anchoredPosition = new Vector2(80f - 160f * push, 0f);
-            float[] enter = { 5.6f, 6.4f, 7.2f, 10.9f, 11.7f };
-            float[] lit = { 8.0f, 8.4f, 8.8f, 12.6f, 13.0f };
-            for (int i = 0; i < _intro.Count; i++)
+            float scale = 1f + 0.05f * push;
+            _hookLayer.localScale = new Vector3(scale, scale, 1f);
+            _hookLayer.anchoredPosition = new Vector2(-30f * push, 0f);
+            if (_hookShape != null)
             {
-                Sprite2D s = _intro[i];
-                int k = s.Order;
-                float a = Ease((t - enter[k]) / 0.9f);
-                float light = Ease((t - lit[k]) / 1.0f);
-                s.Rt.anchoredPosition = s.Home + new Vector2(-70f * (1f - a), 0f);
-                s.Pose("idle", t - enter[k] + k * 0.37f, true);
-                s.Tint(light, a);
+                // The shape rises out of the fog as the image comes up, a silhouette with an ember rim.
+                Vector2 sink = new Vector2(0f, -70f * (1f - Ease((t - HookImageAt) / 2f)));
+                _hookShape.Rt.anchoredPosition = _hookShape.Home + sink;
+                _hookShape.Pose("idle", t, true);
+                _hookShape.Silhouette(a, 0f);
+                _hookShapeRim.Rt.anchoredPosition = _hookShapeRim.Home + sink;
+                _hookShapeRim.Pose("idle", t, true);
+                _hookShapeRim.Glow(new Color(0.85f, 0.32f, 0.09f, 0.7f * a));
+            }
+            if (_hookHero != null)
+            {
+                // The hero backlit: dim in front, the ember rim strong behind.
+                _hookHero.Rt.anchoredPosition = _hookHero.Home;
+                _hookHero.Pose("idle", t + 0.3f, true);
+                _hookHero.Tint(0.5f, a);
+                _hookHeroRim.Rt.anchoredPosition = _hookHeroRim.Home;
+                _hookHeroRim.Pose("idle", t + 0.3f, true);
+                _hookHeroRim.Glow(new Color(1f, 0.55f, 0.2f, 0.8f * a));
             }
         }
 
-        // The wall beat, in seconds. The track is fixed, so Strike, Fall, Answer and Break never move; Low is where the held fall
-        // ends and the dip toward black starts.
-        private const float Strike = 43.4f, Fall = 44.5f, Low = 46.3f, Answer = 47.5f, Break = 48.9f;
-        private const float DeathSpeed = 1.6f;
+        private void PoseWorld(float t, float push)
+        {
+            // The heroes' plane moves about one and a half times the painting's pan, and scales with the push.
+            float scale = 1f + 0.08f * push;
+            _heroLayer.localScale = new Vector3(scale, scale, 1f);
+            _heroLayer.anchoredPosition = new Vector2(70f - 140f * push, 0f);
+            for (int i = 0; i < _intro.Count; i++)
+            {
+                Sprite2D s = _intro[i];
+                Sprite2D rim = _introRim[i];
+                int k = s.Order;
+                float enter = WorldFrom + 0.2f + 0.12f * k;
+                float a = Ease((t - enter) / 0.7f);
+                float lit = Ease((t - LitAt[k]) / 0.8f);
+                Vector2 slide = new Vector2(-50f * (1f - a), 0f);
+                s.Rt.anchoredPosition = s.Home + slide;
+                s.Pose("idle", t - enter + k * 0.37f, true);
+                s.Tint(0.06f + 0.94f * lit, a);
+                rim.Rt.anchoredPosition = rim.Home + slide;
+                rim.Pose("idle", t - enter + k * 0.37f, true);
+                rim.Glow(new Color(1f, 0.5f, 0.18f, a * (0.3f + 0.45f * lit)));
+            }
+        }
+
+        // The wall beat, in seconds (R90: tightened to nine seconds, the same five beats). Low is where the held fall ends and
+        // the dip toward black starts.
+        private const float Strike = 31.2f, Fall = 32.2f, Low = 33.8f, Answer = 34.9f, Break = 36.2f;
+        private const float DeathSpeed = 1.8f;
         private const float LitFloor = 0.45f;
         private const float LowDip = 0.85f;
 
@@ -1006,8 +1228,8 @@ namespace Emberfall.EditorTools
             _wallLayer.localScale = new Vector3(scale, scale, 1f);
             _wallLayer.anchoredPosition = new Vector2(40f - 70f * push, 0f);
 
-            // The fall holds: the death clip runs at DeathSpeed so every figure is down and clamped on its last frame by about
-            // 46.0 s, and stays down, dim, until Low. Then a short dip toward black (never fully black), under which each fallen
+            // The fall holds: the death clip runs at DeathSpeed so every figure is down and clamped on its last frame just
+            // before Low, and stays down, dim, until Low. Then a short dip toward black (never fully black), under which each fallen
             // figure crossfades to the same hero standing, and the standing line rises through a slow relight to Answer. The
             // lit floor is LitFloor, so no figure reads as a silhouette once it is lit again.
             for (int i = 0; i < _wall.Count; i++)
@@ -1035,7 +1257,7 @@ namespace Emberfall.EditorTools
             }
 
             if (_shape == null) return;
-            float rise = Ease((t - WallFrom - 0.3f) / 2.2f);
+            float rise = Ease((t - WallFrom - 0.3f) / 1.6f);
             float gone = Ease((t - (Break + 0.3f)) / 0.9f);
             Vector2 sink = new Vector2(0f, -80f * (1f - rise) - 60f * gone);
             float hurt = Win(t, Answer + 0.6f, Answer + 0.8f, Break, Break + 0.5f);
@@ -1094,44 +1316,157 @@ namespace Emberfall.EditorTools
             if (!_camBased)
             {
                 _camBased = true;
-                _camHome = _cam.transform.localPosition;
+                _camHome = _cam.transform.position;
+                _camRot = _cam.transform.rotation;
                 _orthoHome = _cam.orthographicSize;
-                Debug.Log("CINEMATIC: battle camera home " + _camHome + ", ortho " + _orthoHome + ", rect " + _cam.rect
+                Debug.Log("CINEMATIC: battle camera home " + _camHome + ", ortho " + _orthoHome + ", aspect " + _cam.aspect + ", rect " + _cam.rect
                           + ", played " + screen.PlayedEventIndex + " of " + screen.EventCount);
             }
-            float s = Ease((t - BattleFrom) / (FusionFrom - BattleFrom));
-            // A slow push that leans toward the squad's side and comes mostly off the sky: the heroes grow while both lines and
-            // the numbers over the enemies stay in frame.
-            float zoom = Mathf.Lerp(0.9f, 0.8f, s);
-            float dx = -(1f - zoom) * _orthoHome * _cam.aspect * 0.3f;
-            float dy = -(1f - zoom) * _orthoHome * 0.85f;
-            _cam.orthographicSize = _orthoHome * zoom;
-            _cam.transform.localPosition = _camHome + _cam.transform.localRotation * new Vector3(dx, dy, 0f);
+
+            int shot = 0;
+            while (shot < ShotAt.Length - 2 && t >= ShotAt[shot + 1]) shot++;
+            float u = Mathf.Clamp01((t - ShotAt[shot]) / (ShotAt[shot + 1] - ShotAt[shot]));
+            if (shot != _shot) StartShot(screen, shot, f, t);
+
+            // A slight push in while the slow motion holds.
+            float slow = Mathf.Clamp01((BaseSpeed - _speedNow) / (BaseSpeed - SlowSpeed));
+            float zoom, vx, vy;
+            Vector3 at;
+            switch (shot)
+            {
+                case 0:
+                    // A: wide over both lines, pushing in.
+                    at = (_shotHeroes + _shotFoes) * 0.5f;
+                    zoom = Mathf.Lerp(0.92f, 0.8f, Ease(u));
+                    vx = Mathf.Lerp(0.47f, 0.52f, u);
+                    vy = 0.42f;
+                    break;
+                case 1:
+                    // B: close on the hero whose blow is next, creeping in and settling a little lower in frame.
+                    at = _shotFocus;
+                    zoom = Mathf.Lerp(0.5f, 0.45f, Ease(u));
+                    vx = 0.4f;
+                    vy = Mathf.Lerp(0.5f, 0.54f, u);
+                    if (_beatShot == shot && _beatAimed)
+                    {
+                        // The whip pan: once the slow beat has the cast going, the frame swings to the blow's target in a
+                        // third of a second, so the number lands in shot (it spawns where the target is on screen at that moment).
+                        float w = Ease((f - _beatFrom - 3) / 10f);
+                        at = Vector3.Lerp(_shotFocus, _beatTarget, w);
+                        vx = Mathf.Lerp(0.4f, 0.56f, w);
+                    }
+                    break;
+                case 2:
+                    // C: a fast dolly from the squad across to the dark line, quickest through the middle.
+                    at = Vector3.Lerp(_shotHeroes, _shotFoes, Ease((u - 0.1f) / 0.75f));
+                    zoom = 0.64f;
+                    vx = 0.5f;
+                    vy = 0.45f;
+                    break;
+                default:
+                    // D: over the front hero's shoulder, the hero against the left edge, the dark line filling the right.
+                    at = _shotFront;
+                    zoom = _shotZoom * Mathf.Lerp(1f, 0.95f, u);
+                    vx = Mathf.Lerp(0.12f, 0.14f, u);
+                    vy = 0.42f;
+                    break;
+            }
+            Frame(at, vx, vy, zoom * (1f - 0.07f * slow));
         }
 
-        /// <summary>Slow motion on up to three of the squad's biggest blows. It starts on the attack or cast that leads into the
-        /// blow and lets go about a second after the number lands, ramping both ways so nothing snaps.</summary>
+        private Vector3 _shotHeroes, _shotFoes, _shotFront, _shotFocus;
+        private Quaternion _camRot;
+        private float _shotZoom;
+        private int _beatFrom = -1, _beatShot = -1;
+        private bool _beatAimed;
+        private Vector3 _beatTarget;
+
+        /// <summary>Fixes what a shot is framed on when it starts, so units dying mid-shot never jerk the camera: the two lines'
+        /// centres, the hero nearest the enemy, and the hero whose big blow comes next (the front hero when there is none).</summary>
+        private void StartShot(BattleScreen screen, int shot, int f, float t)
+        {
+            _shot = shot;
+            Vector3 heroes = Vector3.zero, foes = Vector3.zero;
+            int nh = 0, nf = 0;
+            for (int i = 0; i < _world.Actors.Count; i++)
+            {
+                UnitActor a = _world.Actors[i];
+                if (a == null || a.Snapshot == null || !a.Alive) continue;
+                if (a.Snapshot.IsPlayer) { heroes += a.CenterPosition; nh++; }
+                else { foes += a.CenterPosition; nf++; }
+            }
+            _shotHeroes = nh > 0 ? heroes / nh : _camHome;
+            _shotFoes = nf > 0 ? foes / nf : _shotHeroes;
+            Vector3 toward = Quaternion.Inverse(_camRot) * (_shotFoes - _shotHeroes);
+            UnitActor front = null, focus = null;
+            float best = float.MinValue;
+            int next = -1;
+            int played = screen.PlayedEventIndex;
+            for (int i = 0; i < _bigHits.Count && next < 0; i++) if (_bigHits[i] > played) next = _result.Events[_bigHits[i]].SourceId;
+            for (int i = 0; i < _world.Actors.Count; i++)
+            {
+                UnitActor a = _world.Actors[i];
+                if (a == null || a.Snapshot == null || !a.Alive || !a.Snapshot.IsPlayer) continue;
+                float along = (Quaternion.Inverse(_camRot) * a.CenterPosition).x * Mathf.Sign(toward.x);
+                if (along > best) { best = along; front = a; }
+                if (a.Snapshot.Id == next) focus = a;
+            }
+            _shotFront = front != null ? front.CenterPosition : _shotHeroes;
+            _shotFocus = focus != null ? focus.CenterPosition : _shotFront;
+            // D: the zoom that puts the front hero at 0.12 and the enemy centre at about 0.7 of the width.
+            float dx = Mathf.Abs((Quaternion.Inverse(_camRot) * (_shotFoes - _shotFront)).x);
+            _shotZoom = Mathf.Clamp(dx / (0.58f * 2f * _cam.aspect) / Mathf.Max(0.01f, _orthoHome), 0.5f, 0.78f);
+            Debug.Log("CINEMATIC: shot " + ShotName[shot] + " at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture) + " s), played "
+                      + played + " of " + screen.EventCount + ", heroes up " + nh + ", enemies up " + nf
+                      + (shot == 1 ? ", close on " + (focus != null ? focus.Snapshot.DefId + " (next big blow)" : front != null ? front.Snapshot.DefId + " (front)" : "nobody") : "")
+                      + (shot == 3 ? ", zoom " + _shotZoom.ToString("F2", CultureInfo.InvariantCulture) : ""));
+        }
+
+        /// <summary>Puts a world point at (vx, vy) of the letterboxed picture (0..1 inside the bars) at zoom times the home
+        /// orthographic size. The camera only slides in its own plane and never turns, because the painted backdrop is a quad
+        /// fitted to the 28 degree home view; the slide is clamped so the frame never leaves the painting.</summary>
+        private void Frame(Vector3 at, float vx, float vy, float zoom)
+        {
+            Rect r = _cam.rect;
+            float camX = (vx - r.x) / Mathf.Max(0.01f, r.width);
+            float camY = ((LetterboxHeight + vy * (1080f - 2f * LetterboxHeight)) / 1080f - r.y) / Mathf.Max(0.01f, r.height);
+            float o = _orthoHome * zoom;
+            float aspect = _cam.aspect;
+            Vector3 q = Quaternion.Inverse(_camRot) * (at - _camHome);
+            float ox = q.x - (camX - 0.5f) * 2f * o * aspect;
+            float oy = q.y - (camY - 0.5f) * 2f * o;
+            float mx = (_orthoHome - o) * aspect + 0.25f, my = (_orthoHome - o) + 0.25f;
+            _cam.orthographicSize = o;
+            _cam.transform.position = _camHome + _camRot * new Vector3(Mathf.Clamp(ox, -mx, mx), Mathf.Clamp(oy, -my, my), 0f);
+        }
+
+        /// <summary>Slow motion on the squad's two heaviest blows in reach of the montage. It starts on the attack or cast that
+        /// leads into the blow and lets go about a second after the number lands, ramping both ways so nothing snaps.</summary>
         private void Slowdown(BattleScreen screen, int f, float t)
         {
             int played = screen.PlayedEventIndex;
             float target = BaseSpeed;
-            int first = Mathf.RoundToInt((BattleFrom + 0.6f) * Fps), last = Mathf.RoundToInt((FusionFrom - 3f) * Fps);
+            int first = Mathf.RoundToInt((BattleFrom + 0.4f) * Fps), last = Mathf.RoundToInt((FusionFrom - 1.5f) * Fps);
             // The picks are made when the window opens, from the blows still to come, so none of them is spent before it.
             if (f == first) FindBigHits(played + 1);
             if (f == last) Debug.Log("CINEMATIC: slow motion window closes at frame " + f + ", played " + played + " of " + screen.EventCount);
             if (_slowIndex >= 0)
             {
-                if (played >= _bigHits[_slowIndex] && _slowHitAt < 0) _slowHitAt = f;
+                if (played >= _bigHits[_slowIndex] && _slowHitAt < 0)
+                {
+                    _slowHitAt = f;
+                    Debug.Log("CINEMATIC: slow motion " + _slowCount + " hit lands at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture) + " s)");
+                }
                 bool over = (_slowHitAt >= 0 && f - _slowHitAt > 36) || f - _slowStart > 90;
                 if (over)
                 {
-                    Debug.Log("CINEMATIC: slow motion " + _slowCount + " ends at frame " + f);
+                    Debug.Log("CINEMATIC: slow motion " + _slowCount + " ends at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture) + " s)");
                     _slowIndex = -1;
                     _slowEnd = f;
                 }
                 else target = SlowSpeed;
             }
-            else if (_slowCount < 3 && f >= first && f <= last && f - _slowEnd > 50)
+            else if (_slowCount < SlowBeats && f >= first && f <= last && f - _slowEnd > 30)
             {
                 for (int i = 0; i < _bigHits.Count; i++)
                 {
@@ -1144,13 +1479,24 @@ namespace Emberfall.EditorTools
                         _slowCount++;
                         target = SlowSpeed;
                         BattleEvent ev = _result.Events[_bigHits[i]];
+                        _beatFrom = f;
+                        _beatShot = _shot;
+                        _beatAimed = false;
+                        for (int k = 0; k < _world.Actors.Count; k++)
+                        {
+                            UnitActor a = _world.Actors[k];
+                            if (a == null || a.Snapshot == null || a.Snapshot.Id != ev.TargetId) continue;
+                            _beatTarget = a.CenterPosition;
+                            _beatAimed = true;
+                        }
                         Debug.Log("CINEMATIC: slow motion " + _slowCount + " at frame " + f + " (" + t.ToString("F2", CultureInfo.InvariantCulture)
-                                  + " s) for event " + _bigHits[i] + ", " + ev.Value + (ev.Critical ? " crit" : " skill"));
+                                  + " s) for event " + _bigHits[i] + ", " + ev.Value + (ev.Critical ? " crit" : " skill")
+                                  + " in shot " + (_shot >= 0 ? ShotName[_shot] : "none") + (_beatAimed ? ", target found" : ", target not found"));
                     }
                     break;
                 }
             }
-            _speedNow = Mathf.MoveTowards(_speedNow, target, target < _speedNow ? 0.13f : 0.07f);
+            _speedNow = Mathf.MoveTowards(_speedNow, target, target < _speedNow ? 0.15f : 0.08f);
             screen.SpeedForCapture = _speedNow;
         }
 
@@ -1261,6 +1607,13 @@ namespace Emberfall.EditorTools
                 Img.color = new Color(Shadow.r + glow * 3f, Shadow.g + glow, Shadow.b, alpha);
                 Img.gameObject.SetActive(alpha > 0.001f);
             }
+
+            /// <summary>The figure as a flat colour (the rim behind a hero or the shape): the cell's alpha with one colour.</summary>
+            public void Glow(Color c)
+            {
+                Img.color = c;
+                Img.gameObject.SetActive(c.a > 0.001f);
+            }
         }
 
         private sealed class Ember2D
@@ -1323,6 +1676,101 @@ namespace Emberfall.EditorTools
                 _img.rectTransform.anchoredPosition = p;
                 _img.rectTransform.sizeDelta = new Vector2(_size * 1.4f, _size * 1.4f);
                 _img.color = Hue(alpha * (1f - Mathf.Clamp01(age / 2.2f)) * (0.7f + 0.3f * Mathf.Sin(age * 9f + _flick)));
+            }
+
+            /// <summary>An out of focus ember close to the lens: large, soft, faint, drifting slowly up and across.</summary>
+            public static Ember2D MakeBokeh(RectTransform parent, Texture dot, Rng rng)
+            {
+                Ember2D e = Make(parent, dot, rng, false);
+                e._img.gameObject.name = "Bokeh";
+                e._size = rng.Range(60f, 160f);
+                e._speed = rng.Range(10f, 26f);
+                e._sway = rng.Range(20f, 60f);
+                e._swayF = rng.Range(0.08f, 0.2f);
+                return e;
+            }
+
+            public void PoseBokeh(float t, float alpha)
+            {
+                if (alpha <= 0.001f) { _img.gameObject.SetActive(false); return; }
+                _img.gameObject.SetActive(true);
+                float y = -700f + Mathf.Repeat(_phase * 1400f + _speed * t, 1400f);
+                float x = _x + Mathf.Sin(t * _swayF + _flick) * _sway;
+                float life = Mathf.Clamp01((700f - y) / 250f) * Mathf.Clamp01((y + 700f) / 250f);
+                _img.rectTransform.anchoredPosition = new Vector2(x, y);
+                _img.rectTransform.sizeDelta = new Vector2(_size, _size);
+                _img.color = Hue(alpha * life * (0.22f + 0.1f * _heat));
+            }
+        }
+
+        /// <summary>A hero's name title in the world section: the game's own painted portrait badge, the name in Cinzel and the
+        /// hero's epithet under it, faded in over the hero while it is lit.</summary>
+        private sealed class NameTitle
+        {
+            public int Order;
+            private RectTransform _rt;
+            private CanvasGroup _group;
+
+            public static NameTitle Make(RectTransform root, HeroDef def, int order, Font cinzel)
+            {
+                NameTitle n = new NameTitle();
+                n.Order = order;
+                GameObject go = new GameObject("Name " + def.Id);
+                n._rt = go.AddComponent<RectTransform>();
+                n._rt.SetParent(root, false);
+                n._rt.anchorMin = new Vector2(0.5f, 0.5f);
+                n._rt.anchorMax = new Vector2(0.5f, 0.5f);
+                n._rt.sizeDelta = new Vector2(600f, 300f);
+                n._group = go.AddComponent<CanvasGroup>();
+                n._group.interactable = false;
+                n._group.blocksRaycasts = false;
+                RectTransform badge = Widgets.Portrait("Portrait", n._rt, def, def.Stars, 132f, true, true, true);
+                badge.anchorMin = new Vector2(0.5f, 0.5f);
+                badge.anchorMax = new Vector2(0.5f, 0.5f);
+                badge.anchoredPosition = Vector2.zero;
+                Line(n._rt, cinzel, 52, new Color(1f, 0.86f, 0.64f, 1f), new Vector2(0f, -102f), def.Name.ToUpperInvariant());
+                Line(n._rt, cinzel, 26, Bone, new Vector2(0f, -146f), Epithet(def));
+                n.Pose(0f, Vector2.zero, 0f);
+                return n;
+            }
+
+            /// <summary>The authored title when there is one, else the id's words after the name ("the unyielding").</summary>
+            private static string Epithet(HeroDef def)
+            {
+                if (!string.IsNullOrEmpty(def.Title)) return def.Title.ToUpperInvariant();
+                int cut = def.Id.IndexOf('_');
+                return cut < 0 ? "" : def.Id.Substring(cut + 1).Replace('_', ' ').ToUpperInvariant();
+            }
+
+            private static void Line(RectTransform parent, Font font, int size, Color color, Vector2 at, string text)
+            {
+                GameObject go = new GameObject("Line");
+                RectTransform rt = go.AddComponent<RectTransform>();
+                rt.SetParent(parent, false);
+                rt.anchorMin = new Vector2(0.5f, 0.5f);
+                rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(800f, size * 1.6f);
+                rt.anchoredPosition = at;
+                Text t = go.AddComponent<Text>();
+                t.font = font;
+                t.fontSize = size;
+                t.color = color;
+                t.alignment = TextAnchor.MiddleCenter;
+                t.horizontalOverflow = HorizontalWrapMode.Overflow;
+                t.verticalOverflow = VerticalWrapMode.Overflow;
+                t.raycastTarget = false;
+                t.text = text;
+                UnityEngine.UI.Shadow s = go.AddComponent<UnityEngine.UI.Shadow>();
+                s.effectColor = new Color(0f, 0f, 0f, 0.8f);
+                s.effectDistance = new Vector2(2f, -2f);
+            }
+
+            /// <summary>Placed over its hero, rising a few pixels while it shows.</summary>
+            public void Pose(float alpha, Vector2 at, float age)
+            {
+                _rt.gameObject.SetActive(alpha > 0.001f);
+                _group.alpha = alpha;
+                _rt.anchoredPosition = at + new Vector2(0f, 6f * Mathf.Clamp(age, 0f, 2f));
             }
         }
 

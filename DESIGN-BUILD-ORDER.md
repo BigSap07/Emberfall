@@ -2210,16 +2210,21 @@ A room proves a rule can work; this says whether a playtester will ever see it. 
 `--check CheckArenaMatrix`.
 
 **The Closed Alpha trailer (R88)** is an editor capture target, not a game feature. `Screen:Cinematic` (or
-`Screen:CinematicS<seed>`, default seed 8801) renders 60 s at 30 fps, frame by frame, through `CinematicDirector`
-in `Assets/Editor/CinematicTrailer.cs`. It shows the intro, a real replayed 5v5 fight with two slow-motion blows, the
-CeremonyPlayer fusion and ascension, the wall and the title. The frames go to `D:\Emberfall\Builds\Trailer\frames`.
+`Screen:CinematicS<seed>`, default seed 8801) renders 46.4 s (`TotalFrames`, 1392) at 30 fps, frame by frame, through
+`CinematicDirector` in `Assets/Editor/CinematicTrailer.cs`. Since R90 it is cut as a trailer: a 4 s hook (the lore
+line, then a flash-forward of the wall), the world with the squad lit one by one and three name titles carrying the
+game's painted portrait badge, the real replayed 5v5 fight as a four-shot montage (`ShotAt`: wide push, close-up with
+a whip pan from caster to target, fast dolly, over-the-shoulder framing) at 2.5x with speed ramps into slow motion on
+the two biggest blows, 3 s each of the CeremonyPlayer fusion and ascension (their flash held to a soft glow by
+`HoldFlash`), a 9 s wall and the title card. The frames go to `D:\Emberfall\Builds\Trailer\frames`.
 The rebuild recipe, the environment variables and the encode are in `handoff\R88-CINEMATIC\README.md`, and the
 music cue sheet is in `Builds\Trailer\CUE-SHEET.md`. `CheckR88Cinematic` proves the switch (`CinematicTarget`)
 routes only the trailer names, and that nothing under `Assets/Scripts` refers to it. No gameplay, content or save
 is touched. Since R89 the trailer's `Sprite2D` turns a figure by the way its sheet is drawn (`HeroDrawnFacingRight`,
 `EnemyDrawnFacingRight`), squad right and shape left, and never by `UnitRig.SpriteFlipped`, which is for the battle
 quad seen from behind and mirrored every trailer figure when it was fed to a flat image. At the wall the squad falls
-at 44.5 s, stays down to 46.3 s, then rises through a short dip toward black and is lit by 47.4 s.
+at `Fall` (32.2 s), stays down to `Low` (33.8 s), then rises through a short dip toward black and answers at `Answer`
+(34.9 s).
 
 ### Build targets
 
