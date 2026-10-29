@@ -76,6 +76,7 @@ namespace Emberfall.Trailer
             public string Hero;                        // hero for HeroDetail and SummonReveal
             public float Zoom = 1f, PanX, PanY;        // framing
             public float[] Levels = { 1f };            // hero level as a fraction of the cap, per attempt
+            public int[] EnemyBonus = { 0 };           // trailer copy only: levels added to every enemy, per attempt, so a slow-energy hero (Kiva) lives to cast
             public string Note;
         }
 
@@ -92,6 +93,8 @@ namespace Emberfall.Trailer
         {
             { "1.3", 4.8f }, { "2.1", 2.4f }, { "2.2", 2.4f }, { "2.3", 2.4f }, { "2.4", 2.4f }, { "2.5", 2.4f },
             { "4.1", 4.8f }, { "4.2", 4.8f }, { "4.3", 6.0f }, { "4.5", 1.2f }, { "4.6", 1.2f }, { "4.7", 2.4f }, { "5.1", 3.6f },
+            { "1.2", 4.8f }, { "3.1", 2.4f }, { "3.2", 3.6f }, { "3.3", 3.0f }, { "3.4", 1.8f }, { "3.5", 1.2f }, { "3.6", 1.2f },
+            { "3.7", 1.2f }, { "3.8", 1.2f }, { "3.9", 1.2f }, { "3.10", 1.2f }, { "3.11", 1.2f },
         };
 
         /// <summary>Frames still to record so the clip reaches its storyboard length plus 1.2 s.</summary>
@@ -117,9 +120,9 @@ namespace Emberfall.Trailer
             add(new Shot { Id = "2.4", Mode = Mode.Formation, Squad = Story, Seconds = 5f, Push = 0.04f, PushSeconds = 5f });
             add(new Shot { Id = "2.5", Mode = Mode.Open, Stage = "ch1_1", Squad = Story, Seconds = 4f, Push = 0.08f, PushSeconds = 6f });
             float[] early = { 0f, 0f, 0f, 0f, 0f };   // an early stage ends before a skill has its energy at the cap
-            add(M("3.1", "ch1_2", Story, MomentKind.Skill, Kiva, 3f, 1.6f, 0.05f)); d["3.1"].Levels = early;
-            add(M("3.2", "ch1_3", Story, MomentKind.Skill, Isara, 4f, 1.6f, 0.05f)); d["3.2"].Levels = early;
-            add(M("3.3", "ch1_5", Story, MomentKind.Skill, Hale, 4f, 1.4f, 0f)); d["3.3"].Levels = early;
+            add(M("3.1", "ch1_2", Story, MomentKind.Skill, Kiva, 3f, 1.6f, 0.05f)); d["3.1"].Levels = new[] { 0.4f, 0.4f, 0.6f, 0.6f, 0.8f }; d["3.1"].EnemyBonus = new[] { 2, 4, 4, 6, 8 };   // level 1 heroes die before Kiva has 100 energy, so a middle ground
+            add(M("3.2", "ch1_3", Story, MomentKind.Skill, Isara, 4f, 1.6f, 0.05f)); d["3.2"].Levels = early; d["3.2"].EnemyBonus = new[] { 0, 3, 6, 9, 12 };
+            add(M("3.3", "ch1_5", Story, MomentKind.Skill, Hale, 4f, 1.4f, 0f)); d["3.3"].Levels = early; d["3.3"].EnemyBonus = new[] { 0, 3, 6, 9, 12 };
             add(M("3.4", "ch2_1", LeadF("vaelis_the_unfixed_blade"), MomentKind.Crit, "vaelis_the_unfixed_blade", 2.4f, 1.2f, 0f));
             add(M("3.5", "ch2_2", LeadF("zella_the_slow_argument"), MomentKind.Skill, "zella_the_slow_argument", 2f, 1f, 0f));
             add(M("3.6", "ch2_3", LeadF("seraphine_the_closed_volume"), MomentKind.Skill, "seraphine_the_closed_volume", 2f, 1f, 0f));
@@ -131,7 +134,7 @@ namespace Emberfall.Trailer
             add(new Shot { Id = "4.1", Mode = Mode.Open, Stage = "ch1_12", Squad = Story, Seconds = 6f, Push = 0.08f, PushSeconds = 6f });
             add(M("4.2", "ch1_12", Story, MomentKind.Skill, "the_collector", 3f, 2f, 0.04f));
             add(M("4.3", "ch1_12", Story, MomentKind.Skill, Kael, 6f, 2f, 0f));   // 4.3 and 4.4 are one take
-            add(M("4.5", "ch1_12", Story, MomentKind.Skill, Kiva, 2f, 1f, 0f));
+            add(M("4.5", "ch1_12", Story, MomentKind.Skill, Kiva, 2f, 1f, 0f)); d["4.5"].EnemyBonus = new[] { 3, 5, 7, 9, 11 };
             add(M("4.6", "ch1_12", Story, MomentKind.Skill, Isara, 2f, 1f, 0f));
             Shot s47 = M("4.7", "ch1_12", Story, MomentKind.Buff, "the_collector", 2f, 1.6f, 0.04f);
             s47.Fallback = new MomentSpec(MomentKind.Crit, Hale, "the_collector");
@@ -502,6 +505,7 @@ namespace Emberfall.Trailer
             if (StopRecordingHook != null) StopRecordingHook();
             _recording = false;
             TLog("stopped recording after " + _recFrame + " frames, wall " + wall.ToString("0.0") + " s, average " + avg.ToString("0.0") + " fps");
+            LogFrameTimes();
             if (_sc != null) _sc.recordFps = avg;
             if (avg < MinFps)
             {
@@ -518,7 +522,30 @@ namespace Emberfall.Trailer
         {
             yield return null;
             _recFrame++;
+            if (_recFrame == 10) TLog("while recording: captureFramerate " + Time.captureFramerate + " deltaTime " + (Time.deltaTime * 1000f).ToString("0.0") + " ms");
+            float now = Time.realtimeSinceStartup;
+            if (_recLast > 0f) _recDeltas.Add(now - _recLast);
+            _recLast = now;
             if (b != null) Pump(b);
+        }
+
+        // Per-frame wall times while recording, logged at the end so a slow take says where the time goes.
+        private readonly System.Collections.Generic.List<float> _recDeltas = new System.Collections.Generic.List<float>();
+        private float _recLast;
+
+        private void LogFrameTimes()
+        {
+            if (_recDeltas.Count == 0) return;
+            var s = new System.Collections.Generic.List<float>(_recDeltas); s.Sort();
+            var head = new System.Text.StringBuilder();
+            for (int i = 0; i < Mathf.Min(12, _recDeltas.Count); i++) head.Append((_recDeltas[i] * 1000f).ToString("0")).Append(' ');
+            TLog("frame ms first: " + head + "| median " + (s[s.Count / 2] * 1000f).ToString("0") + " min " + (s[0] * 1000f).ToString("0") + " max " + (s[s.Count - 1] * 1000f).ToString("0")
+                + " | captureFramerate " + Time.captureFramerate + " timeScale " + Time.timeScale + " vSync " + QualitySettings.vSyncCount + " screen " + Screen.width + "x" + Screen.height);
+            int stalls = 0; float stallSum = 0f;
+            foreach (float d in _recDeltas) if (d > 0.1f) { stalls++; stallSum += d; }
+            TLog("frame stalls over 100 ms: " + stalls + " of " + _recDeltas.Count + ", together " + stallSum.ToString("0.0") + " s");
+            try { File.WriteAllLines(Path.Combine(ClipDir, _sc != null ? _sc.shot + "_frames.csv" : "frames.csv"), _recDeltas.ConvertAll(d => (d * 1000f).ToString("0"))); } catch { }
+            _recDeltas.Clear(); _recLast = 0f;
         }
 
         private IEnumerator RecFrames(BattleScreen b, int n) { for (int i = 0; i < n; i++) yield return RecFrame(b); }
@@ -623,12 +650,12 @@ namespace Emberfall.Trailer
             for (int i = 0; i < heroes.Length && i < p.Team.Length; i++) p.AssignToTeam(i, heroes[i].Uid);
         }
 
-        private IEnumerator OpenBattle(string stageId, string[] squad, float levelFraction = 1f)
+        private IEnumerator OpenBattle(string stageId, string[] squad, float levelFraction = 1f, int enemyBonus = 0)
         {
             SetSquad(squad, levelFraction);
             StageDef stage = _app.Session.Content.GetStage(stageId);
             if (stage == null) throw new Exception("no stage " + stageId);
-            stage = TrailerCopy(stage);
+            stage = TrailerCopy(stage, enemyBonus);
             _hideBattleChrome = true; _fullFrame = true;
             _app.Router.Battle.SetStage(stage);
             _app.Router.Show(ScreenId.Battle);
@@ -644,14 +671,14 @@ namespace Emberfall.Trailer
         // art is a pending stand-in swapped for a finished one. ch1_12 has wild_bear (drawn as the thornback boar art),
         // approved fallback: a second hollowed_guard in its place. campaign.json and enemies.json are not touched.
         // Any other pending enemy is an error: no placeholder art ever goes on screen.
-        private StageDef TrailerCopy(StageDef stage)
+        private StageDef TrailerCopy(StageDef stage, int enemyBonus = 0)
         {
             StageDef copy = (StageDef)CloneMethod.Invoke(stage, null);
             copy.Enemies = new List<EnemySpawn>();
             for (int i = 0; i < stage.Enemies.Count; i++)
             {
                 EnemySpawn src = stage.Enemies[i];
-                EnemySpawn e = new EnemySpawn { EnemyId = src.EnemyId, Level = src.Level };
+                EnemySpawn e = new EnemySpawn { EnemyId = src.EnemyId, Level = src.Level + enemyBonus };
                 if (e.EnemyId == "wild_bear") { e.EnemyId = "hollowed_guard"; TLog("trailer copy of " + stage.Id + ": wild_bear replaced by hollowed_guard (level " + e.Level + ")"); }
                 copy.Enemies.Add(e);
             }
@@ -905,7 +932,9 @@ namespace Emberfall.Trailer
             {
                 MomentSpec spec = attempt <= 5 ? s.Spec : s.Fallback;
                 float lf = s.Levels[Mathf.Min(attempt - 1, s.Levels.Length - 1)];
-                yield return OpenBattle(s.Stage, s.Squad, lf);
+                int eb = s.EnemyBonus[Mathf.Min(attempt - 1, s.EnemyBonus.Length - 1)];
+                if (eb != 0) TLog("" + s.Id + " attempt " + attempt + ": trailer copy raises every enemy by " + eb + " levels so the fight lasts long enough for the skill");
+                yield return OpenBattle(s.Stage, s.Squad, lf, eb);
                 BattleScreen b = _app.Router.Battle;
                 BattleResult r = ResultOf(b);
                 if (r == null) throw new Exception("no battle record (reflection on BattleScreen._result failed)");
@@ -1011,7 +1040,7 @@ namespace Emberfall.Trailer
                 default: screen = ScreenId.Summon; break;
             }
             _app.Router.Show(screen);
-            _hideButtons = true;
+            _hideButtons = s.Mode != Mode.Formation;   // the formation slots and hero tiles are buttons: hiding them empties the screen
             yield return Frames(60);
             RectTransform root = RootOf(screen);
             switch (s.Mode)
