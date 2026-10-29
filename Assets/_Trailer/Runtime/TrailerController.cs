@@ -120,7 +120,7 @@ namespace Emberfall.Trailer
             add(new Shot { Id = "2.4", Mode = Mode.Formation, Squad = Story, Seconds = 5f, Push = 0.04f, PushSeconds = 5f });
             add(new Shot { Id = "2.5", Mode = Mode.Open, Stage = "ch1_1", Squad = Story, Seconds = 4f, Push = 0.08f, PushSeconds = 6f });
             float[] early = { 0f, 0f, 0f, 0f, 0f };   // an early stage ends before a skill has its energy at the cap
-            add(M("3.1", "ch1_2", Story, MomentKind.Skill, Kiva, 3f, 1.6f, 0.05f)); d["3.1"].Levels = new[] { 0.4f, 0.4f, 0.6f, 0.6f, 0.8f }; d["3.1"].EnemyBonus = new[] { 2, 4, 4, 6, 8 };   // level 1 heroes die before Kiva has 100 energy, so a middle ground
+            add(M("3.1", "ch1_2", Story, MomentKind.Hit, Kiva, 3f, 1.6f, 0.05f));   // Kiva's skill is saved for the boss (4.5), so 3.1 is her first basic attack
             add(M("3.2", "ch1_3", Story, MomentKind.Skill, Isara, 4f, 1.6f, 0.05f)); d["3.2"].Levels = early; d["3.2"].EnemyBonus = new[] { 0, 3, 6, 9, 12 };
             add(M("3.3", "ch1_5", Story, MomentKind.Skill, Hale, 4f, 1.4f, 0f)); d["3.3"].Levels = early; d["3.3"].EnemyBonus = new[] { 0, 3, 6, 9, 12 };
             add(M("3.4", "ch2_1", LeadF("vaelis_the_unfixed_blade"), MomentKind.Crit, "vaelis_the_unfixed_blade", 2.4f, 1.2f, 0f));
