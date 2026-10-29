@@ -12,7 +12,7 @@ namespace Emberfall.Trailer
     /// <summary>
     /// Trailer-only entry point. Lives under an Editor folder (not an asmdef, because an asmdef
     /// cannot reference Assembly-CSharp where GameApp lives), so it can never reach a player build.
-    /// Menu: Emberfall/Trailer/Record default shots, or call TrailerRunner.Record("12_boss_intro;14_boss_down").
+    /// Menu: Emberfall/Trailer/Record default shots, or call TrailerRunner.Record("3.1;4.1") with storyboard shot ids.
     /// The queue is a ';' list of shot ids kept in SessionState.
     /// </summary>
     [InitializeOnLoad]
@@ -21,7 +21,7 @@ namespace Emberfall.Trailer
         public const string QueueKey = "Trailer.Queue";
         public const string ActiveKey = "Trailer.Active";
         public const string ScenePath = "Assets/_Trailer/TrailerCapture.unity";
-        public const string ClipDir = @"D:\Emberfall\Trailer\assets\clips";
+        public const string ClipDir = @"D:\Emberfall\Trailer\assets\clips_v2";
         public const string StillDir = @"D:\Emberfall\Trailer\assets\stills";
 
         static TrailerRunner()
@@ -42,7 +42,7 @@ namespace Emberfall.Trailer
             m.VideoBitRateMode = VideoBitrateMode.High;
             m.ImageInputSettings = new GameViewInputSettings { OutputWidth = 1920, OutputHeight = 1080 };
             m.AudioInputSettings.PreserveAudio = false;
-            m.OutputFile = Path.Combine(ClipDir, "shot_" + name);
+            m.OutputFile = Path.Combine(ClipDir, name);
             cs.AddRecorderSettings(m);
             cs.SetRecordModeToManual();
             cs.FrameRate = 60f;
@@ -60,7 +60,7 @@ namespace Emberfall.Trailer
         [MenuItem("Emberfall/Trailer/Record default shots")]
         public static void RecordDefault()
         {
-            Record("01_crit_hook;02_summon_idle;03_summon_t5_burst;04_summon_t5_hero;12_boss_intro;13_boss_hit;14_boss_down;05_battle_wide;06_skill_ember;07_skill_tide;08_skill_verdant;09_skill_gale;10_skill_umbra;11_skill_lumen;18_lineup;16_hero_idle_a");
+            Record("3.1;4.1");
         }
 
         public static void Record(string queue)
