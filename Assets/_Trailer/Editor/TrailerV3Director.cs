@@ -43,7 +43,7 @@ namespace Emberfall.EditorTools
     internal sealed class TrailerV3Director
     {
         public const int Fps = 30;
-        public const int TotalFrames = 1548;
+        public const int TotalFrames = 1555;
 
         /// <summary>The five the trailer follows: the harness's pinned line, every one with delivered art.</summary>
         public static readonly string[] Squad =
@@ -60,20 +60,26 @@ namespace Emberfall.EditorTools
         private const string WallBoss = "the_shepherd";
 
         // Section and shot boundaries, in seconds. The cue sheet (Builds\Trailer\CUE-SHEET.md) is written against these.
-        // V3: the world section is longer again (the heroes walk in one by one, 1.8 s apart), and everything after it moved with it.
-        private const float WorldFrom = 4f;
-        private const float BattleShowAt = 12.2f;
-        private const float BattleFrom = 17.2f;
-        private const float FusionFrom = 28.1f;
-        private const float AscendFrom = 31.1f;
-        private const float WallFrom = 34.1f;
-        private const float TitleFrom = 43.1f;
+        // V4: the hook runs 6.5 s (it was 3.93), the first hero is lit within 2 s of the world cut, the world is 10.93 s (it was
+        // 13.2) and the fight span is the same 10.9 s. Every boundary sits on a frame (frame / Fps), and the walls and the title
+        // follow it unchanged in length. The music (cue sheet v4) is cut against these times.
+        private const float WorldFrom = 195f / Fps;
+        private const float BattleShowAt = 373f / Fps;
+        private const float BattleFrom = 523f / Fps;
+        private const float FusionFrom = 850f / Fps;
+        private const float AscendFrom = 940f / Fps;
+        private const float WallFrom = 1030f / Fps;
+        private const float TitleFrom = 1300f / Fps;
+
+        /// <summary>V4: the fight span is a montage of captured clips composited afterwards (ffmpeg), so the director draws no
+        /// battle there: black under the bars, the narrator line only, which the composite lays over the clips.</summary>
+        private const bool ClipMontage = true;
 
         /// <summary>The fight montage (R91): four shots at the one wide scale FitMontage picks, the whole squad left and the
         /// dark line right in every one, each a slow eased sideways dolly, alternating direction. No close-up, no whip pan, no
         /// punch in. Each cut sits in a short dip toward black. The cuts are placed so each slow beat plays inside one shot (B
         /// holds the first, C the second; the times are in the log and the cue sheet).</summary>
-        private static readonly float[] ShotAt = { 17.2f, 19.3f, 22.1f, 26.1f, FusionFrom };
+        private static readonly float[] ShotAt = { BattleFrom, BattleFrom + 2.1f, BattleFrom + 4.9f, BattleFrom + 8.9f, FusionFrom };
         private static readonly string[] ShotName = { "A wide, dolly right", "B wide, dolly left", "C wide, dolly right", "D wide, dolly left" };
 
         // 1080 - 2 * 138.3 = 803.4 and 1920 / 803.4 = 2.39: the picture band is exactly 2.39:1 inside 1920x1080.
@@ -536,6 +542,7 @@ namespace Emberfall.EditorTools
 
             _captionOpen = Label("CaptionOpen", cinzel, 50, Bone, new Vector2(0f, 0f));
             _captionOpen.text = "You don't even remember them.";
+            _captionOpen.rectTransform.anchoredPosition = new Vector2(0f, CaptionHookY);
             // V3: the narrator lines sit inside the 2.39:1 picture (the old wall line was under the bottom bar).
             _captionWorld = Label("CaptionWorld", cinzel, 46, Bone, new Vector2(0f, CaptionWorldY));
             _captionWorld.text = "You walked in alone.";
@@ -967,10 +974,11 @@ namespace Emberfall.EditorTools
         // clip plays quicker with a stride bob while the figure slides. The first in stops furthest right and the others stop
         // behind it, so nobody walks through anybody. Each hero is lit as it arrives and its name title follows, one after the
         // other, never overlapping.
-        private static readonly float[] ArriveAt = { 8.1f, 9.8f, 11.5f, 13.2f, 14.9f };
-        private static readonly float[] LitAt = { 7.9f, 9.6f, 11.3f, 13.0f, 14.7f };
+        // V4: the first hero is already walking at the cut and is lit by 1.9 s; the rest follow 1.7 s apart.
+        private static readonly float[] ArriveAt = { WorldFrom + 1.3f, WorldFrom + 3.0f, WorldFrom + 4.7f, WorldFrom + 6.4f, WorldFrom + 8.1f };
+        private static readonly float[] LitAt = { WorldFrom + 1.1f, WorldFrom + 2.8f, WorldFrom + 4.5f, WorldFrom + 6.2f, WorldFrom + 7.9f };
         private const float NameFor = 1.7f;
-        private const float WalkSpeed = 450f;        // canvas px per second
+        private const float WalkSpeed = 620f;        // canvas px per second
         private const float WalkFromX = -1180f;      // off the left edge at every point of the push
         private const float StrideHz = 1.9f;         // steps per second
         private const float StrideBob = 7f;          // px
@@ -999,7 +1007,9 @@ namespace Emberfall.EditorTools
         private const float RayAlpha = 0.85f;
 
         // The hook: the lore line on black, then the one image (the shape over the crossing, the first hero facing it).
-        private const float HookImageAt = 1.9f;
+        private const float HookImageAt = 0.6f;
+        private static readonly Color HookLift = new Color(1f, 0.86f, 0.78f, 1f);
+        private const float CaptionHookY = 290f;
 
         private void Apply(int f)
         {
@@ -1012,17 +1022,20 @@ namespace Emberfall.EditorTools
             bool wall = t >= WallFrom && t < TitleFrom;
             bool title = t >= TitleFrom;
 
-            if (f == Mathf.RoundToInt(BattleShowAt * Fps)) ShowBattle();
+            if (!ClipMontage && f == Mathf.RoundToInt(BattleShowAt * Fps)) ShowBattle();
+            bool bare = battle && ClipMontage;
             if (f == Mathf.RoundToInt(FusionFrom * Fps)) _fusion.Play(_fusionInputs, _fusionReveal, null, Nothing);
             if (f == Mathf.RoundToInt(AscendFrom * Fps)) _ascend.Play(_ascendInputs, _ascendReveal, null, Nothing);
 
-            _base.color = new Color(0f, 0f, 0f, battle ? 0f : 1f);
+            _base.color = new Color(0f, 0f, 0f, battle && !ClipMontage ? 0f : 1f);
 
             // The hook.
             float hookIn = hook ? Win(t, HookImageAt, HookImageAt + 0.9f, 99f, 99f) : 0f;
-            float hookPush = Ease((t - HookImageAt) / 2.4f);
+            // V4: the slow push runs through the whole 4.6 s of the image, and the painting is lifted (it was 0.62, 0.5, 0.48) so
+            // the hero and the shape read on a phone in a lit room; the ember mood stays in the wash, the rims and the embers.
+            float hookPush = Ease((t - HookImageAt) / (WorldFrom - HookImageAt));
             SetBackdrop(_bgHook, hookIn, 1.06f + 0.06f * hookPush, new Vector2(-24f * hookPush, 10f * hookPush));
-            _bgHook.color = new Color(0.62f, 0.5f, 0.48f, _bgHook.color.a);
+            _bgHook.color = new Color(HookLift.r, HookLift.g, HookLift.b, _bgHook.color.a);
             _hookLayer.gameObject.SetActive(hookIn > 0.001f);
             if (hookIn > 0.001f) PoseHook(t, hookIn, hookPush);
 
@@ -1086,7 +1099,7 @@ namespace Emberfall.EditorTools
             // Fog: low smoke across the world and the wall, a rising bank over the enemy side of the hook, the battle and the wall.
             _fogLow.color = new Color(1f, 1f, 1f, world || wall ? 0.85f : 0.6f * hookIn);
             _fogLow.uvRect = new Rect(t * 0.025f, 0f, 1.4f, 1f);
-            _fogRight.color = new Color(1f, 1f, 1f, battle ? 0.55f : wall ? 0.75f : 0.7f * hookIn);
+            _fogRight.color = new Color(1f, 1f, 1f, bare ? 0f : battle ? 0.55f : wall ? 0.75f : 0.7f * hookIn);
             _fogRight.uvRect = new Rect(0f, -t * 0.02f, 1f, 1f);
 
             // Light shafts over the paintings, drifting, never pulsing.
@@ -1096,11 +1109,11 @@ namespace Emberfall.EditorTools
             _shafts.uvRect = new Rect(0.03f * Mathf.Sin(t * 0.15f), 0f, 1f, 1f);
 
             // Embers everywhere except over the ceremonies, and the burst when the shape breaks.
-            float emberAlpha = fusion || ascend ? 0f : battle ? 0.4f : title ? Ease((t - TitleFrom) / 1f) : 1f;
+            float emberAlpha = fusion || ascend || bare ? 0f : battle ? 0.4f : title ? Ease((t - TitleFrom) / 1f) : 1f;
             if (wall) emberAlpha *= 1f - 0.7f * Win(t, Fall - 0.3f, Fall + 0.5f, Low + 0.4f, Answer - 0.1f);
             for (int i = 0; i < _embers.Count; i++) _embers[i].Pose(t, emberAlpha);
             for (int i = 0; i < _burst.Count; i++) _burst[i].PoseBurst(t - Break, wall ? 1f : 0f);
-            float bokeh = world ? 0.5f : battle ? 0.3f : wall ? 0.35f : 0.45f * hookIn;
+            float bokeh = bare ? 0f : world ? 0.5f : battle ? 0.3f : wall ? 0.35f : 0.45f * hookIn;
             _bokehLayer.anchoredPosition = world ? new Vector2(220f - 440f * push, 0f) : Vector2.zero;
             for (int i = 0; i < _bokeh.Count; i++) _bokeh[i].PoseBokeh(t, bokeh);
 
@@ -1108,6 +1121,7 @@ namespace Emberfall.EditorTools
             // fusion violet, ascension gold, wall night blue, the card clean.
             Color grade = hook ? new Color(0.45f, 0.08f, 0.02f, 0.16f)
                         : world ? new Color(0.55f, 0.28f, 0.08f, 0.10f)
+                        : bare ? new Color(0f, 0f, 0f, 0f)
                         : battle ? new Color(0.03f, 0.10f, 0.12f, 0.16f)
                         : fusion ? new Color(0.25f, 0.12f, 0.35f, 0.10f)
                         : ascend ? new Color(0.45f, 0.30f, 0.08f, 0.10f)
@@ -1118,10 +1132,10 @@ namespace Emberfall.EditorTools
 
             float dim = wall ? 0.5f * Win(t, Fall - 0.2f, Fall + 0.8f, Low + 0.3f, Answer - 0.1f) : 0f;
             _dim.color = new Color(0.03f, 0.0f, 0.0f, dim);
-            _vignette.color = new Color(1f, 1f, 1f, title ? 0.4f : 1f);
+            _vignette.color = new Color(1f, 1f, 1f, bare ? 0f : title ? 0.4f : 1f);
 
             // Grain: a hashed offset per frame, so it moves every frame and is still a pure function of it.
-            _grain.color = new Color(1f, 1f, 1f, title ? 0.035f : 0.05f);
+            _grain.color = new Color(1f, 1f, 1f, bare ? 0f : title ? 0.035f : 0.05f);
             _grain.uvRect = new Rect(Hash(f, 1, _seed), Hash(f, 2, _seed), 3.75f, 2.11f);
 
             // V3: the 2.39:1 bars on every section but the two ceremonies, which keep their own full-height layout (each change
@@ -1130,7 +1144,7 @@ namespace Emberfall.EditorTools
             _letterTop.gameObject.SetActive(bars);
             _letterBottom.gameObject.SetActive(bars);
 
-            Fade(_captionOpen, Win(t, 0.3f, 0.9f, 1.9f, 2.5f));
+            Fade(_captionOpen, Win(t, 0.3f, 0.9f, 3.6f, 4.2f));
             Fade(_captionWorld, Win(t, WorldFrom + 0.6f, WorldFrom + 1.2f, WorldFrom + 2.2f, WorldFrom + 2.7f));
             Fade(_captionBattle, Win(t, ShotAt[1] + 0.4f, ShotAt[1] + 1.0f, ShotAt[1] + 2.0f, ShotAt[1] + 2.5f));
             Fade(_captionWall, Win(t, WallFrom + 0.3f, WallFrom + 0.9f, WallFrom + 1.9f, WallFrom + 2.4f));
@@ -1143,14 +1157,15 @@ namespace Emberfall.EditorTools
 
             // Dips to black on the section cuts, and a shorter dip toward black (never black) under each montage cut.
             float fade = Mathf.Max(Dip(t, WorldFrom, 0.35f), Dip(t, BattleFrom, 0.3f));
-            for (int s = 1; s < ShotAt.Length - 1; s++) fade = Mathf.Max(fade, 0.85f * Dip(t, ShotAt[s], 0.2f));
+            // V4: no dip under a montage cut: the fight span is hard cuts on the beat.
+            if (!ClipMontage) for (int s = 1; s < ShotAt.Length - 1; s++) fade = Mathf.Max(fade, 0.85f * Dip(t, ShotAt[s], 0.2f));
             fade = Mathf.Max(fade, Mathf.Max(Dip(t, FusionFrom, 0.3f), Mathf.Max(Dip(t, AscendFrom, 0.3f), Dip(t, WallFrom, 0.35f))));
             // The dip toward black after the held fall: down over 0.3 s, held 0.1 s, back over 0.35 s, and never fully black.
             if (wall) fade = Mathf.Max(fade, LowDip * Win(t, Low, Low + 0.3f, Low + 0.4f, Low + 0.75f));
             if (t >= TitleFrom - 0.7f && t < TitleFrom) fade = Mathf.Max(fade, Ease((t - (TitleFrom - 0.7f)) / 0.7f));
             _fade.color = new Color(0f, 0f, 0f, fade);
 
-            if (t >= BattleShowAt && t < FusionFrom) DriveBattle(f, t);
+            if (!ClipMontage && t >= BattleShowAt && t < FusionFrom) DriveBattle(f, t);
             else Time.timeScale = 1f;
         }
 
@@ -1225,20 +1240,20 @@ namespace Emberfall.EditorTools
                 Vector2 sink = new Vector2(0f, -70f * (1f - Ease((t - HookImageAt) / 2f)));
                 _hookShape.Rt.anchoredPosition = _hookShape.Home + sink;
                 _hookShape.Pose("idle", t, true);
-                _hookShape.Silhouette(a, 0f);
+                _hookShape.Silhouette(a, 0.012f);
                 _hookShapeRim.Rt.anchoredPosition = _hookShapeRim.Home + sink;
                 _hookShapeRim.Pose("idle", t, true);
-                _hookShapeRim.Glow(new Color(0.85f, 0.32f, 0.09f, 0.7f * a));
+                _hookShapeRim.Glow(new Color(0.95f, 0.38f, 0.1f, 0.95f * a));
             }
             if (_hookHero != null)
             {
                 // The hero backlit: dim in front, the ember rim strong behind.
                 _hookHero.Rt.anchoredPosition = _hookHero.Home;
                 _hookHero.Pose("idle", t + 0.3f, true);
-                _hookHero.Tint(0.5f, a);
+                _hookHero.Tint(0.95f, a);
                 _hookHeroRim.Rt.anchoredPosition = _hookHeroRim.Home;
                 _hookHeroRim.Pose("idle", t + 0.3f, true);
-                _hookHeroRim.Glow(new Color(1f, 0.55f, 0.2f, 0.8f * a));
+                _hookHeroRim.Glow(new Color(1f, 0.6f, 0.24f, 0.9f * a));
             }
         }
 
