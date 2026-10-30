@@ -1097,9 +1097,9 @@ namespace Emberfall.EditorTools
             if (ascend) { _ascend.FreezeAt(CeremonyClock(t - AscendFrom)); HideContinue(_ascendHost); HoldFlash(_ascendHost); }
 
             // Fog: low smoke across the world and the wall, a rising bank over the enemy side of the hook, the battle and the wall.
-            _fogLow.color = new Color(1f, 1f, 1f, world || wall ? 0.85f : 0.6f * hookIn);
+            _fogLow.color = new Color(1f, 1f, 1f, world || wall ? 0.85f : 0.3f * hookIn);
             _fogLow.uvRect = new Rect(t * 0.025f, 0f, 1.4f, 1f);
-            _fogRight.color = new Color(1f, 1f, 1f, bare ? 0f : battle ? 0.55f : wall ? 0.75f : 0.7f * hookIn);
+            _fogRight.color = new Color(1f, 1f, 1f, bare ? 0f : battle ? 0.55f : wall ? 0.75f : 0.3f * hookIn);
             _fogRight.uvRect = new Rect(0f, -t * 0.02f, 1f, 1f);
 
             // Light shafts over the paintings, drifting, never pulsing.
@@ -1119,7 +1119,8 @@ namespace Emberfall.EditorTools
 
             // A colour wash per section (the grade the pipeline cannot do): hook ember, world amber, fight cold teal,
             // fusion violet, ascension gold, wall night blue, the card clean.
-            Color grade = hook ? new Color(0.45f, 0.08f, 0.02f, 0.16f)
+            // V4: the hook wash is a warm ember lift (it was a dark red at 0.16), which raises the blacks of the painting.
+            Color grade = hook ? new Color(0.85f, 0.45f, 0.26f, 0.34f * Mathf.Max(hookIn, 0.35f))
                         : world ? new Color(0.55f, 0.28f, 0.08f, 0.10f)
                         : bare ? new Color(0f, 0f, 0f, 0f)
                         : battle ? new Color(0.03f, 0.10f, 0.12f, 0.16f)
@@ -1132,7 +1133,7 @@ namespace Emberfall.EditorTools
 
             float dim = wall ? 0.5f * Win(t, Fall - 0.2f, Fall + 0.8f, Low + 0.3f, Answer - 0.1f) : 0f;
             _dim.color = new Color(0.03f, 0.0f, 0.0f, dim);
-            _vignette.color = new Color(1f, 1f, 1f, bare ? 0f : title ? 0.4f : 1f);
+            _vignette.color = new Color(1f, 1f, 1f, bare ? 0f : title ? 0.4f : hook ? 0.45f : 1f);
 
             // Grain: a hashed offset per frame, so it moves every frame and is still a pure function of it.
             _grain.color = new Color(1f, 1f, 1f, bare ? 0f : title ? 0.035f : 0.05f);
