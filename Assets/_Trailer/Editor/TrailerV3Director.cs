@@ -782,7 +782,9 @@ namespace Emberfall.EditorTools
                     float streak = 0.82f + 0.18f * Mathf.Sin(u * 61f + 2.1f * Mathf.Sin(u * 17f)) * Mathf.Sin(u * 23f + 1f);
                     float along = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, 0.3f, v)) * (0.45f + 0.55f * v);
                     float edge = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.8f, 1f, Mathf.Abs(d)));
-                    float a = (0.55f * body + 0.5f * core) * streak * along * edge;
+                    // Soft start at the sun end too: without it the beam's top edge is a hard diagonal line across the sky.
+                    float head = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.92f, 1f, v));
+                    float a = (0.55f * body + 0.5f * core) * streak * along * edge * head;
                     px[y * w + x] = new Color(1f, 1f, 1f, Mathf.Clamp01(a));
                 }
             tex.SetPixels(px);
@@ -990,7 +992,7 @@ namespace Emberfall.EditorTools
         private const float RayWidth = 460f;
         private const float RayLength = 1700f;
         private const float RayAngle = -27f;
-        private const float RayAlpha = 0.62f;
+        private const float RayAlpha = 0.85f;
 
         // The hook: the lore line on black, then the one image (the shape over the crossing, the first hero facing it).
         private const float HookImageAt = 1.9f;
