@@ -556,6 +556,10 @@ namespace Emberfall.EditorTools
             _playtest = Label("Playtest", cinzel, 58, new Color(1f, 0.62f, 0.3f, 1f), new Vector2(0f, -190f));
             _playtest.text = "PLAYTESTERS WANTED";
             _fade = Solid("Fade", _root, Color.black);
+            // The bars go on top of everything: the title glow is stretch-anchored and reached into them (about 12/255), and the
+            // bars must be pure black. Nothing is meant to draw over them.
+            _letterTop.rectTransform.SetAsLastSibling();
+            _letterBottom.rectTransform.SetAsLastSibling();
         }
 
         private static void HeroIdleFitLoad()
