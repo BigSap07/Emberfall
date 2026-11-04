@@ -82,6 +82,9 @@ namespace Emberfall.Trailer
             // enemy standing when it lands and at least MinAlive standing after Tail seconds; the clip is rejected when an
             // enemy is cut by the frame edge, bunched against it, or a pending-art unit is on screen.
             public int MinAlive, MaxRound; public bool HeroCaster;
+            // v7: how many of our heroes must be alive, drawn and on screen at the first frame, at the impact, at the end and in
+            // every sampled frame of the clip (0 = off).
+            public int NeedHeroes;
         }
 
         private static Shot G(string id, string stage, MomentKind kind, float lead, float tail, int maxRound, float level)
@@ -90,6 +93,24 @@ namespace Emberfall.Trailer
             s.MinAlive = 4; s.MaxRound = maxRound; s.HeroCaster = true; s.Levels = new[] { level };
             return s;
         }
+
+        /// <summary>v7 fight shot: its own squad of five (front pair first, then the back rank of three), the v5 gate with all five
+        /// enemies up and all five of our heroes alive and on screen.</summary>
+        private static Shot G7(string id, string stage, string[] squad, MomentKind kind, float lead, float tail, int maxRound, float level)
+        {
+            Shot s = M(id, stage, squad, kind, null, lead, tail, 0f);
+            s.MinAlive = 4; s.MaxRound = maxRound; s.HeroCaster = true; s.Levels = new[] { level }; s.NeedHeroes = 5;
+            return s;
+        }
+
+        // v7 squads: front pair (slots 0 and 1), back rank (slots 2 to 4). Only heroes with painted battle art, no pending sprites,
+        // never Celen and Nereia together, and no hero in two shots.
+        private static readonly string[] Squad71 = { "kael_the_unyielding", "kiva_the_forsaken_oath", "hale_the_relentless_hunter", "marrow_the_irrevocable_vow", "seraphine_the_closed_volume" };
+        private static readonly string[] Squad72 = { "rovan_the_adaptive_commander", "vaelis_the_unfixed_blade", "talren_the_wayfinder", "nereia_the_field_medic", "rheia_the_revision_scribe" };
+        private static readonly string[] Squad73 = { "brenna_the_remaining_wall", "sylven_the_unfading_blade", "edrin_the_distant_bell", "isara_the_second_chance", "elyra_the_patient_warden" };
+        private static readonly string[] Squad74 = { "aeron_the_unbroken_stride", "dahlia_the_wayward_hymn", "zella_the_slow_argument", "merek_the_sequence_thief", "oris_the_unwritten_path" };
+        private static readonly string[] Squad75 = { "darian_the_hidden_bulwark", "velis_the_hollow_vow", "nysera_the_missing_arrow", "cyrra_the_burden_bearer", "mireth_the_erased_name" };
+        private static readonly string[] Squad76 = { "caldus_the_appointed_guard", "isolde_the_slow_fading", "arden_the_precise_measure", "aminah_the_true_measure", "altheon_the_first_witness" };
 
         private static Shot M(string id, string stage, string[] squad, MomentKind kind, string unit, float lead, float tail, float push, string target = null)
         {
@@ -161,6 +182,13 @@ namespace Emberfall.Trailer
             add(G("6.7", "ch5_9", MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
             add(G("6.8", "ch5_10", MomentKind.Crit, 1.6f, 2.0f, 4, 0.7f));
             add(G("6.9", "ch5_11", MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
+            // v7 fight montage: the v6 stages in the v6 cut order (6.1, 6.4, 6.8, 6.3, 6.5, 6.9), a different squad of five in each.
+            add(G7("7.1", "ch3_9", Squad71, MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
+            add(G7("7.2", "ch4_9", Squad72, MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
+            add(G7("7.3", "ch5_10", Squad73, MomentKind.Crit, 1.6f, 2.0f, 4, 0.7f));
+            add(G7("7.4", "ch3_11", Squad74, MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
+            add(G7("7.5", "ch4_10", Squad75, MomentKind.Crit, 1.6f, 2.0f, 4, 0.7f));
+            add(G7("7.6", "ch5_11", Squad76, MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
             return d;
         }
 
@@ -548,7 +576,15 @@ namespace Emberfall.Trailer
             if (_recLast > 0f) _recDeltas.Add(now - _recLast);
             _recLast = now;
             if (b != null) Pump(b);
+            if (_sampleHeroes > 0 && b != null && _recFrame % 4 == 0)
+            {
+                int shown = HeroesShown(Units(b));
+                if (shown < _minHeroesShown) { _minHeroesShown = shown; _minHeroesFrame = _recFrame; }
+            }
         }
+
+        // v7 gate: the fewest of our heroes drawn and on screen in any sampled frame of the clip, and the frame that had it.
+        private int _sampleHeroes, _minHeroesShown = 99, _minHeroesFrame;
 
         // Per-frame wall times while recording, logged at the end so a slow take says where the time goes.
         private readonly System.Collections.Generic.List<float> _recDeltas = new System.Collections.Generic.List<float>();
@@ -629,6 +665,43 @@ namespace Emberfall.Trailer
             return EnemyTotal(r) - dead.Count;
         }
 
+        private static int HeroTotal(BattleResult r)
+        {
+            int n = 0;
+            for (int i = 0; i < r.Units.Count; i++) if (r.Units[i].IsPlayer) n++;
+            return n;
+        }
+
+        /// <summary>Heroes not yet dead once the events up to and including upto have played.</summary>
+        private static int HeroesAlive(BattleResult r, int upto)
+        {
+            HashSet<int> dead = new HashSet<int>();
+            for (int i = 0; i <= upto && i < r.Events.Count; i++)
+            {
+                BattleEvent e = r.Events[i];
+                if (e.Type != BattleEventType.Death) continue;
+                UnitSnapshot u = r.FindUnit(e.TargetId);
+                if (u != null && u.IsPlayer) dead.Add(u.Id);
+            }
+            return HeroTotal(r) - dead.Count;
+        }
+
+        /// <summary>Our heroes that are drawn (a renderer is on, painted art) and wholly inside the frame sideways.</summary>
+        private static int HeroesShown(List<UnitInfo> units)
+        {
+            int n = 0;
+            for (int i = 0; i < units.Count; i++)
+            {
+                UnitInfo u = units[i];
+                if (u.side != "player" || u.spritePending) continue;
+                float w = u.maxX - u.minX;
+                if (w < 1e-3f) continue;
+                float vis = Mathf.Max(0f, Mathf.Min(u.maxX, 1f) - Mathf.Max(u.minX, 0f)) / w;
+                if (vis >= 0.97f) n++;
+            }
+            return n;
+        }
+
         /// <summary>FindEvent with the v5 first-rounds gate: round limit, hero caster, all enemies up at the impact, MinAlive after the tail.</summary>
         private static int FindEventGated(BattleResult r, Shot s, MomentSpec spec)
         {
@@ -680,7 +753,20 @@ namespace Emberfall.Trailer
             if (alive < s.MinAlive) why = why ?? "only " + alive + " enemies standing at the end";
             if (_sc.pendingSprites != null && _sc.pendingSprites.Length > 0) why = why ?? "pending sprites " + string.Join(",", _sc.pendingSprites);
             if (!_sc.formationOk) why = why ?? "not the two-rank formation";
-            stats = "enemiesAlive(end)=" + alive + " enemyX " + lo.ToString("0.00") + ".." + hi.ToString("0.00") + " enemyTopY " + top.ToString("0.00");
+            string heroStats = "";
+            if (s.NeedHeroes > 0)
+            {
+                int heroAlive = HeroesAlive(r, b.PlayedEventIndex);
+                int shownFirst = HeroesShown(_sc.unitsFirstFrame), shownImpact = HeroesShown(_sc.unitsAtImpact), shownEnd = HeroesShown(end);
+                int minShown = Mathf.Min(_minHeroesShown, Mathf.Min(shownFirst, Mathf.Min(shownImpact, shownEnd)));
+                heroStats = " heroesAlive(end)=" + heroAlive + " heroesShown first/impact/end " + shownFirst + "/" + shownImpact + "/" + shownEnd + " min over the clip " + minShown;
+                if (heroAlive < s.NeedHeroes) why = why ?? "only " + heroAlive + " heroes alive at the end";
+                if (shownFirst < s.NeedHeroes) why = why ?? "first frame shows " + shownFirst + " of " + s.NeedHeroes + " heroes";
+                if (shownImpact < s.NeedHeroes) why = why ?? "impact frame shows " + shownImpact + " of " + s.NeedHeroes + " heroes";
+                if (shownEnd < s.NeedHeroes) why = why ?? "last frame shows " + shownEnd + " of " + s.NeedHeroes + " heroes";
+                if (minShown < s.NeedHeroes) why = why ?? "only " + minShown + " heroes on screen in frame " + _minHeroesFrame;
+            }
+            stats = "enemiesAlive(end)=" + alive + " enemyX " + lo.ToString("0.00") + ".." + hi.ToString("0.00") + " enemyTopY " + top.ToString("0.00") + heroStats;
             return why;
         }
 
@@ -1073,6 +1159,7 @@ namespace Emberfall.Trailer
                 FillRecord(_sc, b);
                 if (!_sc.squadOrderOk) _warn += "squad order differs from the request; ";
                 BeginTune(s);
+                _sampleHeroes = s.NeedHeroes; _minHeroesShown = 99; _minHeroesFrame = 0;
                 StartRec(s.Id);
                 yield return RecFrames(b, 6);
                 _sc.unitsFirstFrame = Units(b);

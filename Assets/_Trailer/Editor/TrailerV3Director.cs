@@ -43,7 +43,7 @@ namespace Emberfall.EditorTools
     internal sealed class TrailerV3Director
     {
         public const int Fps = 30;
-        public const int TotalFrames = 1555;
+        public const int TotalFrames = 1600;
 
         /// <summary>The five the trailer follows: the harness's pinned line, every one with delivered art.</summary>
         public static readonly string[] Squad =
@@ -60,6 +60,9 @@ namespace Emberfall.EditorTools
         private const string WallBoss = "the_shepherd";
 
         // Section and shot boundaries, in seconds. The cue sheet (Builds\Trailer\CUE-SHEET.md) is written against these.
+        // V7: the fusion reveal runs 6.0 s (it was 4.5), the ceremony clock slowed through the build and the reveal so the card
+        // is settled from about 2.8 s into the shot and reads for about 3.2 s. The 1.5 s are added, so the total is 1600 frames
+        // and the ascension, the wall and the title (all unchanged in length) start 45 frames later.
         // V5: the fusion reveal runs 4.5 s (it was 3.0), the card settled for 2.4 s, and the 1.5 s come out of the title card's
         // static hold (8.5 s to 7.0 s), so the total stays 1555 frames. Ascension, wall and title keep their lengths.
         // V4: the hook runs 6.5 s (it was 3.93), the first hero is lit within 2 s of the world cut, the world is 10.93 s (it was
@@ -69,9 +72,9 @@ namespace Emberfall.EditorTools
         private const float BattleShowAt = 373f / Fps;
         private const float BattleFrom = 523f / Fps;
         private const float FusionFrom = 850f / Fps;
-        private const float AscendFrom = 985f / Fps;
-        private const float WallFrom = 1075f / Fps;
-        private const float TitleFrom = 1345f / Fps;
+        private const float AscendFrom = 1030f / Fps;
+        private const float WallFrom = 1120f / Fps;
+        private const float TitleFrom = 1390f / Fps;
 
         /// <summary>V4: the fight span is a montage of captured clips composited afterwards (ffmpeg), so the director draws no
         /// battle there: black under the bars, the narrator line only, which the composite lays over the clips.</summary>
@@ -1100,13 +1103,13 @@ namespace Emberfall.EditorTools
             if (wall) PoseWall(t, wallPush);
 
             // Ceremonies, each over a softened painting, three seconds around the reveal.
-            SetBackdrop(_bgFusion, fusion ? 0.5f : 0f, 1.08f + 0.04f * Ease((t - FusionFrom) / 4.5f), Vector2.zero);
+            SetBackdrop(_bgFusion, fusion ? 0.5f : 0f, 1.08f + 0.04f * Ease((t - FusionFrom) / 6f), Vector2.zero);
             SetBackdrop(_bgAscend, ascend ? 0.5f : 0f, 1.08f + 0.04f * Ease((t - AscendFrom) / 3f), Vector2.zero);
             _bgFusion.color = new Color(0.55f, 0.5f, 0.6f, _bgFusion.color.a);
             _bgAscend.color = new Color(0.6f, 0.5f, 0.45f, _bgAscend.color.a);
             _fusionHost.gameObject.SetActive(fusion);
             _ascendHost.gameObject.SetActive(ascend);
-            if (fusion) { _fusion.FreezeAt(FusionClock(t - FusionFrom)); HideContinue(_fusionHost); HoldFlash(_fusionHost); }
+            if (fusion) { _fusion.FreezeAt(FusionClockV7(t - FusionFrom)); HideContinue(_fusionHost); HoldFlash(_fusionHost); }
             if (ascend) { _ascend.FreezeAt(CeremonyClock(t - AscendFrom)); HideContinue(_ascendHost); HoldFlash(_ascendHost); }
 
             // Fog: low smoke across the world and the wall, a rising bank over the enemy side of the hook, the battle and the wall.
@@ -1225,6 +1228,12 @@ namespace Emberfall.EditorTools
         /// gather, the flash at 1.4 s, the name at 1.85 s, the stars by 2.6 s, so the card is settled from about 2.1 s into the
         /// shot), then 0.5x to 3.9 s, which keeps the idle loop of the hero card moving while it is read for 2.4 s.</summary>
         private static float FusionClock(float s) { return s < 2.5f ? 0.9f + 0.8f * s : 2.9f + 0.5f * (s - 2.5f); }
+
+        /// <summary>V7: 6.0 s of screen for the fusion, the same ceremony slowed. The clock runs 0.9 to 2.9 s at 0.6x over the first
+        /// 3.33 s (the gather, the flash at 1.4 s on the clock lands 0.83 s in, the name 1.58 s, the stars by 2.8 s, so the card is
+        /// settled about 2.8 s into the shot), then 0.4x to 3.97 s over the last 2.67 s, which keeps the idle loop of the hero card
+        /// moving while it is read for about 3.2 s. A continuous clock, never a freeze.</summary>
+        private static float FusionClockV7(float s) { return s < 3.333f ? 0.9f + 0.6f * s : 2.9f + 0.4f * (s - 3.333f); }
 
         private static void Fade(Graphic g, float a)
         {
