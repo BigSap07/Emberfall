@@ -60,6 +60,8 @@ namespace Emberfall.EditorTools
         private const string WallBoss = "the_shepherd";
 
         // Section and shot boundaries, in seconds. The cue sheet (Builds\Trailer\CUE-SHEET.md) is written against these.
+        // V5: the fusion reveal runs 4.5 s (it was 3.0), the card settled for 2.4 s, and the 1.5 s come out of the title card's
+        // static hold (8.5 s to 7.0 s), so the total stays 1555 frames. Ascension, wall and title keep their lengths.
         // V4: the hook runs 6.5 s (it was 3.93), the first hero is lit within 2 s of the world cut, the world is 10.93 s (it was
         // 13.2) and the fight span is the same 10.9 s. Every boundary sits on a frame (frame / Fps), and the walls and the title
         // follow it unchanged in length. The music (cue sheet v4) is cut against these times.
@@ -67,9 +69,9 @@ namespace Emberfall.EditorTools
         private const float BattleShowAt = 373f / Fps;
         private const float BattleFrom = 523f / Fps;
         private const float FusionFrom = 850f / Fps;
-        private const float AscendFrom = 940f / Fps;
-        private const float WallFrom = 1030f / Fps;
-        private const float TitleFrom = 1300f / Fps;
+        private const float AscendFrom = 985f / Fps;
+        private const float WallFrom = 1075f / Fps;
+        private const float TitleFrom = 1345f / Fps;
 
         /// <summary>V4: the fight span is a montage of captured clips composited afterwards (ffmpeg), so the director draws no
         /// battle there: black under the bars, the narrator line only, which the composite lays over the clips.</summary>
@@ -119,7 +121,7 @@ namespace Emberfall.EditorTools
         private Image _dim;
         private RawImage _vignette, _grain;
         private Image _letterTop, _letterBottom;
-        private Text _captionOpen, _captionWorld, _captionBattle, _captionWall, _title, _subtitle, _playtest;
+        private Text _captionOpen, _captionOpen2, _captionWorld, _captionWorld2, _captionBattle, _captionWall, _title, _subtitle, _playtest;
         private RawImage _titleGlow;
         private Image _fade;
 
@@ -541,15 +543,19 @@ namespace Emberfall.EditorTools
             }
 
             _captionOpen = Label("CaptionOpen", cinzel, 50, Bone, new Vector2(0f, 0f));
-            _captionOpen.text = "You don't even remember them.";
+            _captionOpen.text = "The world ended.";
             _captionOpen.rectTransform.anchoredPosition = new Vector2(0f, CaptionHookY);
+            _captionOpen2 = Label("CaptionOpen2", cinzel, 50, Bone, new Vector2(0f, CaptionHookY));
+            _captionOpen2.text = "Time turned back.";
             // V3: the narrator lines sit inside the 2.39:1 picture (the old wall line was under the bottom bar).
             _captionWorld = Label("CaptionWorld", cinzel, 46, Bone, new Vector2(0f, CaptionWorldY));
-            _captionWorld.text = "You walked in alone.";
+            _captionWorld.text = "They don't remember you.";
+            _captionWorld2 = Label("CaptionWorld2", cinzel, 46, Bone, new Vector2(0f, CaptionWorldY));
+            _captionWorld2.text = "You remember them.";
             _captionBattle = Label("CaptionBattle", cinzel, 46, Bone, new Vector2(0f, CaptionBattleY));
-            _captionBattle.text = "You held the line.";
+            _captionBattle.text = "Gather them again.";
             _captionWall = Label("CaptionWall", cinzel, 44, Bone, new Vector2(0f, CaptionWallY));
-            _captionWall.text = "You were lost. I gave you direction.";
+            _captionWall.text = "This time, end it differently.";
             _titleGlow = Raw("TitleGlow", _root, dot);
             _titleGlow.rectTransform.sizeDelta = new Vector2(1500f, 520f);
             _titleGlow.rectTransform.anchoredPosition = new Vector2(0f, 70f);
@@ -1087,13 +1093,13 @@ namespace Emberfall.EditorTools
             if (wall) PoseWall(t, wallPush);
 
             // Ceremonies, each over a softened painting, three seconds around the reveal.
-            SetBackdrop(_bgFusion, fusion ? 0.5f : 0f, 1.08f + 0.04f * Ease((t - FusionFrom) / 3f), Vector2.zero);
+            SetBackdrop(_bgFusion, fusion ? 0.5f : 0f, 1.08f + 0.04f * Ease((t - FusionFrom) / 4.5f), Vector2.zero);
             SetBackdrop(_bgAscend, ascend ? 0.5f : 0f, 1.08f + 0.04f * Ease((t - AscendFrom) / 3f), Vector2.zero);
             _bgFusion.color = new Color(0.55f, 0.5f, 0.6f, _bgFusion.color.a);
             _bgAscend.color = new Color(0.6f, 0.5f, 0.45f, _bgAscend.color.a);
             _fusionHost.gameObject.SetActive(fusion);
             _ascendHost.gameObject.SetActive(ascend);
-            if (fusion) { _fusion.FreezeAt(CeremonyClock(t - FusionFrom)); HideContinue(_fusionHost); HoldFlash(_fusionHost); }
+            if (fusion) { _fusion.FreezeAt(FusionClock(t - FusionFrom)); HideContinue(_fusionHost); HoldFlash(_fusionHost); }
             if (ascend) { _ascend.FreezeAt(CeremonyClock(t - AscendFrom)); HideContinue(_ascendHost); HoldFlash(_ascendHost); }
 
             // Fog: low smoke across the world and the wall, a rising bank over the enemy side of the hook, the battle and the wall.
@@ -1145,13 +1151,16 @@ namespace Emberfall.EditorTools
             _letterTop.gameObject.SetActive(bars);
             _letterBottom.gameObject.SetActive(bars);
 
-            Fade(_captionOpen, Win(t, 0.3f, 0.9f, 3.6f, 4.2f));
-            Fade(_captionWorld, Win(t, WorldFrom + 0.6f, WorldFrom + 1.2f, WorldFrom + 2.2f, WorldFrom + 2.7f));
-            Fade(_captionBattle, Win(t, ShotAt[1] + 0.4f, ShotAt[1] + 1.0f, ShotAt[1] + 2.0f, ShotAt[1] + 2.5f));
-            Fade(_captionWall, Win(t, WallFrom + 0.3f, WallFrom + 0.9f, WallFrom + 1.9f, WallFrom + 2.4f));
+            // V5: one narrator line per beat, each full for at least 1.5 s; the hook and the walk-in carry two lines in turn.
+            Fade(_captionOpen, Win(t, 0.4f, 0.9f, 2.6f, 3.1f));
+            Fade(_captionOpen2, Win(t, 3.3f, 3.8f, 5.5f, 6.0f));
+            Fade(_captionWorld, Win(t, WorldFrom + 0.8f, WorldFrom + 1.3f, WorldFrom + 3.0f, WorldFrom + 3.5f));
+            Fade(_captionWorld2, Win(t, WorldFrom + 4.3f, WorldFrom + 4.8f, WorldFrom + 6.5f, WorldFrom + 7.0f));
+            Fade(_captionBattle, Win(t, BattleFrom + 1.0f, BattleFrom + 1.5f, BattleFrom + 3.3f, BattleFrom + 3.8f));
+            Fade(_captionWall, Win(t, WallFrom + 0.3f, WallFrom + 0.8f, WallFrom + 2.4f, WallFrom + 2.9f));
             float card = Win(t, TitleFrom + 0.3f, TitleFrom + 1.6f, 99f, 99f);
             Fade(_title, card);
-            _title.rectTransform.localScale = Vector3.one * (1.05f - 0.05f * Ease((t - TitleFrom) / 8.5f));
+            _title.rectTransform.localScale = Vector3.one * (1.05f - 0.05f * Ease((t - TitleFrom) / 7f));
             _titleGlow.color = new Color(0.85f, 0.3f, 0.08f, 0.32f * card);
             Fade(_subtitle, Win(t, TitleFrom + 2.3f, TitleFrom + 3.1f, 99f, 99f));
             Fade(_playtest, Win(t, TitleFrom + 3.8f, TitleFrom + 4.6f, 99f, 99f));
@@ -1204,6 +1213,11 @@ namespace Emberfall.EditorTools
         /// <summary>Three seconds of screen over the ceremony clock from 0.9 to 3.6 s, the strongest stretch only: the gather
         /// closing, the 1.4 s flash about 0.55 s into the shot, the name, the stars, and the reveal settled (3.4 s).</summary>
         private static float CeremonyClock(float s) { return 0.9f + s * 0.9f; }
+
+        /// <summary>V5: 4.5 s of screen for the fusion. The ceremony clock runs 0.9 to 2.9 s at 0.8x over the first 2.5 s (the
+        /// gather, the flash at 1.4 s, the name at 1.85 s, the stars by 2.6 s, so the card is settled from about 2.1 s into the
+        /// shot), then 0.5x to 3.9 s, which keeps the idle loop of the hero card moving while it is read for 2.4 s.</summary>
+        private static float FusionClock(float s) { return s < 2.5f ? 0.9f + 0.8f * s : 2.9f + 0.5f * (s - 2.5f); }
 
         private static void Fade(Graphic g, float a)
         {
