@@ -550,7 +550,8 @@ namespace Emberfall.EditorTools
             // V3: the narrator lines sit inside the 2.39:1 picture (the old wall line was under the bottom bar).
             _captionWorld = Label("CaptionWorld", cinzel, 46, Bone, new Vector2(0f, CaptionWorldY));
             _captionWorld.text = "They don't remember you.";
-            _captionWorld2 = Label("CaptionWorld2", cinzel, 46, Bone, new Vector2(0f, CaptionWorldY));
+            // V5: the second line sits right of centre; Nereia's name block is centred while it is up and the first line's centre would cross it.
+            _captionWorld2 = Label("CaptionWorld2", cinzel, 46, Bone, new Vector2(CaptionWorld2X, CaptionWorldY));
             _captionWorld2.text = "You remember them.";
             _captionBattle = Label("CaptionBattle", cinzel, 46, Bone, new Vector2(0f, CaptionBattleY));
             _captionBattle.text = "Gather them again.";
@@ -1001,6 +1002,7 @@ namespace Emberfall.EditorTools
         // Narrator lines, second person, four in all. Heights are canvas units about the centre, inside the picture band
         // (+-401.7 for the 138.3 px bars).
         private const float CaptionWorldY = 250f;
+        private const float CaptionWorld2X = 470f;
         private const float CaptionBattleY = 300f;
         private const float CaptionWallY = 320f;
 
@@ -1155,7 +1157,7 @@ namespace Emberfall.EditorTools
             Fade(_captionOpen, Win(t, 0.4f, 0.9f, 2.6f, 3.1f));
             Fade(_captionOpen2, Win(t, 3.3f, 3.8f, 5.5f, 6.0f));
             Fade(_captionWorld, Win(t, WorldFrom + 0.8f, WorldFrom + 1.3f, WorldFrom + 3.0f, WorldFrom + 3.5f));
-            Fade(_captionWorld2, Win(t, WorldFrom + 4.3f, WorldFrom + 4.8f, WorldFrom + 6.5f, WorldFrom + 7.0f));
+            Fade(_captionWorld2, Win(t, WorldFrom + 4.7f, WorldFrom + 5.2f, WorldFrom + 6.9f, WorldFrom + 7.4f));
             Fade(_captionBattle, Win(t, BattleFrom + 1.0f, BattleFrom + 1.5f, BattleFrom + 3.3f, BattleFrom + 3.8f));
             Fade(_captionWall, Win(t, WallFrom + 0.3f, WallFrom + 0.8f, WallFrom + 2.4f, WallFrom + 2.9f));
             float card = Win(t, TitleFrom + 0.3f, TitleFrom + 1.6f, 99f, 99f);
