@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Emberfall.Core.Data;
 using Emberfall.UI;
+using Emberfall.Core.Session;
 
 namespace Emberfall.Battle
 {
@@ -16,6 +17,13 @@ namespace Emberfall.Battle
         public Transform Body;      // everything animated hangs off this
         public Transform WeaponPivot;
         public Transform Shadow;
+
+        /// <summary>The shadow's footprint at full size, in Root-local units (width, ground depth). UnitActor shrinks it from here on
+        /// death. The old blob's own size unless the grounding switch is on (BuildShadow).</summary>
+        public Vector3 ShadowScale = new Vector3(ShadowWidth, ShadowDepth, 1f);
+
+        /// <summary>The sprite quad's width in Root-local units, for the contact shadow's width (0 for a procedural rig).</summary>
+        private float _spriteWidth;
 
         /// <summary>The placeholder's name label, or null for every unit that has art.
         /// Held so SetFade can take it down with the body on death.</summary>
@@ -491,6 +499,7 @@ namespace Emberfall.Battle
             // is actually authored with a raised weapon and a real fraction.
             float canvasHeight = Height / Mathf.Max(0.05f, bodyFraction);
             float width = canvasHeight * aspect;
+            _spriteWidth = width;
 
             Material material = BattleAssets.NewFx(tex, tint, false);
             // Primary/Secondary/Accent all point at the one sprite material, not three separate
@@ -720,6 +729,14 @@ namespace Emberfall.Battle
         public const float ShadowWidth = 1.10f;
         public const float ShadowDepth = 0.85f;
 
+        /// <summary>GROUNDING-MAPS: the contact shadow's alpha (0.3 to 0.4 asked), its width as a fraction of the sprite quad (the quad is
+        /// wider than the body: weapons and cloaks), its limits as a fraction of the unit's height, and how flat it lies. The depth is
+        /// held to 0.44 of the height: at the tallest silhouette (1.90) that is 0.84, shallower than the old blob's 0.85, so it reaches no lower below the feet than the old one did.</summary>
+        public const float ContactAlpha = 0.40f;
+        private const float ContactSpriteShare = 0.6f;
+        private const float ContactWidthMin = 0.55f, ContactWidthMax = 1.0f, ContactProceduralWidth = 0.75f;
+        private const float ContactFlatten = 0.80f, ContactDepthMax = 0.44f;
+
         private void BuildShadow()
         {
             GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -729,10 +746,22 @@ namespace Emberfall.Battle
             Shadow.SetParent(Root, false);
             Shadow.localPosition = new Vector3(0f, 0.015f, 0f);
             Shadow.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            Shadow.localScale = new Vector3(ShadowWidth, ShadowDepth, 1f);
+
+            // Off: the old blob exactly. On: an ellipse under the feet, the width of the body and flattened, held square to the screen
+            // (Root's three-quarter turn would otherwise swing it), scaled with the unit because it hangs off Root.
+            bool grounded = GroundingSwitch.Enabled;
+            if (grounded)
+            {
+                float w = _spriteWidth > 0f ? Mathf.Clamp(_spriteWidth * ContactSpriteShare, Height * ContactWidthMin, Height * ContactWidthMax)
+                                            : Height * ContactProceduralWidth;
+                ShadowScale = new Vector3(w, Mathf.Min(w * ContactFlatten, Height * ContactDepthMax), 1f);
+                Shadow.localRotation = Quaternion.Inverse(Root.localRotation) * Quaternion.Euler(90f, 0f, 0f);
+            }
+            Shadow.localScale = ShadowScale;
 
             MeshRenderer renderer = quad.GetComponent<MeshRenderer>();
-            renderer.material = BattleAssets.NewFx(BattleAssets.BlobShadow, new Color(0f, 0f, 0f, 0.55f), false);
+            renderer.material = BattleAssets.NewFx(grounded ? BattleAssets.ContactShadow : BattleAssets.BlobShadow,
+                                                   new Color(0f, 0f, 0f, grounded ? ContactAlpha : 0.55f), false);
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
         }

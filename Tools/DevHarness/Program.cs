@@ -446,6 +446,8 @@ namespace Emberfall.DevHarness
             CheckR73IdleFit(contentDir);
             // R76: the imported icons and backdrops and the four places that draw them (R76ArtImportChecks.cs).
             CheckR76ArtImport(contentDir);
+            // GROUNDING-MAPS: units stand on the painted ground, the contact shadow under every unit (GroundingChecks.cs).
+            CheckGrounding(contentDir);
             // P1: the Hub small text, the Events Track spacing and the Marksman chip (P1PolishChecks.cs).
             CheckP1Polish(contentDir);
 

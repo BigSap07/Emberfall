@@ -321,6 +321,8 @@ namespace Emberfall.Battle
         public static Texture2D HardDot { get { return TextureLab.Circle(128).texture; } }
         public static Texture2D RingTexture { get { return TextureLab.Ring(256, 14).texture; } }
         public static Texture2D BlobShadow { get { return TextureLab.Glow(128, 1.35f).texture; } }
+        /// <summary>GROUNDING-MAPS: the contact shadow, a fuller disc than the old blob (power 0.35 against 1.35) so the ellipse reads at the alpha it is drawn at.</summary>
+        public static Texture2D ContactShadow { get { return TextureLab.Glow(128, 0.35f).texture; } }
 
         /// <summary>Tapered streak used for slashes and bolts.</summary>
         public static Texture2D Streak

@@ -1954,6 +1954,16 @@ Damage event to the strike; per-clip `footFraction` stops a clip floating or sin
 `BattleAssets` loads unit sprites and backdrops by id, and logs an error naming the hero and the
 path it looked in when a unit declares art it does not have.
 
+**Units stand on the painted ground, behind one switch.** `GroundingSwitch` (`EMBERFALL_GROUNDING_OFF`
+gives the old look exactly) turns on two presentation changes. Every unit of both teams gets a soft
+dark contact shadow under its feet (`UnitRig.BuildShadow`, alpha 0.40, flattened, scaled with the body,
+so bosses carry a larger one and death shrinks it). Each of the 17 battle backdrops has a ground band
+in `stage-v2.json` (`groundBands`, not hashed): `GroundingFit.Solve` lifts and enlarges the painting
+(never past 1.45x) so the band's top reaches the highest feet of `FormationLayout`, while the formation
+table itself is unchanged because the R29 and S4 rows leave no room to compress. `GroundingChecks.cs`
+proves every backdrop grounded at four screen shapes, the rollback and the shadow limits; the capture
+set is `Tools/capture-grounding-targets.txt`.
+
 **Hit feedback is fed from the event list.** `VfxDirector` (flash, hit stop, knockback, shake, a
 particle burst, and `Flipbook`, which plays a sheet on a billboard quad) receives every event from
 `BattleScreen.Handle` through `Play`, with `ExactFeed` set when the stage is built, so it sees a
