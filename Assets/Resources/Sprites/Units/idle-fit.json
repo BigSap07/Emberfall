@@ -57,6 +57,20 @@
    "right": 0.2798,
    "top": 0.2222
   },
+  "backstreet_knifeman": {
+   "bottom": 0.2121,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.0387,
+   "right": 0.0863,
+   "top": 0.3409
+  },
   "bog_crawler": {
    "bottom": 0.197,
    "cell": [
@@ -70,6 +84,48 @@
    "left": 0.2054,
    "right": 0.2083,
    "top": 0.4571
+  },
+  "border_levy": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.2083,
+   "right": 0.1994,
+   "top": 0.3788
+  },
+  "border_scout": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.2202,
+   "right": 0.1786,
+   "top": 0.3333
+  },
+  "border_wolf": {
+   "bottom": 0.2045,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.1518,
+   "right": 0.1607,
+   "top": 0.4369
   },
   "brenna_the_remaining_wall": {
    "bottom": 0.1583,
@@ -99,6 +155,34 @@
    "right": 0.1964,
    "top": 0.2222
   },
+  "canal_rat": {
+   "bottom": 0.2247,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1667,
+   "right": 0.1726,
+   "top": 0.4697
+  },
+  "carrion_hyena": {
+   "bottom": 0.2096,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1905,
+   "right": 0.1667,
+   "top": 0.4242
+  },
   "carrion_vulture": {
    "bottom": 0.0884,
    "cell": [
@@ -113,6 +197,20 @@
    "right": 0.003,
    "top": 0.0556
   },
+  "cave_lurker": {
+   "bottom": 0.1869,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1548,
+   "right": 0.0327,
+   "top": 0.4672
+  },
   "celen_the_open_hand": {
    "bottom": 0.1667,
    "cell": [
@@ -126,6 +224,20 @@
    "left": 0.1161,
    "right": 0.119,
    "top": 0.1616
+  },
+  "crypt_acolyte": {
+   "bottom": 0.197,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    65
+   ],
+   "left": 0.2143,
+   "right": 0.1964,
+   "top": 0.351
   },
   "cyrra_the_burden_bearer": {
    "bottom": 0.2222,
@@ -169,6 +281,20 @@
    "right": 0.1369,
    "top": 0.2172
   },
+  "deserted_watchman": {
+   "bottom": 0.2146,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.2083,
+   "right": 0.2054,
+   "top": 0.3283
+  },
   "dire_wolf": {
    "bottom": 0.2172,
    "cell": [
@@ -182,6 +308,20 @@
    "left": 0.1488,
    "right": 0.1518,
    "top": 0.4066
+  },
+  "dock_enforcer": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.1994,
+   "right": 0.1905,
+   "top": 0.3687
   },
   "drifting_pilgrim": {
    "bottom": 0.2121,
@@ -225,6 +365,20 @@
    "right": 0.1429,
    "top": 0.2172
   },
+  "field_hound": {
+   "bottom": 0.2222,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1548,
+   "right": 0.1012,
+   "top": 0.4268
+  },
   "forest_boar": {
    "bottom": 0.2045,
    "cell": [
@@ -252,6 +406,104 @@
    "left": 0.2024,
    "right": 0.1935,
    "top": 0.4646
+  },
+  "forgotten_archer": {
+   "bottom": 0.2096,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.2173,
+   "right": 0.2173,
+   "top": 0.3106
+  },
+  "forgotten_knight": {
+   "bottom": 0.2096,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    63
+   ],
+   "left": 0.1875,
+   "right": 0.122,
+   "top": 0.3056
+  },
+  "forgotten_soldier": {
+   "bottom": 0.2096,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1905,
+   "right": 0.2083,
+   "top": 0.3056
+  },
+  "freeblade_raider": {
+   "bottom": 0.2146,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.1786,
+   "right": 0.2054,
+   "top": 0.3687
+  },
+  "freeblade_reaver": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    63
+   ],
+   "left": 0.2113,
+   "right": 0.1845,
+   "top": 0.3359
+  },
+  "freeblade_skirmisher": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.2143,
+   "right": 0.1994,
+   "top": 0.351
+  },
+  "gate_extortionist": {
+   "bottom": 0.2146,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1994,
+   "right": 0.1696,
+   "top": 0.3384
   },
   "goblin_scavenger": {
    "bottom": 0.2197,
@@ -294,6 +546,34 @@
    "left": 0.1875,
    "right": 0.1994,
    "top": 0.3308
+  },
+  "graven_guardian": {
+   "bottom": 0.1919,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.1994,
+   "right": 0.1994,
+   "top": 0.3359
+  },
+  "graven_watcher": {
+   "bottom": 0.1894,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.1994,
+   "right": 0.2054,
+   "top": 0.3384
   },
   "grey_wolf": {
    "bottom": 0.2045,
@@ -351,6 +631,20 @@
    "right": 0.2083,
    "top": 0.351
   },
+  "hollowed_captain": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1905,
+   "right": 0.1726,
+   "top": 0.351
+  },
   "hollowed_guard": {
    "bottom": 0.202,
    "cell": [
@@ -393,6 +687,34 @@
    "right": 0.1935,
    "top": 0.3258
   },
+  "hollowed_magistrate": {
+   "bottom": 0.2096,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.2054,
+   "right": 0.1756,
+   "top": 0.3232
+  },
+  "hollowed_physician": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.2143,
+   "right": 0.1845,
+   "top": 0.3308
+  },
   "hollowed_sentinel": {
    "bottom": 0.2121,
    "cell": [
@@ -420,6 +742,48 @@
    "left": 0.2143,
    "right": 0.2113,
    "top": 0.3384
+  },
+  "ironshield_arbalist": {
+   "bottom": 0.2197,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.2232,
+   "right": 0.1964,
+   "top": 0.3586
+  },
+  "ironshield_justicar": {
+   "bottom": 0.2197,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1964,
+   "right": 0.1667,
+   "top": 0.3232
+  },
+  "ironshield_soldier": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.2143,
+   "right": 0.1935,
+   "top": 0.351
   },
   "isara_the_second_chance": {
    "bottom": 0.1414,
@@ -561,6 +925,20 @@
    "right": 0.1905,
    "top": 0.2273
   },
+  "oathbreaker": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1637,
+   "right": 0.1786,
+   "top": 0.351
+  },
   "oris_the_unwritten_path": {
    "bottom": 0.2222,
    "cell": [
@@ -587,6 +965,20 @@
    ],
    "left": 0.1905,
    "right": 0.1518,
+   "top": 0.351
+  },
+  "relic_scavenger": {
+   "bottom": 0.2146,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1875,
+   "right": 0.2024,
    "top": 0.351
   },
   "rheia_the_revision_scribe": {
@@ -631,6 +1023,20 @@
    "right": 0.1637,
    "top": 0.3207
   },
+  "rooftop_cutpurse": {
+   "bottom": 0.2121,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.0387,
+   "right": 0.0863,
+   "top": 0.3409
+  },
   "rovan_the_adaptive_commander": {
    "bottom": 0.2247,
    "cell": [
@@ -645,6 +1051,34 @@
    "right": 0.2024,
    "top": 0.2172
   },
+  "ruin_delver": {
+   "bottom": 0.2121,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.2232,
+   "right": 0.1994,
+   "top": 0.3561
+  },
+  "ruin_jackal": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1696,
+   "right": 0.1577,
+   "top": 0.4091
+  },
   "seraphine_the_closed_volume": {
    "bottom": 0.2348,
    "cell": [
@@ -658,6 +1092,34 @@
    "left": 0.256,
    "right": 0.1875,
    "top": 0.2348
+  },
+  "sporekeeper": {
+   "bottom": 0.2071,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.1964,
+   "right": 0.1905,
+   "top": 0.3283
+  },
+  "stonehide_beetle": {
+   "bottom": 0.2146,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.2381,
+   "right": 0.2381,
+   "top": 0.4192
   },
   "sylven_the_unfading_blade": {
    "bottom": 0.2273,
@@ -687,6 +1149,34 @@
    "right": 0.2113,
    "top": 0.2197
   },
+  "the_arbiter": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.1875,
+   "right": 0.1458,
+   "top": 0.2929
+  },
+  "the_archivist": {
+   "bottom": 0.1995,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.1786,
+   "right": 0.1786,
+   "top": 0.3131
+  },
   "the_collector": {
    "bottom": 0.1894,
    "cell": [
@@ -715,6 +1205,48 @@
    "right": 0.131,
    "top": 0.298
   },
+  "the_gatewarden": {
+   "bottom": 0.2121,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.2262,
+   "right": 0.1637,
+   "top": 0.3283
+  },
+  "the_last_castellan": {
+   "bottom": 0.197,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.2708,
+   "right": 0.0565,
+   "top": 0.2904
+  },
+  "the_peacemaker": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    65
+   ],
+   "left": 0.1696,
+   "right": 0.1577,
+   "top": 0.2803
+  },
   "the_shepherd": {
    "bottom": 0.202,
    "cell": [
@@ -728,6 +1260,20 @@
    "left": 0.1815,
    "right": 0.1786,
    "top": 0.3005
+  },
+  "the_standard_bearer": {
+   "bottom": 0.2146,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    67
+   ],
+   "left": 0.1161,
+   "right": 0.0417,
+   "top": 0.1667
   },
   "the_waykeeper": {
    "bottom": 0.2146,
@@ -757,6 +1303,20 @@
    "right": 0.131,
    "top": 0.303
   },
+  "unmoored_citizen": {
+   "bottom": 0.2146,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.1696,
+   "right": 0.1845,
+   "top": 0.3535
+  },
   "vaelis_the_unfixed_blade": {
    "bottom": 0.2146,
    "cell": [
@@ -784,6 +1344,34 @@
    "left": 0.1637,
    "right": 0.1607,
    "top": 0.1894
+  },
+  "war_chaplain": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    69
+   ],
+   "left": 0.2202,
+   "right": 0.1399,
+   "top": 0.351
+  },
+  "watch_crossbowman": {
+   "bottom": 0.2172,
+   "cell": [
+    336,
+    396
+   ],
+   "frames": [
+    0,
+    71
+   ],
+   "left": 0.1845,
+   "right": 0.1696,
+   "top": 0.351
   },
   "zella_the_slow_argument": {
    "bottom": 0.2222,

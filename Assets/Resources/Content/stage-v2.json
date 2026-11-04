@@ -51,8 +51,34 @@
   // world units at 1.2x, wider than any slot of the v2 formation clears, so it is drawn at 0.8 of that
   // (0.96 of its R12 size, so the bird is 4 percent bigger than before and not 20). Shrinking one bird is
   // cheaper than widening five slots for it, and the harness (StageChecks) proves no two bodies overlap with it at 0.8.
+  // The chapter 3 to 5 enemies (ART-CH3-5) are drawn with larger authored scales and wider weapon or cloak
+  // extents than the chapter 1 and 2 humanoids, so the front pair of a v2 formation (slots 0 and 1 against slot 3,
+  // and slot 0 or 1 against the hero line) no longer cleared 0.05 world units. Each entry below is the largest
+  // factor at which every authored stage that fields the unit passes the same S4 checks. The art is untouched.
   "scaleMul": {
-    "carrion_vulture": 0.8
+    "carrion_vulture": 0.8,
+    "backstreet_knifeman": 0.74,
+    "cave_lurker": 0.9,
+    "forgotten_knight": 0.88,
+    "freeblade_raider": 0.98,
+    "freeblade_reaver": 0.97,
+    "graven_guardian": 0.97,
+    "graven_watcher": 0.94,
+    "hollowed_captain": 0.9,
+    "hollowed_magistrate": 0.99,
+    "hollowed_physician": 0.98,
+    "ironshield_justicar": 0.95,
+    "oathbreaker": 0.87,
+    "rooftop_cutpurse": 0.74,
+    "the_arbiter": 0.84,
+    "the_archivist": 0.84,
+    "the_gatewarden": 0.89,
+    "the_last_castellan": 0.75,
+    "the_peacemaker": 0.88,
+    "the_standard_bearer": 0.88,
+    "unmoored_citizen": 0.89,
+    "war_chaplain": 0.82,
+    "watch_crossbowman": 0.99
   },
 
   // mannequinScale: an undrawn unit with no stand-in is drawn at 0.7 of the v2 scale, 0.84 of its R12

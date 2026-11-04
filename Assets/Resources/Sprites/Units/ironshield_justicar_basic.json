@@ -1,0 +1,16 @@
+{
+  "frameWidth": 336,
+  "frameHeight": 396,
+  "sheet": {
+    "cols": 9,
+    "rows": 8
+  },
+  "defaultAnimation": {
+    "start": 0,
+    "end": 69,
+    "fps": 30,
+    "loop": true,
+    "footFraction": 0.217,
+    "impactFraction": 0.507
+  }
+}
