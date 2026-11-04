@@ -1,0 +1,22 @@
+# GROUNDING-MAPS: one battle on every distinct backdrop, 16:9, five heroes fielded (scratch identity only).
+#   powershell -NoProfile -ExecutionPolicy Bypass -File Tools/capture-batch.ps1 `
+#       -TargetsFile Tools/capture-grounding-targets.txt -LogDir D:\Emberfall\handoff\GROUNDING-MAPS\logs -Tag before
+# +env_<id> (capture only) fights the stage on another backdrop: proving, deep, tidal, coast have no campaign stage.
+Screen:Battle=ch1_4+five@1920x1080
+Screen:Battle=ch1_8+five@1920x1080
+Screen:Battle=ch1_9+five@1920x1080
+Screen:OnboardPrologue@1920x1080
+Screen:Battle=ch2_5+five@1920x1080
+Screen:Battle=ch2_12+five@1920x1080
+Screen:Battle=ch3_9+five@1920x1080
+Screen:Battle=ch3_12+five@1920x1080
+Screen:Battle=ch4_5+five@1920x1080
+Screen:Battle=ch4_12+five@1920x1080
+Screen:Battle=ch5_5+five@1920x1080
+Screen:Battle=ch5_12+five@1920x1080
+Screen:Battle=ch6_5+five@1920x1080
+Screen:Battle=ch6_12+five@1920x1080
+Screen:Battle=ch2_5+env_proving+five@1920x1080
+Screen:Battle=ch2_5+env_deep+five@1920x1080
+Screen:Battle=ch2_5+env_tidal+five@1920x1080
+Screen:Battle=ch2_5+env_coast+five@1920x1080

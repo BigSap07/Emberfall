@@ -49,6 +49,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File Tools/capture-batch.ps1 `
     -TargetsFile Tools/capture-formation-targets.txt -LogDir D:\Emberfall\handoff\<RUN>\logs -Tag formation
 ```
 
+- `Tools/capture-grounding-targets.txt`, 18 shots, one battle on every distinct battle backdrop (GROUNDING-MAPS): the campaign stages that show the 13 painted backdrops, the prologue, and `ch2_5+env_proving`, `+env_deep`, `+env_tidal` and `+env_coast` for the four generated ones. `+env_<id>` after the stage (and after `+five` if present) draws that backdrop id in place of the stage's own, for a capture only. Tag it `grounding`.
+
 The files are not menu items and have no literal `Begin` call, so the nightly sweep does not run them. The PNGs are `screen_Battle=<stage>+five@<W>x<H>.png`. What to look at: both teams in the bottom half in the five cells of `FormationLayout`, the bars just over each head and none above 0.38 of the height from the top, the centre open, attack steps and effects landing on the right unit, and the three-enemy and four-enemy lines leaving their cells empty rather than moving.
 ## Photographing a whole side (the roster sheet)
 

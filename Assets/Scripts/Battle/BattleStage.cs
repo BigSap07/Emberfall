@@ -42,6 +42,7 @@ namespace Emberfall.Battle
         /// re-fit it to a new viewport without rebuilding the world.</summary>
         private Transform _backdrop;
         private float _backdropAspect;
+        private string _environmentId;
         private float _shakeStrength;
         private float _shakeUntil;
 
@@ -183,6 +184,7 @@ namespace Emberfall.Battle
             _backdropRenderer = backdropRenderer;
 
             _backdrop = backdrop.transform;
+            _environmentId = environmentId;
             _backdropAspect = painting.height > 0 ? painting.width / (float)painting.height : 0f;
             FitBackdrop();
         }
@@ -266,7 +268,25 @@ namespace Emberfall.Battle
             const float Distance = 22f;
             Vector3 forward = _cameraRig.localRotation * Vector3.forward;
 
-            _backdrop.localPosition = _cameraHome + forward * Distance;
+            // GROUNDING-MAPS: the painting's own ground band is brought up to the formation's highest feet (GroundingFit), so the
+            // back rank stands on the road and not on the walls behind it. Switch off, no band for this backdrop, or a band the
+            // zoom cap cannot reach: the centred fit above, untouched.
+            float lift = 0f;
+            GroundBand band;
+            if (GroundingSwitch.Enabled && FormationLayout.Enabled && StageFeel.Config.GroundBands.TryGetValue(_environmentId ?? "", out band))
+            {
+                Rect cameraRect = Camera.rect;
+                Rect view = new Rect(cameraRect.x * Screen.width, cameraRect.y * Screen.height,
+                                     cameraRect.width * Screen.width, cameraRect.height * Screen.height);
+                Rect area = HasFormationArea && FormationArea.width > 1f && FormationArea.height > 1f ? FormationArea : view;
+                float highest, lowest;
+                GroundingFit.FeetRange(new BattleFraming.CanvasRect(area.x, area.y, area.width, area.height),
+                                       new BattleFraming.CanvasRect(view.x, view.y, view.width, view.height), out highest, out lowest);
+                BackdropFit fit = GroundingFit.Solve(band, _backdropAspect, frameW, frameH, highest);
+                if (fit.Grounded) { quadW = fit.QuadW; quadH = fit.QuadH; lift = fit.LiftUp; }
+            }
+
+            _backdrop.localPosition = _cameraHome + forward * Distance + _cameraRig.localRotation * Vector3.up * lift;
             _backdrop.localRotation = _cameraRig.localRotation * Quaternion.Euler(0f, 180f, 0f);
             _backdrop.localScale = new Vector3(quadW, quadH, 1f);
         }

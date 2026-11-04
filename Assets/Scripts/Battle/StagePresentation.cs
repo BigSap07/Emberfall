@@ -60,6 +60,10 @@ namespace Emberfall.Battle
         /// <summary>The mannequin faces its opponent in v2 (see the class comment).</summary>
         public bool MannequinFacesOpponent = true;
 
+        /// <summary>GROUNDING-MAPS: per backdrop id, where the walkable ground is in the painting (GroundBand). Read by
+        /// BattleStage.FitBackdrop while the grounding switch is on; nothing else reads it.</summary>
+        public readonly Dictionary<string, GroundBand> GroundBands = new Dictionary<string, GroundBand>();
+
         public readonly List<string> Warnings = new List<string>();
 
         public static readonly StagePresentation Empty = new StagePresentation();
@@ -118,6 +122,17 @@ namespace Emberfall.Battle
                     float value = mul[key].AsFloat(1f);
                     if (key.Length == 0 || value < 0.3f || value > 1.5f) { c.Warnings.Add("stage-v2.json: scaleMul for '" + key + "' is outside 0.3 to 1.5"); continue; }
                     c.ScaleMul[key] = value;
+                }
+            }
+
+            JsonValue bands = root["groundBands"];
+            if (bands.IsObject)
+            {
+                foreach (string key in bands.Keys)
+                {
+                    GroundBand band = new GroundBand(bands[key].GetFloat("top", 0f), bands[key].GetFloat("bottom", 0f));
+                    if (key.Length == 0 || !band.Valid) { c.Warnings.Add("stage-v2.json: groundBands for '" + key + "' needs a top (0.2 to 1) and a bottom at least 0.1 below it (1 at most)"); continue; }
+                    c.GroundBands[key] = band;
                 }
             }
 
