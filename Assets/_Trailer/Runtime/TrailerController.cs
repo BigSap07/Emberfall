@@ -189,6 +189,9 @@ namespace Emberfall.Trailer
             add(G7("7.4", "ch3_11", Squad74, MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
             add(G7("7.5", "ch4_10", Squad75, MomentKind.Crit, 1.6f, 2.0f, 4, 0.7f));
             add(G7("7.6", "ch5_11", Squad76, MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
+            // 7.1 and 7.4 lost a hero by round 4 in every attempt at level 0.7 (the five-hero gate), so they climb the level per attempt.
+            d["7.1"].Levels = new[] { 0.7f, 0.8f, 0.9f, 1f, 1f };
+            d["7.4"].Levels = new[] { 0.7f, 0.8f, 0.9f, 1f, 1f };
             return d;
         }
 
