@@ -78,6 +78,17 @@ namespace Emberfall.Trailer
             public float[] Levels = { 1f };            // hero level as a fraction of the cap, per attempt
             public int[] EnemyBonus = { 0 };           // trailer copy only: levels added to every enemy, per attempt, so a slow-energy hero (Kiva) lives to cast
             public string Note;
+            // v5 first-rounds gate (0 = off). The moment must land in round MaxRound or earlier, from a hero, with every
+            // enemy standing when it lands and at least MinAlive standing after Tail seconds; the clip is rejected when an
+            // enemy is cut by the frame edge, bunched against it, or a pending-art unit is on screen.
+            public int MinAlive, MaxRound; public bool HeroCaster;
+        }
+
+        private static Shot G(string id, string stage, MomentKind kind, float lead, float tail, int maxRound, float level)
+        {
+            Shot s = M(id, stage, Story, kind, null, lead, tail, 0f);
+            s.MinAlive = 4; s.MaxRound = maxRound; s.HeroCaster = true; s.Levels = new[] { level };
+            return s;
         }
 
         private static Shot M(string id, string stage, string[] squad, MomentKind kind, string unit, float lead, float tail, float push, string target = null)
@@ -140,6 +151,16 @@ namespace Emberfall.Trailer
             s47.Fallback = new MomentSpec(MomentKind.Crit, Hale, "the_collector");
             add(s47);
             add(M("5.1", "ch1_12", Story, MomentKind.Death, "the_collector", 3f, 3f, 0.05f));
+            // v5 fight montage candidates: chapter 3 to 5 stages with five painted enemies, first rounds only.
+            add(G("6.1", "ch3_9", MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
+            add(G("6.2", "ch3_10", MomentKind.Crit, 1.6f, 2.0f, 4, 0.7f));
+            add(G("6.3", "ch3_11", MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
+            add(G("6.4", "ch4_9", MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
+            add(G("6.5", "ch4_10", MomentKind.Crit, 1.6f, 2.0f, 4, 0.7f));
+            add(G("6.6", "ch4_11", MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
+            add(G("6.7", "ch5_9", MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
+            add(G("6.8", "ch5_10", MomentKind.Crit, 1.6f, 2.0f, 4, 0.7f));
+            add(G("6.9", "ch5_11", MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
             return d;
         }
 
@@ -587,6 +608,82 @@ namespace Emberfall.Trailer
             return -1;
         }
 
+        private static int EnemyTotal(BattleResult r)
+        {
+            int n = 0;
+            for (int i = 0; i < r.Units.Count; i++) if (!r.Units[i].IsPlayer) n++;
+            return n;
+        }
+
+        /// <summary>Enemies not yet dead once the events up to and including upto have played.</summary>
+        private static int EnemiesAlive(BattleResult r, int upto)
+        {
+            HashSet<int> dead = new HashSet<int>();
+            for (int i = 0; i <= upto && i < r.Events.Count; i++)
+            {
+                BattleEvent e = r.Events[i];
+                if (e.Type != BattleEventType.Death) continue;
+                UnitSnapshot u = r.FindUnit(e.TargetId);
+                if (u != null && !u.IsPlayer) dead.Add(u.Id);
+            }
+            return EnemyTotal(r) - dead.Count;
+        }
+
+        /// <summary>FindEvent with the v5 first-rounds gate: round limit, hero caster, all enemies up at the impact, MinAlive after the tail.</summary>
+        private static int FindEventGated(BattleResult r, Shot s, MomentSpec spec)
+        {
+            if (s.MinAlive <= 0) return FindEvent(r, spec);
+            IList<BattleEvent> ev = r.Events;
+            MomentKind[] kinds = JuiceMath.ClassifyAll(ev);
+            int total = EnemyTotal(r);
+            for (int i = 0; i < ev.Count; i++)
+            {
+                if (s.MaxRound > 0 && ev[i].Round > s.MaxRound) break;
+                if (kinds[i] != spec.Kind) continue;
+                int actor = JuiceMath.AspectUnit(ev[i], spec.Kind);
+                if (spec.Unit != null && DefOf(r, actor) != spec.Unit) continue;
+                if (spec.TargetUnit != null && DefOf(r, ev[i].TargetId) != spec.TargetUnit) continue;
+                UnitSnapshot caster = actor >= 0 ? r.FindUnit(actor) : null;
+                if (s.HeroCaster && (caster == null || !caster.IsPlayer)) continue;
+                if (EnemiesAlive(r, i) < total) continue;
+                if (EnemiesAlive(r, Mathf.Min(ev.Count - 1, i + Mathf.CeilToInt(s.Tail * 5f) + 4)) < s.MinAlive) continue;
+                return i;
+            }
+            return -1;
+        }
+
+        /// <summary>The v5 clip gate after recording: null when the clip passes, else the reason it is rejected.</summary>
+        private string PostGate(Shot s, BattleScreen b, BattleResult r, out string stats)
+        {
+            List<UnitInfo> end = Units(b);
+            List<UnitInfo>[] at = { _sc.unitsFirstFrame, _sc.unitsAtImpact, end };
+            string[] label = { "first", "impact", "end" };
+            float lo = 9f, hi = -9f, top = 9f; string why = null;
+            for (int k = 0; k < 3; k++)
+            {
+                int seen = 0;
+                for (int i = 0; i < at[k].Count; i++)
+                {
+                    UnitInfo u = at[k][i];
+                    if (u.side != "enemy") continue;
+                    seen++;
+                    if (u.spritePending) why = why ?? "pending art " + u.defId;
+                    // Renderer bounds carry transparent sprite padding, so only the sides and the top count; the feet row sits near the bottom edge by design.
+                    float vis = Mathf.Max(0f, Mathf.Min(u.maxX, 1f) - Mathf.Max(u.minX, 0f)) / Mathf.Max(1e-4f, u.maxX - u.minX);
+                    if (vis < 0.97f || u.minY < 0f) why = why ?? label[k] + ": " + u.defId + " cut by the frame (side " + vis.ToString("0.00") + ", top " + u.minY.ToString("0.00") + ")";
+                    if (k < 2) { lo = Mathf.Min(lo, u.minX); hi = Mathf.Max(hi, u.maxX); top = Mathf.Min(top, u.minY); }
+                    if (k < 2 && (u.maxX > 0.985f || u.minX < 0.015f)) why = why ?? label[k] + ": " + u.defId + " against the edge (x " + u.minX.ToString("0.00") + " to " + u.maxX.ToString("0.00") + ")";
+                }
+                if (k == 0 && seen < EnemyTotal(r)) why = why ?? "first frame shows " + seen + " of " + EnemyTotal(r) + " enemies";
+            }
+            int alive = EnemiesAlive(r, b.PlayedEventIndex);
+            if (alive < s.MinAlive) why = why ?? "only " + alive + " enemies standing at the end";
+            if (_sc.pendingSprites != null && _sc.pendingSprites.Length > 0) why = why ?? "pending sprites " + string.Join(",", _sc.pendingSprites);
+            if (!_sc.formationOk) why = why ?? "not the two-rank formation";
+            stats = "enemiesAlive(end)=" + alive + " enemyX " + lo.ToString("0.00") + ".." + hi.ToString("0.00") + " enemyTopY " + top.ToString("0.00");
+            return why;
+        }
+
         /// <summary>Index of the AbilityCast that opened the skill whose damage is at idx, or idx itself.</summary>
         private static int CastBefore(BattleResult r, int idx)
         {
@@ -938,7 +1035,7 @@ namespace Emberfall.Trailer
                 BattleScreen b = _app.Router.Battle;
                 BattleResult r = ResultOf(b);
                 if (r == null) throw new Exception("no battle record (reflection on BattleScreen._result failed)");
-                int impact = FindEvent(r, spec);
+                int impact = FindEventGated(r, s, spec);
                 TLog("" + s.Id + " attempt " + attempt + " " + b.DescribeLineForCapture() + " moment " + spec + " event " + impact + " of " + r.Events.Count);
                 if (impact < 0)
                 {
@@ -1013,6 +1110,20 @@ namespace Emberfall.Trailer
                 int pad = PadFrames(s);
                 if (pad > 0) { _warn += "tail padded " + (pad / Fps).ToString("0.00") + " s to reach the storyboard length plus 1 s; "; yield return RecFrames(b, pad); }
                 _sc.tailSeconds = (_recFrame - _sc.impactFrame) / Fps;
+                if (s.MinAlive > 0)
+                {
+                    string stats;
+                    string why = PostGate(s, b, r, out stats);
+                    _sc.warnings = _warn;
+                    TLog("" + s.Id + " attempt " + attempt + " gate: " + (why ?? "PASS") + " | " + stats + " | impact round " + r.Events[impact].Round + " of " + r.Rounds + " | squad " + string.Join(",", _sc.squadActual));
+                    if (why != null)
+                    {
+                        _sc.status = "rejected: " + why;
+                        StopRec();
+                        yield return LeaveBattle();
+                        continue;
+                    }
+                }
                 Finish(s, b);
                 TLog("" + s.Id + " impact at " + _sc.impactClipTime.ToString("0.000") + " s (frame " + _sc.impactFrame + "), clip " + _sc.clipSeconds.ToString("0.00") + " s, attempt " + attempt + ", warnings: " + _warn);
                 yield break;
