@@ -815,7 +815,7 @@
       "hp": 810, "attack": 135, "defense": 42, "speed": 116,
       "critChance": 0.14, "critDamage": 1.55, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 9, "sprite": "field_hound", "spriteStatus": "pending" },
+      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 9, "sprite": "field_hound", "spriteBodyFraction": 0.348, "spriteFootFraction": 0.222 },
       "basic": {
         "id": "field_hound_basic", "name": "Bite", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "LowestHpEnemy", "power": 1.0 } ]
@@ -831,7 +831,7 @@
       "hp": 720, "attack": 126, "defense": 35, "speed": 124,
       "critChance": 0.15, "critDamage": 1.6, "growth": 0.12,
       "effectHit": 0.10, "effectResist": 0.05,
-      "visual": { "primary": "6B6270", "secondary": "241F2B", "accent": "9C8FB0", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 6, "sprite": "canal_rat", "spriteStatus": "pending" },
+      "visual": { "primary": "6B6270", "secondary": "241F2B", "accent": "9C8FB0", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 6, "sprite": "canal_rat", "spriteBodyFraction": 0.306, "spriteFootFraction": 0.222 },
       "basic": {
         "id": "canal_rat_basic", "name": "Gnaw", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "LowestHpEnemy", "power": 0.95 } ]
@@ -850,7 +850,7 @@
       "hp": 940, "attack": 118, "defense": 55, "speed": 97,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "sword", "scale": 0.95, "sigil": 7, "sprite": "gate_extortionist", "spriteStatus": "pending" },
+      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "sword", "scale": 0.95, "sigil": 7, "sprite": "gate_extortionist", "spriteBodyFraction": 0.444, "spriteFootFraction": 0.215 },
       "basic": {
         "id": "gate_extortionist_basic", "name": "Shakedown", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 1.0 } ]
@@ -869,7 +869,7 @@
       "hp": 720, "attack": 128, "defense": 37, "speed": 127,
       "critChance": 0.15, "critDamage": 1.6, "growth": 0.12,
       "effectHit": 0.10, "effectResist": 0.05,
-      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "humanoid", "weapon": "dagger", "scale": 0.95, "sigil": 8, "sprite": "rooftop_cutpurse", "spriteStatus": "pending" },
+      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "humanoid", "weapon": "dagger", "scale": 0.95, "sigil": 8, "sprite": "rooftop_cutpurse", "spriteBodyFraction": 0.444, "spriteFootFraction": 0.212 },
       "basic": {
         "id": "rooftop_cutpurse_basic", "name": "Quick Cut", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "LowestHpEnemy", "power": 0.95 } ]
@@ -888,7 +888,7 @@
       "hp": 1110, "attack": 93, "defense": 72, "speed": 87,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.13,
-      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "hammer", "scale": 0.95, "sigil": 9, "sprite": "dock_enforcer", "spriteStatus": "pending" },
+      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "hammer", "scale": 0.95, "sigil": 9, "sprite": "dock_enforcer", "spriteBodyFraction": 0.412, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "dock_enforcer_basic", "name": "Cudgel", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.85 } ]
@@ -908,7 +908,7 @@
       "hp": 780, "attack": 127, "defense": 41, "speed": 116,
       "critChance": 0.14, "critDamage": 1.55, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "dagger", "scale": 0.95, "sigil": 7, "sprite": "backstreet_knifeman", "spriteStatus": "pending" },
+      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "dagger", "scale": 0.95, "sigil": 7, "sprite": "backstreet_knifeman", "spriteBodyFraction": 0.444, "spriteFootFraction": 0.212 },
       "basic": {
         "id": "backstreet_knifeman_basic", "name": "Shank", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 1.0 } ]
@@ -927,7 +927,7 @@
       "hp": 920, "attack": 105, "defense": 50, "speed": 105,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "spear", "scale": 0.95, "sigil": 16, "sprite": "deserted_watchman", "spriteStatus": "pending" },
+      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "spear", "scale": 0.95, "sigil": 16, "sprite": "deserted_watchman", "spriteBodyFraction": 0.455, "spriteFootFraction": 0.215 },
       "basic": {
         "id": "deserted_watchman_basic", "name": "Halt", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.9 } ]
@@ -947,7 +947,7 @@
       "hp": 750, "attack": 128, "defense": 37, "speed": 112,
       "critChance": 0.12, "critDamage": 1.5, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "6B6270", "secondary": "241F2B", "accent": "9C8FB0", "silhouette": "humanoid", "weapon": "bow", "scale": 0.95, "sigil": 6, "sprite": "watch_crossbowman", "spriteStatus": "pending" },
+      "visual": { "primary": "6B6270", "secondary": "241F2B", "accent": "9C8FB0", "silhouette": "humanoid", "weapon": "bow", "scale": 0.95, "sigil": 6, "sprite": "watch_crossbowman", "spriteBodyFraction": 0.429, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "watch_crossbowman_basic", "name": "Warning Bolt", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "RandomEnemy", "power": 0.95 } ]
@@ -963,7 +963,7 @@
       "hp": 1220, "attack": 143, "defense": 63, "speed": 99,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.15, "effectResist": 0.12,
-      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "humanoid", "weapon": "none", "scale": 1.06, "sigil": 8, "sprite": "unmoored_citizen", "spriteStatus": "pending" },
+      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "humanoid", "weapon": "none", "scale": 1.06, "sigil": 8, "sprite": "unmoored_citizen", "spriteBodyFraction": 0.429, "spriteFootFraction": 0.215 },
       "basic": {
         "id": "unmoored_citizen_basic", "name": "Lash Out", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "RandomEnemy", "power": 0.95 } ]
@@ -982,7 +982,7 @@
       "hp": 1290, "attack": 125, "defense": 67, "speed": 100,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12, "startEnergy": 25,
       "effectHit": 0.05, "effectResist": 0.12,
-      "visual": { "primary": "3E7E96", "secondary": "16262E", "accent": "9BE0F0", "silhouette": "humanoid", "weapon": "staff", "scale": 1.06, "sigil": 12, "sprite": "hollowed_physician", "spriteStatus": "pending" },
+      "visual": { "primary": "3E7E96", "secondary": "16262E", "accent": "9BE0F0", "silhouette": "humanoid", "weapon": "staff", "scale": 1.06, "sigil": 12, "sprite": "hollowed_physician", "spriteBodyFraction": 0.449, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "hollowed_physician_basic", "name": "Scalpel", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.8 } ]
@@ -1001,7 +1001,7 @@
       "hp": 1220, "attack": 146, "defense": 65, "speed": 96,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.15, "effectResist": 0.12,
-      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "spellbook", "scale": 1.06, "sigil": 16, "sprite": "hollowed_magistrate", "spriteStatus": "pending" },
+      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "spellbook", "scale": 1.06, "sigil": 16, "sprite": "hollowed_magistrate", "spriteBodyFraction": 0.467, "spriteFootFraction": 0.21 },
       "basic": {
         "id": "hollowed_magistrate_basic", "name": "Gavel", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.85 } ]
@@ -1020,7 +1020,7 @@
       "hp": 1460, "attack": 153, "defense": 80, "speed": 92,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.12,
-      "visual": { "primary": "3E7E96", "secondary": "16262E", "accent": "9BE0F0", "silhouette": "humanoid", "weapon": "sword", "scale": 1.06, "sigil": 12, "sprite": "hollowed_captain", "spriteStatus": "pending" },
+      "visual": { "primary": "3E7E96", "secondary": "16262E", "accent": "9BE0F0", "silhouette": "humanoid", "weapon": "sword", "scale": 1.06, "sigil": 12, "sprite": "hollowed_captain", "spriteBodyFraction": 0.429, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "hollowed_captain_basic", "name": "Drilled Cut", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 1.0 } ]
@@ -1039,7 +1039,7 @@
       "hp": 2380, "attack": 163, "defense": 112, "speed": 83,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12, "startEnergy": 15,
       "effectHit": 0.05, "effectResist": 0.26,
-      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "spear", "scale": 1.12, "sigil": 9, "sprite": "the_gatewarden", "spriteStatus": "pending" },
+      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "spear", "scale": 1.12, "sigil": 9, "sprite": "the_gatewarden", "spriteBodyFraction": 0.457, "spriteFootFraction": 0.212 },
       "basic": {
         "id": "the_gatewarden_basic", "name": "Barred Gate", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.85 } ]
@@ -1064,7 +1064,7 @@
       "hp": 2460, "attack": 235, "defense": 98, "speed": 89,
       "critChance": 0.12, "critDamage": 1.7, "growth": 0.12, "startEnergy": 20,
       "effectHit": 0.15, "effectResist": 0.20,
-      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "spellbook", "scale": 1.2, "sigil": 13, "sprite": "the_arbiter", "spriteStatus": "pending" },
+      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "spellbook", "scale": 1.2, "sigil": 13, "sprite": "the_arbiter", "spriteBodyFraction": 0.49, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "the_arbiter_basic", "name": "Ruling", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "AllEnemies", "power": 0.62 } ]
@@ -1089,7 +1089,7 @@
       "hp": 770, "attack": 135, "defense": 39, "speed": 116,
       "critChance": 0.14, "critDamage": 1.55, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 7, "sprite": "ruin_jackal", "spriteStatus": "pending" },
+      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 7, "sprite": "ruin_jackal", "spriteBodyFraction": 0.371, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "ruin_jackal_basic", "name": "Snap", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "LowestHpEnemy", "power": 1.0 } ]
@@ -1108,7 +1108,7 @@
       "hp": 1140, "attack": 95, "defense": 72, "speed": 92,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.13,
-      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 9, "sprite": "stonehide_beetle", "spriteStatus": "pending" },
+      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 9, "sprite": "stonehide_beetle", "spriteBodyFraction": 0.364, "spriteFootFraction": 0.215 },
       "basic": {
         "id": "stonehide_beetle_basic", "name": "Mandible", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.85 } ]
@@ -1128,7 +1128,7 @@
       "hp": 710, "attack": 121, "defense": 37, "speed": 127,
       "critChance": 0.15, "critDamage": 1.6, "growth": 0.12,
       "effectHit": 0.10, "effectResist": 0.05,
-      "visual": { "primary": "3E7E96", "secondary": "16262E", "accent": "9BE0F0", "silhouette": "humanoid", "weapon": "dagger", "scale": 0.95, "sigil": 12, "sprite": "relic_scavenger", "spriteStatus": "pending" },
+      "visual": { "primary": "3E7E96", "secondary": "16262E", "accent": "9BE0F0", "silhouette": "humanoid", "weapon": "dagger", "scale": 0.95, "sigil": 12, "sprite": "relic_scavenger", "spriteBodyFraction": 0.434, "spriteFootFraction": 0.215 },
       "basic": {
         "id": "relic_scavenger_basic", "name": "Pry", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "LowestHpEnemy", "power": 0.95 } ]
@@ -1147,7 +1147,7 @@
       "hp": 980, "attack": 120, "defense": 53, "speed": 99,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "sword", "scale": 0.95, "sigil": 7, "sprite": "ruin_delver", "spriteStatus": "pending" },
+      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "sword", "scale": 0.95, "sigil": 7, "sprite": "ruin_delver", "spriteBodyFraction": 0.429, "spriteFootFraction": 0.212 },
       "basic": {
         "id": "ruin_delver_basic", "name": "Pick Strike", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 1.0 } ]
@@ -1166,7 +1166,7 @@
       "hp": 680, "attack": 127, "defense": 37, "speed": 127,
       "critChance": 0.15, "critDamage": 1.6, "growth": 0.12,
       "effectHit": 0.10, "effectResist": 0.05,
-      "visual": { "primary": "6B6270", "secondary": "241F2B", "accent": "9C8FB0", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 6, "sprite": "cave_lurker", "spriteStatus": "pending" },
+      "visual": { "primary": "6B6270", "secondary": "241F2B", "accent": "9C8FB0", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 6, "sprite": "cave_lurker", "spriteBodyFraction": 0.343, "spriteFootFraction": 0.187 },
       "basic": {
         "id": "cave_lurker_basic", "name": "Pale Claw", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "LowestHpEnemy", "power": 0.95 } ]
@@ -1185,7 +1185,7 @@
       "hp": 780, "attack": 109, "defense": 42, "speed": 107,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.15, "effectResist": 0.05,
-      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "none", "scale": 0.95, "sigil": 9, "sprite": "sporekeeper", "spriteStatus": "pending" },
+      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "none", "scale": 0.95, "sigil": 9, "sprite": "sporekeeper", "spriteBodyFraction": 0.462, "spriteFootFraction": 0.207 },
       "basic": {
         "id": "sporekeeper_basic", "name": "Spore Lash", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.85 } ]
@@ -1204,7 +1204,7 @@
       "hp": 970, "attack": 116, "defense": 53, "speed": 95,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "spear", "scale": 0.95, "sigil": 9, "sprite": "forgotten_soldier", "spriteStatus": "pending" },
+      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "spear", "scale": 0.95, "sigil": 9, "sprite": "forgotten_soldier", "spriteBodyFraction": 0.482, "spriteFootFraction": 0.21 },
       "basic": {
         "id": "forgotten_soldier_basic", "name": "Patrol Thrust", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 1.0 } ]
@@ -1223,7 +1223,7 @@
       "hp": 730, "attack": 124, "defense": 35, "speed": 107,
       "critChance": 0.12, "critDamage": 1.5, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "bow", "scale": 0.95, "sigil": 16, "sprite": "forgotten_archer", "spriteStatus": "pending" },
+      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "bow", "scale": 0.95, "sigil": 16, "sprite": "forgotten_archer", "spriteBodyFraction": 0.477, "spriteFootFraction": 0.21 },
       "basic": {
         "id": "forgotten_archer_basic", "name": "Grave Arrow", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "RandomEnemy", "power": 0.95 } ]
@@ -1239,7 +1239,7 @@
       "hp": 1360, "attack": 130, "defense": 67, "speed": 96,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12, "startEnergy": 25,
       "effectHit": 0.05, "effectResist": 0.12,
-      "visual": { "primary": "3E7E96", "secondary": "16262E", "accent": "9BE0F0", "silhouette": "humanoid", "weapon": "staff", "scale": 1.06, "sigil": 12, "sprite": "crypt_acolyte", "spriteStatus": "pending" },
+      "visual": { "primary": "3E7E96", "secondary": "16262E", "accent": "9BE0F0", "silhouette": "humanoid", "weapon": "staff", "scale": 1.06, "sigil": 12, "sprite": "crypt_acolyte", "spriteBodyFraction": 0.449, "spriteFootFraction": 0.197 },
       "basic": {
         "id": "crypt_acolyte_basic", "name": "Censer", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.8 } ]
@@ -1258,7 +1258,7 @@
       "hp": 1710, "attack": 120, "defense": 100, "speed": 84,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.20,
-      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "golem", "weapon": "hammer", "scale": 1.06, "sigil": 16, "sprite": "graven_guardian", "spriteStatus": "pending" },
+      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "golem", "weapon": "hammer", "scale": 1.06, "sigil": 16, "sprite": "graven_guardian", "spriteBodyFraction": 0.47, "spriteFootFraction": 0.192 },
       "basic": {
         "id": "graven_guardian_basic", "name": "Stone Fist", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.85 } ]
@@ -1278,7 +1278,7 @@
       "hp": 1270, "attack": 146, "defense": 63, "speed": 101,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.15, "effectResist": 0.12,
-      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "golem", "weapon": "orb", "scale": 1.06, "sigil": 8, "sprite": "graven_watcher", "spriteStatus": "pending" },
+      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "golem", "weapon": "orb", "scale": 1.06, "sigil": 8, "sprite": "graven_watcher", "spriteBodyFraction": 0.47, "spriteFootFraction": 0.189 },
       "basic": {
         "id": "graven_watcher_basic", "name": "Scan", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.85 } ]
@@ -1297,7 +1297,7 @@
       "hp": 1470, "attack": 130, "defense": 75, "speed": 99,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.12,
-      "visual": { "primary": "6B6270", "secondary": "241F2B", "accent": "9C8FB0", "silhouette": "humanoid", "weapon": "greatsword", "scale": 1.06, "sigil": 6, "sprite": "forgotten_knight", "spriteStatus": "pending" },
+      "visual": { "primary": "6B6270", "secondary": "241F2B", "accent": "9C8FB0", "silhouette": "humanoid", "weapon": "greatsword", "scale": 1.06, "sigil": 6, "sprite": "forgotten_knight", "spriteBodyFraction": 0.482, "spriteFootFraction": 0.21 },
       "basic": {
         "id": "forgotten_knight_basic", "name": "Disciplined Cut", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.9 } ]
@@ -1317,7 +1317,7 @@
       "hp": 2060, "attack": 167, "defense": 86, "speed": 93,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12, "startEnergy": 15,
       "effectHit": 0.05, "effectResist": 0.18,
-      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "greatsword", "scale": 1.12, "sigil": 9, "sprite": "the_last_castellan", "spriteStatus": "pending" },
+      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "greatsword", "scale": 1.12, "sigil": 9, "sprite": "the_last_castellan", "spriteBodyFraction": 0.51, "spriteFootFraction": 0.197 },
       "basic": {
         "id": "the_last_castellan_basic", "name": "Castellan's Cut", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.9 } ]
@@ -1342,7 +1342,7 @@
       "hp": 2470, "attack": 229, "defense": 95, "speed": 89,
       "critChance": 0.12, "critDamage": 1.7, "growth": 0.12, "startEnergy": 20,
       "effectHit": 0.15, "effectResist": 0.20,
-      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "golem", "weapon": "orb", "scale": 1.2, "sigil": 13, "sprite": "the_archivist", "spriteStatus": "pending" },
+      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "golem", "weapon": "orb", "scale": 1.2, "sigil": 13, "sprite": "the_archivist", "spriteBodyFraction": 0.49, "spriteFootFraction": 0.197 },
       "basic": {
         "id": "the_archivist_basic", "name": "Index", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "AllEnemies", "power": 0.62 } ]
@@ -1367,7 +1367,7 @@
       "hp": 800, "attack": 128, "defense": 39, "speed": 116,
       "critChance": 0.14, "critDamage": 1.55, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 16, "sprite": "border_wolf", "spriteStatus": "pending" },
+      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 16, "sprite": "border_wolf", "spriteBodyFraction": 0.359, "spriteFootFraction": 0.202 },
       "basic": {
         "id": "border_wolf_basic", "name": "Bite", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "LowestHpEnemy", "power": 1.0 } ]
@@ -1383,7 +1383,7 @@
       "hp": 750, "attack": 128, "defense": 36, "speed": 124,
       "critChance": 0.15, "critDamage": 1.6, "growth": 0.12,
       "effectHit": 0.10, "effectResist": 0.05,
-      "visual": { "primary": "3E7E96", "secondary": "16262E", "accent": "9BE0F0", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 12, "sprite": "carrion_hyena", "spriteStatus": "pending" },
+      "visual": { "primary": "3E7E96", "secondary": "16262E", "accent": "9BE0F0", "silhouette": "beast", "weapon": "claws", "scale": 0.95, "sigil": 12, "sprite": "carrion_hyena", "spriteBodyFraction": 0.364, "spriteFootFraction": 0.21 },
       "basic": {
         "id": "carrion_hyena_basic", "name": "Scavenge", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "LowestHpEnemy", "power": 0.95 } ]
@@ -1402,7 +1402,7 @@
       "hp": 950, "attack": 113, "defense": 55, "speed": 100,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "spear", "scale": 0.95, "sigil": 9, "sprite": "border_levy", "spriteStatus": "pending" },
+      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "spear", "scale": 0.95, "sigil": 9, "sprite": "border_levy", "spriteBodyFraction": 0.402, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "border_levy_basic", "name": "Conscript Jab", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 1.0 } ]
@@ -1421,7 +1421,7 @@
       "hp": 730, "attack": 135, "defense": 35, "speed": 105,
       "critChance": 0.12, "critDamage": 1.5, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "bow", "scale": 0.95, "sigil": 9, "sprite": "border_scout", "spriteStatus": "pending" },
+      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "bow", "scale": 0.95, "sigil": 9, "sprite": "border_scout", "spriteBodyFraction": 0.447, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "border_scout_basic", "name": "Scout Shot", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "RandomEnemy", "power": 0.95 } ]
@@ -1437,7 +1437,7 @@
       "hp": 1040, "attack": 92, "defense": 72, "speed": 92,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.13,
-      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "sword", "scale": 0.95, "sigil": 9, "sprite": "ironshield_soldier", "spriteStatus": "pending" },
+      "visual": { "primary": "7A8F3C", "secondary": "23301A", "accent": "C6E86B", "silhouette": "humanoid", "weapon": "sword", "scale": 0.95, "sigil": 9, "sprite": "ironshield_soldier", "spriteBodyFraction": 0.429, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "ironshield_soldier_basic", "name": "Shield Bash", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.85 } ]
@@ -1457,7 +1457,7 @@
       "hp": 770, "attack": 125, "defense": 37, "speed": 111,
       "critChance": 0.12, "critDamage": 1.5, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "bow", "scale": 0.95, "sigil": 16, "sprite": "ironshield_arbalist", "spriteStatus": "pending" },
+      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "bow", "scale": 0.95, "sigil": 16, "sprite": "ironshield_arbalist", "spriteBodyFraction": 0.422, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "ironshield_arbalist_basic", "name": "Arbalest Bolt", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "RandomEnemy", "power": 0.95 } ]
@@ -1473,7 +1473,7 @@
       "hp": 780, "attack": 131, "defense": 41, "speed": 112,
       "critChance": 0.14, "critDamage": 1.55, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.05,
-      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "sword", "scale": 0.95, "sigil": 7, "sprite": "freeblade_raider", "spriteStatus": "pending" },
+      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "sword", "scale": 0.95, "sigil": 7, "sprite": "freeblade_raider", "spriteBodyFraction": 0.414, "spriteFootFraction": 0.215 },
       "basic": {
         "id": "freeblade_raider_basic", "name": "Slash", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 1.0 } ]
@@ -1492,7 +1492,7 @@
       "hp": 720, "attack": 112, "defense": 40, "speed": 114,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.15, "effectResist": 0.05,
-      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "humanoid", "weapon": "dagger", "scale": 0.95, "sigil": 8, "sprite": "freeblade_skirmisher", "spriteStatus": "pending" },
+      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "humanoid", "weapon": "dagger", "scale": 0.95, "sigil": 8, "sprite": "freeblade_skirmisher", "spriteBodyFraction": 0.429, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "freeblade_skirmisher_basic", "name": "Thrown Knife", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "RandomEnemy", "power": 0.9 } ]
@@ -1511,7 +1511,7 @@
       "hp": 1390, "attack": 139, "defense": 77, "speed": 99,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.12,
-      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "humanoid", "weapon": "hammer", "scale": 1.06, "sigil": 8, "sprite": "war_chaplain", "spriteStatus": "pending" },
+      "visual": { "primary": "9FB7C9", "secondary": "2C3742", "accent": "E8F3FF", "silhouette": "humanoid", "weapon": "hammer", "scale": 1.06, "sigil": 8, "sprite": "war_chaplain", "spriteBodyFraction": 0.429, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "war_chaplain_basic", "name": "Blessed Mace", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.9 } ]
@@ -1531,7 +1531,7 @@
       "hp": 1100, "attack": 167, "defense": 52, "speed": 120,
       "critChance": 0.15, "critDamage": 1.6, "growth": 0.12,
       "effectHit": 0.10, "effectResist": 0.12,
-      "visual": { "primary": "6B6270", "secondary": "241F2B", "accent": "9C8FB0", "silhouette": "humanoid", "weapon": "dagger", "scale": 1.06, "sigil": 6, "sprite": "oathbreaker", "spriteStatus": "pending" },
+      "visual": { "primary": "6B6270", "secondary": "241F2B", "accent": "9C8FB0", "silhouette": "humanoid", "weapon": "dagger", "scale": 1.06, "sigil": 6, "sprite": "oathbreaker", "spriteBodyFraction": 0.429, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "oathbreaker_basic", "name": "Turncoat Strike", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "LowestHpEnemy", "power": 0.95 } ]
@@ -1550,7 +1550,7 @@
       "hp": 1560, "attack": 155, "defense": 79, "speed": 92,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.12,
-      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "greatsword", "scale": 1.06, "sigil": 16, "sprite": "ironshield_justicar", "spriteStatus": "pending" },
+      "visual": { "primary": "F5E08A", "secondary": "2E2A1A", "accent": "FFF6D0", "silhouette": "humanoid", "weapon": "greatsword", "scale": 1.06, "sigil": 16, "sprite": "ironshield_justicar", "spriteBodyFraction": 0.457, "spriteFootFraction": 0.22 },
       "basic": {
         "id": "ironshield_justicar_basic", "name": "Judgement", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 1.0 } ]
@@ -1569,7 +1569,7 @@
       "hp": 1240, "attack": 180, "defense": 59, "speed": 106,
       "critChance": 0.14, "critDamage": 1.55, "growth": 0.12,
       "effectHit": 0.05, "effectResist": 0.12,
-      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "greatsword", "scale": 1.06, "sigil": 7, "sprite": "freeblade_reaver", "spriteStatus": "pending" },
+      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "greatsword", "scale": 1.06, "sigil": 7, "sprite": "freeblade_reaver", "spriteBodyFraction": 0.444, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "freeblade_reaver_basic", "name": "Reave", "vfx": "slash",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 1.0 } ]
@@ -1588,7 +1588,7 @@
       "hp": 1950, "attack": 176, "defense": 88, "speed": 97,
       "critChance": 0.07, "critDamage": 1.45, "growth": 0.12, "startEnergy": 15,
       "effectHit": 0.05, "effectResist": 0.18,
-      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "spear", "scale": 1.12, "sigil": 7, "sprite": "the_standard_bearer", "spriteStatus": "pending" },
+      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "spear", "scale": 1.12, "sigil": 7, "sprite": "the_standard_bearer", "spriteBodyFraction": 0.616, "spriteFootFraction": 0.215 },
       "basic": {
         "id": "the_standard_bearer_basic", "name": "Banner Pole", "vfx": "impact",
         "effects": [ { "kind": "Damage", "target": "FrontEnemy", "power": 0.9 } ]
@@ -1613,7 +1613,7 @@
       "hp": 2610, "attack": 232, "defense": 97, "speed": 92,
       "critChance": 0.12, "critDamage": 1.7, "growth": 0.12, "startEnergy": 20,
       "effectHit": 0.15, "effectResist": 0.20,
-      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "staff", "scale": 1.2, "sigil": 13, "sprite": "the_peacemaker", "spriteStatus": "pending" },
+      "visual": { "primary": "E05C2A", "secondary": "3A1B14", "accent": "FFCC66", "silhouette": "humanoid", "weapon": "staff", "scale": 1.2, "sigil": 13, "sprite": "the_peacemaker", "spriteBodyFraction": 0.5, "spriteFootFraction": 0.217 },
       "basic": {
         "id": "the_peacemaker_basic", "name": "Mediation", "vfx": "bolt",
         "effects": [ { "kind": "Damage", "target": "AllEnemies", "power": 0.62 } ]
