@@ -94,6 +94,8 @@ namespace Emberfall.EditorTools
         private static readonly Color Ember = new Color(1f, 0.55f, 0.22f, 1f);
         private static readonly Color Bone = new Color(0.93f, 0.88f, 0.82f, 1f);
         private static readonly Color Shadow = new Color(0.035f, 0.028f, 0.04f, 1f);
+        // V6 contact shadow under the drawn figures (the numbers of UnitRig's, see Sprite2D.WithShadow).
+        private const float ShadowAlpha = UnitRig.ContactAlpha, ShadowSpriteShare = 0.6f, ShadowFloorForeshorten = 0.47f;
 
         public bool Done;
         public int Written;
@@ -467,6 +469,7 @@ namespace Emberfall.EditorTools
                 Sprite2D rim = Sprite2D.Make(def, _heroLayer, FigureHeight * 1.035f);
                 Sprite2D s = Sprite2D.Make(def, _heroLayer, FigureHeight);
                 if (s == null || rim == null) continue;
+                s.WithShadow();
                 s.Home = new Vector2(IntroX(i), FeetY);
                 s.Order = i;
                 rim.Home = s.Home + new Vector2(-5f, -3f);
@@ -490,6 +493,7 @@ namespace Emberfall.EditorTools
                 _wall.Add(s);
                 // The same hero standing, drawn just above its fallen self: the rise crossfades from one to the other in the dark.
                 Sprite2D up = Sprite2D.Make(def, _wallLayer, wallH[i]);
+                up.WithShadow();
                 up.Home = wallAt[i];
                 up.Order = i;
                 _wallUp.Add(up);
@@ -506,6 +510,7 @@ namespace Emberfall.EditorTools
             if (boss != null) _hookShape = Sprite2D.MakeFor(boss.Visual.Sprite, _hookLayer, 700f, EnemyDrawnFacingRight, false);
             _hookHeroRim = Sprite2D.Make(content.GetHero(Squad[0]), _hookLayer, 430f * 1.035f);
             _hookHero = Sprite2D.Make(content.GetHero(Squad[0]), _hookLayer, 430f);
+            if (_hookHero != null) _hookHero.WithShadow();
             if (_hookShape != null) { _hookShape.Home = new Vector2(430f, -430f); _hookShapeRim.Home = new Vector2(430f, -434f); }
             if (_hookHero != null) { _hookHero.Home = new Vector2(-470f, -400f); _hookHeroRim.Home = new Vector2(-476f, -403f); }
             Debug.Log("CINEMATIC: intro heroes " + _intro.Count + ", wall heroes " + _wall.Count + ", shape " + (_shape != null)
@@ -1719,6 +1724,9 @@ namespace Emberfall.EditorTools
             private bool _flip;
             private float _scale;
             private float _foot;
+            private float _height;
+            private RectTransform _shadowRt;
+            private RawImage _shadow;
             private readonly Dictionary<string, SpriteAnimClip> _clips = new Dictionary<string, SpriteAnimClip>();
 
             /// <summary>A squad figure, always turned to the right (toward the enemy side of the frame).</summary>
@@ -1744,6 +1752,7 @@ namespace Emberfall.EditorTools
                           + (facingRight ? "right" : "left") + (s._flip ? " (mirrored)" : " (as drawn)"));
                 HeroIdleFit.Margins m;
                 float body = HeroIdleFit.TryGet(sprite, out m) ? Mathf.Clamp(1f - m.Top - m.Bottom, 0.3f, 1f) : 0.72f;
+                s._height = figureHeight;
                 s._scale = figureHeight / (idle.FrameHeight * body);
                 s._foot = idle.FootFraction >= 0f ? idle.FootFraction : 0.2f;
                 GameObject go = new GameObject("Figure " + sprite);
@@ -1784,11 +1793,44 @@ namespace Emberfall.EditorTools
                 Rt.pivot = new Vector2(0.5f, c.FootFraction >= 0f ? c.FootFraction : _foot);
             }
 
+            /// <summary>V6: the battle's contact shadow (UnitRig.BuildShadow, GROUNDING-MAPS) under a standing figure: a soft dark ellipse at the
+            /// foot point, drawn just behind the figure, alpha 0.40, about 0.6 of the sprite's width held between 0.55 and 1.0 of the figure
+            /// height, 0.80 as deep as it is wide and no deeper than 0.44 of the height, then flattened by the 0.47 the battle camera's
+            /// three-quarter view gives a floor quad so it reads about 3 to 1. It follows the figure's position and alpha from Tint.</summary>
+            public Sprite2D WithShadow()
+            {
+                GameObject go = new GameObject("Contact shadow " + _sprite);
+                _shadowRt = go.AddComponent<RectTransform>();
+                _shadowRt.SetParent(Rt.parent, false);
+                _shadowRt.anchorMin = new Vector2(0.5f, 0.5f);
+                _shadowRt.anchorMax = new Vector2(0.5f, 0.5f);
+                _shadowRt.SetSiblingIndex(Rt.GetSiblingIndex());
+                _shadow = go.AddComponent<RawImage>();
+                _shadow.raycastTarget = false;
+                _shadow.texture = BattleAssets.ContactShadow;
+                float w = Mathf.Clamp(Rt.sizeDelta.x * ShadowSpriteShare, _height * 0.55f, _height * 1.0f);
+                float d = Mathf.Min(w * 0.80f, _height * 0.44f) * ShadowFloorForeshorten;
+                _shadowRt.sizeDelta = new Vector2(w, d);
+                _shadowRt.pivot = new Vector2(0.5f, 0.5f);
+                _shadow.gameObject.SetActive(false);
+                return this;
+            }
+
+            private void SyncShadow(float alpha)
+            {
+                if (_shadow == null) return;
+                _shadowRt.anchoredPosition = Rt.anchoredPosition;
+                _shadowRt.localScale = Rt.localScale;
+                _shadow.color = new Color(0f, 0f, 0f, ShadowAlpha * Mathf.Clamp01(alpha));
+                _shadow.gameObject.SetActive(alpha > 0.001f);
+            }
+
             /// <summary>light 0 is a black silhouette, 1 the painted figure.</summary>
             public void Tint(float light, float alpha)
             {
                 Img.color = new Color(light, light * 0.97f + 0.0f, light * 0.94f, alpha);
                 Img.gameObject.SetActive(alpha > 0.001f);
+                SyncShadow(alpha);
             }
 
             public void Silhouette(float alpha, float glow)
