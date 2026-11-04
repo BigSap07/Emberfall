@@ -108,7 +108,7 @@ namespace Emberfall.Trailer
         private static readonly string[] Squad71 = { "kael_the_unyielding", "kiva_the_forsaken_oath", "hale_the_relentless_hunter", "marrow_the_irrevocable_vow", "seraphine_the_closed_volume" };
         private static readonly string[] Squad72 = { "rovan_the_adaptive_commander", "vaelis_the_unfixed_blade", "talren_the_wayfinder", "nereia_the_field_medic", "rheia_the_revision_scribe" };
         private static readonly string[] Squad73 = { "brenna_the_remaining_wall", "sylven_the_unfading_blade", "edrin_the_distant_bell", "isara_the_second_chance", "elyra_the_patient_warden" };
-        private static readonly string[] Squad74 = { "celen_the_open_hand", "dahlia_the_wayward_hymn", "zella_the_slow_argument", "merek_the_sequence_thief", "oris_the_unwritten_path" };
+        private static readonly string[] Squad74 = { "aeron_the_unbroken_stride", "dahlia_the_wayward_hymn", "zella_the_slow_argument", "merek_the_sequence_thief", "oris_the_unwritten_path" };
         private static readonly string[] Squad75 = { "darian_the_hidden_bulwark", "velis_the_hollow_vow", "nysera_the_missing_arrow", "cyrra_the_burden_bearer", "mireth_the_erased_name" };
         private static readonly string[] Squad76 = { "caldus_the_appointed_guard", "isolde_the_slow_fading", "arden_the_precise_measure", "aminah_the_true_measure", "altheon_the_first_witness" };
 
@@ -191,7 +191,9 @@ namespace Emberfall.Trailer
             add(G7("7.6", "ch5_11", Squad76, MomentKind.Skill, 1.6f, 2.0f, 4, 0.7f));
             // 7.1 and 7.4 lost a hero by round 4 in every attempt at level 0.7 (the five-hero gate), so they climb the level per attempt.
             d["7.1"].Levels = new[] { 0.7f, 0.8f, 0.9f, 1f, 1f };
-            d["7.4"].Levels = new[] { 0.7f, 0.8f, 0.9f, 1f, 1f };
+            d["7.4"].Levels = new[] { 1f, 1f, 1f, 1f, 1f };
+            // 7.4: the front hero fell before the clip in all ten attempts at any hero level, so the enemies of this trailer copy get weaker per attempt.
+            d["7.4"].EnemyBonus = new[] { -2, -4, -6, -8, -10 };
             return d;
         }
 
@@ -864,7 +866,7 @@ namespace Emberfall.Trailer
             for (int i = 0; i < stage.Enemies.Count; i++)
             {
                 EnemySpawn src = stage.Enemies[i];
-                EnemySpawn e = new EnemySpawn { EnemyId = src.EnemyId, Level = src.Level + enemyBonus };
+                EnemySpawn e = new EnemySpawn { EnemyId = src.EnemyId, Level = Mathf.Max(1, src.Level + enemyBonus) };
                 if (e.EnemyId == "wild_bear") { e.EnemyId = "hollowed_guard"; TLog("trailer copy of " + stage.Id + ": wild_bear replaced by hollowed_guard (level " + e.Level + ")"); }
                 copy.Enemies.Add(e);
             }
