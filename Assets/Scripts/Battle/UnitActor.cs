@@ -488,7 +488,7 @@ namespace Emberfall.Battle
                 if (Rig.Shadow != null)
                 {
                     float shrink = 1f - k;
-                    Rig.Shadow.localScale = new Vector3(UnitRig.ShadowWidth * shrink, UnitRig.ShadowDepth * shrink, 1f);
+                    Rig.Shadow.localScale = new Vector3(Rig.ShadowScale.x * shrink, Rig.ShadowScale.y * shrink, 1f);
                 }
                 yield return null;
             }
@@ -532,7 +532,7 @@ namespace Emberfall.Battle
                 // Same shrink-with-fade the generic tumble above already does, so the shadow
                 // doesn't sit there full-size under a character that has otherwise vanished.
                 if (Rig.Shadow != null)
-                    Rig.Shadow.localScale = new Vector3(UnitRig.ShadowWidth * shrink, UnitRig.ShadowDepth * shrink, 1f);
+                    Rig.Shadow.localScale = new Vector3(Rig.ShadowScale.x * shrink, Rig.ShadowScale.y * shrink, 1f);
                 yield return null;
             }
 

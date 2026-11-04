@@ -4256,7 +4256,14 @@ namespace Emberfall.EditorTools
                         FieldLine(app.Session, WaveLine);
                     }
                     string asked = SessionState.GetString(BattleStageKey, "");
+                    // Screen:Battle=<stage>+env_<id>+five fights the stage on another backdrop (capture only; the loaded
+                    // content is re-read every play session, so the change is gone with it). It is how the generated
+                    // backdrops (proving, deep, tidal, coast) are shot without playing the mode that owns them.
+                    string envAsked = "";
+                    int envAt = asked.IndexOf("+env_", StringComparison.Ordinal);
+                    if (envAt >= 0) { envAsked = asked.Substring(envAt + 5); asked = asked.Substring(0, envAt); }
                     StageDef next = asked.Length > 0 ? app.Session.Content.GetStage(asked) : app.Session.NextStage;
+                    if (next != null && envAsked.Length > 0) next.Environment = envAsked;
                     if (next == null)
                     {
                         Debug.LogWarning("PlayModeScreenshot: no campaign stage to fight"
@@ -6068,7 +6075,14 @@ namespace Emberfall.EditorTools
                 case 1:
                     if (clock - _roundTripAt < MapHold) return;
                     string asked = SessionState.GetString(BattleStageKey, "");
+                    // Screen:Battle=<stage>+env_<id>+five fights the stage on another backdrop (capture only; the loaded
+                    // content is re-read every play session, so the change is gone with it). It is how the generated
+                    // backdrops (proving, deep, tidal, coast) are shot without playing the mode that owns them.
+                    string envAsked = "";
+                    int envAt = asked.IndexOf("+env_", StringComparison.Ordinal);
+                    if (envAt >= 0) { envAsked = asked.Substring(envAt + 5); asked = asked.Substring(0, envAt); }
                     StageDef next = asked.Length > 0 ? app.Session.Content.GetStage(asked) : app.Session.NextStage;
+                    if (next != null && envAsked.Length > 0) next.Environment = envAsked;
                     if (next == null)
                     {
                         Debug.LogWarning("PlayModeScreenshot: no campaign stage to fight, skipping AudioRoundTrip.");
