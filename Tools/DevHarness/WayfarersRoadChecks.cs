@@ -231,6 +231,9 @@ namespace Emberfall.DevHarness
             for (int i = 0; shown && i < view.Tiers.Count; i++) if (view.Tiers[i].Line.Length == 0) shown = false;
             Check(shown && view.Reached == 0 && !view.Tiers[0].CanClaim,
                   "EVERY REWARD IS SHOWN UP FRONT: a player with no points sees all 30 tiers and what each pays, none claimable");
+            string idle = view.Tiers[0].Detail;
+            Check(idle.EndsWith(" Lilies", StringComparison.Ordinal) && !idle.Contains("Wishing"),
+                  "PG1: an hourglass tile states its yield with the short name, so the line fits under its card (" + idle + ")");
 
             // The refusals leave the save untouched.
             string before = PassSnapshot(s);

@@ -241,7 +241,7 @@ namespace Emberfall.Core.Progression
             if (d.Kind == PassRewardKind.Hourglass)
             {
                 IdleReport y = session.IdleYield((long)Math.Round(d.Amount * 3600.0));
-                return "= " + y.Gold + " Gold, " + y.Shards + " Wishing Lilies";
+                return "= " + y.Gold + " Gold, " + y.Shards + " Lilies";
             }
             if (d.Kind == PassRewardKind.Dust) return "= " + (long)Math.Round(d.Amount * DustPerSweep(session)) + " Dust";
             return "";
