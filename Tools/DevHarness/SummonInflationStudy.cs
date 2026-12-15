@@ -92,6 +92,38 @@ namespace Emberfall.DevHarness
                      + (Fmt((float)(100.0 * (anchorSummons * cost) / (s.IdleShardsPerHour * 20.0 + SweepShards(db, s.GlobalIndex)))) + "%").PadLeft(40));
             }
             Line("");
+            SummonInflationPg2(db, p5, frontiers);
+        }
+
+        /// <summary>PG2's two switches forced on: the price is the game's own (GameSession.SummonCost with the
+        /// chapter cleared) and a sweep pays Stones, so repeat clears add no Lilies.</summary>
+        private static void SummonInflationPg2(ContentDatabase db, double p5, string[] frontiers)
+        {
+            bool stonesWas = SweepStonesSwitch.Enabled, curveWas = SummonCostCurveSwitch.Enabled;
+            SweepStonesSwitch.Enabled = true;
+            SummonCostCurveSwitch.Enabled = true;
+            Line("  WITH PG2's SWITCHES ON (price by chapter; repeat clears pay Stones, so a sweeper's Lilies are the idle player's)");
+            Line("  frontier  cost  idleSh/day  daysPer5star  sweeper's Stones/day");
+            double worst = 0.0;
+            for (int f = 0; f < frontiers.Length; f++)
+            {
+                StageDef s = RelicStageByCode(db, frontiers[f]);
+                if (s == null) continue;
+                int cost = PG2Session(db, s.ChapterNumber).SummonCost;
+                double idle = s.IdleShardsPerHour * 20.0;
+                double days = 1.0 / (idle / cost * p5);
+                worst = Math.Max(worst, days);
+                double stones = 0.0;
+                for (int i = s.GlobalIndex, taken = 0; i >= 0 && taken < CommittedSweeps; i--, taken++)
+                    stones += db.AllStages[i].RewardStones * (double)db.Balance.RepeatFullClearsPerDay;
+                Line("  " + frontiers[f].PadRight(8) + cost.ToString().PadLeft(6) + Fmt((float)idle).PadLeft(12)
+                     + days.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).PadLeft(14) + Fmt((float)stones).PadLeft(22));
+            }
+            Line("  Slowest chapter end: " + worst.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+                 + " days per random 5-star (PG2 asks for at most 2.7 at every chapter end).");
+            Line("");
+            SweepStonesSwitch.Enabled = stonesWas;
+            SummonCostCurveSwitch.Enabled = curveWas;
         }
 
         /// <summary>Shards a day from a committed player's repeat clears: the 12 highest stages up to the

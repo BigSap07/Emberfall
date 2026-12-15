@@ -147,6 +147,10 @@ namespace Emberfall.Core.Session
         /// cap, both by design - see GameSession.RelicDustForRepeatClear.</summary>
         public int RelicDust;
 
+        /// <summary>Recollection Stones this win paid (SweepStonesSwitch). Zero on a first clear, past the
+        /// repeat cap and with the switch off.</summary>
+        public int Stones;
+
         /// <summary>
         /// The armor piece this win dropped, or null. Null is the common case - the drop is a roll
         /// against ArmorConfig.DropChance - and null is also what a repeat-capped clear always
@@ -1328,6 +1332,13 @@ namespace Emberfall.Core.Session
             int gold = stage.RewardGold + (firstClear ? stage.FirstClearGold : 0);
             int shards = stage.RewardShards + (firstClear ? stage.FirstClearShards : 0);
             int accountXp = stage.RewardAccountXp;
+            // PG2: with SweepStonesSwitch on, a repeat clear pays the stage's Recollection Stones instead of its Lilies.
+            int stones = 0;
+            if (!firstClear && SweepStonesSwitch.Enabled)
+            {
+                stones = stage.RewardStones;
+                shards = 0;
+            }
             if (firstClear)
             {
                 gold = Math.Max(0, gold - dripGoldPaid);
@@ -1361,6 +1372,7 @@ namespace Emberfall.Core.Session
                     shards = (int)Math.Floor(shards * (double)floor);
                     accountXp = (int)Math.Floor(accountXp * (double)floor);
                     relicDust = (int)Math.Floor(relicDust * (double)floor);
+                    stones = (int)Math.Floor(stones * (double)floor);
                     rewards.RepeatCapped = true;
                 }
                 else
@@ -1373,10 +1385,12 @@ namespace Emberfall.Core.Session
             rewards.Shards = shards;
             rewards.AccountXp = accountXp;
             rewards.RelicDust = relicDust;
+            rewards.Stones = stones;
 
             Profile.Gold += rewards.Gold;
             Profile.Shards += rewards.Shards;
             Profile.RelicDust += rewards.RelicDust;
+            Profile.Coda += rewards.Stones;
             Profile.TotalBattlesWon++;
             if (!rewards.RepeatCapped) OrderEvent(OrderKind.Stage, 1, nowUnix);
             if (!rewards.RepeatCapped) LiveEvents.RecordStageWin(this, nowUnix);
@@ -2716,25 +2730,38 @@ namespace Emberfall.Core.Session
 
         // ------------------------------------------------------------------ summoning
 
+        /// <summary>What a summon costs now: with SummonCostCurveSwitch on, the price of the chapter of the furthest
+        /// cleared stage (chapter 1 before any clear), else the flat balance price.</summary>
+        public int SummonCost
+        {
+            get
+            {
+                if (!SummonCostCurveSwitch.Enabled) return Balance.SummonCost;
+                StageDef furthest = FurthestClearedStage;
+                return Balance.SummonCostForChapter(furthest != null ? furthest.ChapterNumber : 1);
+            }
+        }
+
         public bool CanSummon
         {
-            get { return Profile.FreeShards >= Balance.SummonCost; }
+            get { return Profile.FreeShards >= SummonCost; }
         }
 
         public SummonOutcome Summon(int seed, long nowUnix)
         {
             SummonOutcome outcome = new SummonOutcome();
             // A summon is a gamble: it spends FREE Shards only, never the Sealed part of the purse.
-            if (Profile.FreeShards < Balance.SummonCost)
+            int cost = SummonCost;
+            if (Profile.FreeShards < cost)
             {
-                outcome.Message = Profile.Shards >= Balance.SummonCost
+                outcome.Message = Profile.Shards >= cost
                     ? "Sealed Lilies never enter a summon."
                     : "Not enough Wishing Lilies.";
                 return outcome;
             }
 
-            Profile.Shards -= Balance.SummonCost;
-            outcome.CostPaid = Balance.SummonCost;
+            Profile.Shards -= cost;
+            outcome.CostPaid = cost;
             Profile.TotalSummons++;
 
             DeterministicRng rng = new DeterministicRng(seed);
@@ -2745,7 +2772,7 @@ namespace Emberfall.Core.Session
             if (pulled == null) pulled = RollHero(rng);
             if (pulled == null)
             {
-                Profile.Shards += Balance.SummonCost; // refund, content is broken
+                Profile.Shards += cost; // refund, content is broken
                 outcome.Message = "The rift is empty - no hero content loaded.";
                 return outcome;
             }

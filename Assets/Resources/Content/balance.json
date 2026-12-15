@@ -139,6 +139,7 @@
   "relicMythicShopPrice": 2400,
 
   "summonCost": 120,
+  "summonCostByChapter": [120, 120, 200, 300, 410, 530],
   // SUMMON RATES, PLACEHOLDERS. Relative weights per star tier, read by GameSession.RollHero and
   // printed as percentages on the Rift; they sum to 100 here only so each one reads as its own
   // percentage. These are the numbers to change: nothing in code restates them. They replace a

@@ -65,7 +65,7 @@ namespace Emberfall.UI
             app.Audio.Victory();
             app.Notify(rewards.RepeatCapped
                 ? "Swept " + stage.Name + ". Daily repeat cap reached, no spoils."
-                : "Swept " + stage.Name + ".  +" + rewards.Gold + "g  +" + rewards.Shards + " lilies");
+                : "Swept " + stage.Name + ".  +" + rewards.Gold + "g  +" + (rewards.Stones > 0 ? rewards.Stones + " stones" : rewards.Shards + " lilies"));
             app.RefreshHud();
         }
 

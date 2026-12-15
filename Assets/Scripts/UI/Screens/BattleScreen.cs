@@ -3049,7 +3049,10 @@ namespace Emberfall.UI.Screens
             else if (rewards.RepeatCapped) AddRewardRow(list, "DAILY REPEAT CAP", "REACHED", UITheme.Warning);
             else AddRewardRow(list, "PAID REPEATS LEFT TODAY", rewards.RepeatClearsRemaining.ToString(), UITheme.TextMuted);
             AddRewardRow(list, "GOLD", "+" + rewards.Gold, UITheme.Gold);
-            AddRewardRow(list, "WISHING LILIES", "+" + rewards.Shards, UITheme.Shard);
+            // PG2: with the switch on, a repeat clear's purse is Recollection Stones, zero of them past the cap.
+            if (SweepStonesSwitch.Enabled && !rewards.FirstClear)
+                AddRewardRow(list, "RECOLLECTION STONES", "+" + rewards.Stones, UITheme.Coda);
+            else AddRewardRow(list, "WISHING LILIES", "+" + rewards.Shards, UITheme.Shard);
             AddRewardRow(list, "WAYFARER XP", "+" + rewards.AccountXp, UITheme.Shard);
             if (rewards.PlayerLevelsGained > 0)
                 AddRewardRow(list, "RANK UP", "+" + rewards.PlayerLevelsGained, UITheme.Success);

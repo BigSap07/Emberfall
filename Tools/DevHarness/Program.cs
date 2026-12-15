@@ -135,6 +135,7 @@ namespace Emberfall.DevHarness
                 }
                 if (args[i] == "--feel-days" && i + 1 < args.Length) { _feelDays = int.Parse(args[++i], CultureInfo.InvariantCulture); continue; }
                 if (args[i] == "--feel-only" && i + 1 < args.Length) { _feelOnly = args[++i]; continue; }
+                if (args[i] == "--pg2") { SweepStonesSwitch.Enabled = true; SummonCostCurveSwitch.Enabled = true; continue; }   // PG2's acceptance arm
                 if (args[i] == "--feel-ward" && i + 1 < args.Length) { FeelCurveTarget = float.Parse(args[++i], CultureInfo.InvariantCulture); continue; }
                 if (args[i] == "--daily-loop-fuse") { _loopCurveFuse = true; continue; }
                 if (args[i] == "--daily-loop-no-bench") { _loopCurveNoBench = true; continue; }
@@ -469,6 +470,7 @@ namespace Emberfall.DevHarness
             // R88: the trailer renders only when Screen:Cinematic is asked for, and the rollback (R88CinematicChecks.cs).
             CheckR88Cinematic(content, contentDir);
             CheckPG1Names(contentDir);
+            CheckPG2Summons(content, contentDir);
             // R83: a new player's first fifteen minutes walked headless, and the first run polish switch (R83FirstRunChecks.cs).
             CheckR83FirstRunWalk(content);
             CheckR83Polish(content, contentDir);

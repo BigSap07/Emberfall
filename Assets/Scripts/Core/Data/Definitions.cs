@@ -1876,6 +1876,8 @@ namespace Emberfall.Core.Data
         public List<EnemySpawn> Enemies = new List<EnemySpawn>();
         public int RewardGold = 100;
         public int RewardShards = 5;
+        /// <summary>Recollection Stones a repeat clear pays instead of Lilies while SweepStonesSwitch is on.</summary>
+        public int RewardStones;
         public int RewardAccountXp = 20;
         public int FirstClearGold = 200;
         public int FirstClearShards = 25;
@@ -1965,6 +1967,7 @@ namespace Emberfall.Core.Data
             s.Environment = j.GetString("environment", "ashen");
             s.RewardGold = j.GetInt("gold", 100);
             s.RewardShards = j.GetInt("shards", 5);
+            s.RewardStones = j.GetInt("stones", 0);
             s.RewardAccountXp = j.GetInt("accountXp", 20);
             s.FirstClearGold = j.GetInt("firstClearGold", s.RewardGold * 2);
             s.FirstClearShards = j.GetInt("firstClearShards", s.RewardShards * 5);
@@ -2767,6 +2770,15 @@ namespace Emberfall.Core.Data
 
         // summoning
         public int SummonCost = 120;
+        public List<int> SummonCostByChapter = new List<int>();
+
+        /// <summary>The summon cost of a chapter, from "summonCostByChapter"; a chapter past the table pays its
+        /// last price, and an empty table is the flat SummonCost.</summary>
+        public int SummonCostForChapter(int chapterNumber)
+        {
+            if (SummonCostByChapter.Count == 0) return SummonCost;
+            return SummonCostByChapter[Math.Min(Math.Max(1, chapterNumber), SummonCostByChapter.Count) - 1];
+        }
         public float SummonWeight1 = 0f;
         public float SummonWeight2 = 0f;
         public float SummonWeight3 = 62f;
@@ -2999,6 +3011,9 @@ namespace Emberfall.Core.Data
             b.RelicShopPrice = j.GetInt("relicShopPrice", b.RelicShopPrice);
             b.RelicMythicShopPrice = j.GetInt("relicMythicShopPrice", b.RelicMythicShopPrice);
             b.SummonCost = j.GetInt("summonCost", b.SummonCost);
+            List<JsonValue> summonCosts = j.GetList("summonCostByChapter");
+            if (summonCosts != null)
+                for (int i = 0; i < summonCosts.Count; i++) b.SummonCostByChapter.Add(summonCosts[i].AsInt(b.SummonCost));
             b.SummonWeight1 = j.GetFloat("summonWeight1", b.SummonWeight1);
             b.SummonWeight2 = j.GetFloat("summonWeight2", b.SummonWeight2);
             b.SummonWeight3 = j.GetFloat("summonWeight3", b.SummonWeight3);

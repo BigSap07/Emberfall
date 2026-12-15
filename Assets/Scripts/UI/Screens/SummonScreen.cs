@@ -368,7 +368,7 @@ namespace Emberfall.UI.Screens
             long now = TimeUtil.NowUnix();
             _currencies.Refresh(App.Session, now);
 
-            long unit = App.Session.Balance.SummonCost;
+            long unit = App.Session.SummonCost;
             long shards = App.Session.Profile.FreeShards;   // Sealed Shards never enter a summon
 
             RefreshPullButton(_pullOne, unit, shards);
@@ -500,7 +500,7 @@ namespace Emberfall.UI.Screens
         {
             if (_busy) return;
 
-            long unit = App.Session.Balance.SummonCost;
+            long unit = App.Session.SummonCost;
             long cost = unit * count;
             if (App.Session.Profile.FreeShards < cost)
             {

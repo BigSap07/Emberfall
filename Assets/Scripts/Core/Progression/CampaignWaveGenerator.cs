@@ -98,6 +98,7 @@ namespace Emberfall.Core.Progression
             s.Environment = stage.Environment;
             s.RewardGold = stage.RewardGold;
             s.RewardShards = stage.RewardShards;
+            s.RewardStones = stage.RewardStones;
             s.RewardAccountXp = stage.RewardAccountXp;
             s.FirstClearGold = stage.FirstClearGold;
             s.FirstClearShards = stage.FirstClearShards;

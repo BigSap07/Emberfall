@@ -1064,7 +1064,7 @@ namespace Emberfall.Core.Progression
             double total = b.SummonWeight1 + b.SummonWeight2 + b.SummonWeight3 + b.SummonWeight4 + b.SummonWeight5;
             if (total <= 0.0 || b.SummonWeight5 <= 0.0) return 0.0;
             double shardsPerDay = session.IdleShardsPerHour * IdleDayHours(session);
-            double summonsPerDay = shardsPerDay / Math.Max(1, b.SummonCost);
+            double summonsPerDay = shardsPerDay / Math.Max(1, session.SummonCost);
             double rate = b.SummonWeight5 / total;
             return summonsPerDay * rate <= 0.0 ? 0.0 : 1.0 / (summonsPerDay * rate);
         }
