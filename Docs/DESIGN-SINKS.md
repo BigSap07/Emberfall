@@ -20,8 +20,8 @@ Both sit behind one flag. It shipped OFF; R19 turned it ON by default so the Sto
 Nothing bought with money may enter a random mechanic. These shops sell for **earned currency only**
 (Valor and Coda come from play, never from a purchase) and they sell **nothing random**. Every item is
 fixed. There is no roll, no pull, no pity counter, no shuffle. `kind` in `sinks.json` is a closed set of
-four: `armor`, `brand`, `echo`, `heroCopy`. An unknown kind is dropped with a warning, so a random item
-cannot be written into the file by accident. `CheckSinksNothingRandom` reads the sink source files and
+four: `armor`, `brand`, `echo`, `heroCopy`. No shipped item is an `echo` (see **The Echo was removed**). An
+unknown kind is dropped with a warning, so a random item cannot be written into the file by accident. `CheckSinksNothingRandom` reads the sink source files and
 fails on any random call.
 
 ## What each shop sells
@@ -30,7 +30,6 @@ fails on any random call.
 |---|---|---|---|
 | Armory | Six Honed armor presets, one per slot | 6 each | 3 a month, shared by all six |
 | Armory | Brand, +1 Proving attempt | 0.25 | 3 a day |
-| Armory | Echo, +1 Recital attempt | 1 | 1 a day |
 | Armory | One copy of a four-star hero the player picks (14 listed) | 12 | 1 a month |
 | Archive | One copy of a four-star hero the player picks (12 listed) | 12 | 1 a month |
 
@@ -40,9 +39,8 @@ fails on any random call.
   aspects rotate so no preset completes an attunement set alone. Stat values sit inside `armor.json`'s
   ranges, and `LoadSinks` drops a preset that does not, so a preset is never better than a roll could
   have been. The shop never calls `ArmorRoller`.
-- **Brand and Echo** each add one attempt to the bank through `AddProvingBrand` and `AddRecitalEcho` in
-  `GameSession`. Both refuse when the bank is full, keep the regeneration remainder, and never go above
-  the bank's size.
+- **Brand** adds one attempt to the bank through `AddProvingBrand` in `GameSession`. It refuses when the
+  bank is full, keeps the regeneration remainder, and never goes above the bank's size.
 - **Hero copies** go through `GrantHeroDirect`: a copy for an owned hero, a new hero otherwise. It
   touches no summon count, pity, Shards or Gold. The lists are explicit ids, four star heroes only,
   never a starting hero, and no hero is in both lists. No five-star is sold. A roster addition never
@@ -77,11 +75,11 @@ price is computed at display and at purchase from that one function, never store
 
 Armory (Valor), day = `5 x (30 + 2 x S)`:
 
-| Highest standing | One day | Armor (6 d) | Hero copy (12 d) | Brand (0.25 d) | Echo (1 d) |
-|---|---|---|---|---|---|
-| 0 | 150 | 900 | 1800 | 40 | 150 |
-| 10 | 250 | 1500 | 3000 | 65 | 250 |
-| 30 | 450 | 2700 | 5400 | 115 | 450 |
+| Highest standing | One day | Armor (6 d) | Hero copy (12 d) | Brand (0.25 d) |
+|---|---|---|---|---|
+| 0 | 150 | 900 | 1800 | 40 |
+| 10 | 250 | 1500 | 3000 | 65 |
+| 30 | 450 | 2700 | 5400 | 115 |
 
 Archive (Coda), day = `5 x (6 + F)`:
 
@@ -98,7 +96,6 @@ Archive (Coda), day = `5 x (6 + F)`:
 |---|---|---|---|
 | `armor` | the six presets | 3 | month |
 | `brand` | Brand | 3 | day |
-| `echo` | Echo | 1 | day |
 | `armoryHero` | Armory hero copy | 1 | month |
 | `archiveHero` | Archive hero copy | 1 | month |
 
@@ -109,12 +106,17 @@ Archive (Coda), day = `5 x (6 + F)`:
   and reopens nothing.
 - Items that share a cap key share one counter.
 
-## The Echo note
+## The Echo was removed (PG5, 2026-12-15)
 
-**The Echo is the one item that turns Valor into Gold, Shards and Dust.** An extra Recital attempt pays
-those. It is priced at a full day of Valor and capped at one a day so the leak stays small, but it is
-the one place the two economies touch. **R13 should review the Echo price.** Everything else the shops
-sell is inert against those three.
+The Armory (the Arena Shop on screen) sold an Echo, one Recital attempt for a day of Valor. It was the
+one item that turned Valor into Gold, Shards and Dust, because a Recital attempt pays those. The owner
+approved removing it (`DESIGN-PROGRESSION.md` section 2.10), so no shop item feeds those three now.
+Extra Proving attempts for Valor stay, three a day.
+
+- The `echo` kind, `GameSession.AddRecitalEcho` and the screen's card text stay in code. No shipped item
+  uses them, and the harness no longer exercises that buy path.
+- A save that bought an Echo keeps its `echo` day count. Nothing reads it.
+- There is no switch for this on its own. `SinksSwitch` still turns both shops off.
 
 ## The flag
 
@@ -183,11 +185,12 @@ included, for a shop change. `CheckSinksNotHashed` proves a price retune moves p
 
 `SinkChecks.cs` in `Tools/DevHarness`, wired by `CheckSinks`, listed in `Tools/build-check.ps1`:
 
-- `CheckSinksContent`: the shipped file loads clean, prices are positive multiples of 5, a corrupted
-  preset or a five-star in a list is dropped with a warning.
+- `CheckSinksContent`: the shipped file loads clean and sells no Echo, prices are positive multiples of 5, a
+  corrupted preset or a five-star in a list is dropped with a warning.
 - `CheckSinksPriceFormula`: the day formulas equal the real grants.
 - `CheckSinksBuyDeterministic`: two sessions, same buys, byte-identical saves.
-- `CheckSinksSpendsOnlyItsPurse`: only the shop's own purse falls, by exactly the price.
+- `CheckSinksSpendsOnlyItsPurse`: only the shop's own purse falls, by exactly the price, and no item adds a
+  Recital attempt.
 - `CheckSinksCaps`: day and month caps hold and reopen on the reward day boundary; a wound-back clock
   reopens nothing.
 - `CheckSinksBanks`: refuse when full, add exactly one, never above the bank's size.

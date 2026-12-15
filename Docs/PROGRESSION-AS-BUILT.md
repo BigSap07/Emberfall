@@ -210,9 +210,9 @@ reference (`Docs/STORE-PRICE-PROPOSAL.md`, `Docs/WALLS-OPTIONS.md`).
 | Fact | Value | Source |
 |---|---|---|
 | Price unit | days of purse income; Valor day = 5 x (30 + 2 x best standing); Coda day = 5 x (6 + best floor); rounded to 5 | `SinkPricing` |
-| Armory (Valor) | 6 Honed presets 6 d each (3 a month shared); Brand 0.25 d (3 a day); Echo 1 d (1 a day); 4-star copy 12 d (1 a month, 14 ids) | sinks.json |
+| Armory (Valor) | 6 Honed presets 6 d each (3 a month shared); Brand 0.25 d (3 a day); 4-star copy 12 d (1 a month, 14 ids) | sinks.json |
 | Archive (Coda) | 4-star copy 12 d (1 a month, 12 ids) | sinks.json |
-| Note | the Echo is the one item that turns Valor into Gold, Shards and Dust | `Docs/DESIGN-SINKS.md` |
+| Note | no Echo is sold (removed by PG5), so no item turns Valor into Gold, Shards or Dust | `Docs/DESIGN-SINKS.md` |
 | Wall chests | wall 1 h + 12 Slag x chapter; finale 3 h + 30 Slag x chapter | wall-chests.json |
 
 ## 18. Every currency
@@ -226,7 +226,7 @@ reference (`Docs/STORE-PRICE-PROPOSAL.md`, `Docs/WALLS-OPTIONS.md`).
 | Valor | Proving wins and losses | Armory, Road tiers | no |
 | Coda | Recital floors and Guardians | Archive, Road tiers | no |
 | Waymarks | Guild Path | guild tech rungs | no |
-| Echoes | time (4 h) and Armory | Recital entry | no |
+| Echoes | time (4 h) | Recital entry | no |
 | Brands | time (3 h) and Armory | Proving entry | no |
 | Hero copies | summons, selectors, Armory, Archive, contracts | ascension, conversion fodder | no |
 | Account XP | stage clears | nothing | no |
