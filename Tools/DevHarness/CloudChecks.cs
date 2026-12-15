@@ -633,6 +633,14 @@ namespace Emberfall.DevHarness
                   "when each save leads on something, both say so: \"" + mixed.LocalVerdict + "\" / \""
                   + mixed.CloudVerdict + "\", and the smaller lead is named, not tabled: \"" + mixed.LocalAlso + "\"");
 
+            PlayerProfile purses = Rich(content);
+            purses.Coda += 40;
+            purses.Valor += 40;
+            SaveComparison pursed = SaveComparison.Of(SaveSummaryReader.From(SaveSerializer.Serialize(purses)),
+                                                      SaveSummaryReader.From(SaveSerializer.Serialize(Rich(content))), content);
+            Check(pursed.LocalVerdict == "Ahead only on Recollection Stones and Arena Coins",
+                  "PG1: the card names the two purses as the game does (\"" + pursed.LocalVerdict + "\")");
+
             // A fresh pull is a hero, not training: one more level-1 hero leads on HEROES and
             // leaves BEST HEROES, which compares levels gained, marking neither side.
             PlayerProfile pulled = Rich(content);

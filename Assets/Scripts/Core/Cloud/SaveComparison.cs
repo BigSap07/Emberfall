@@ -111,8 +111,8 @@ namespace Emberfall.Core.Cloud
             List<string> cloudAlso = new List<string>();
             Smaller(local.RelicDust, cloud.RelicDust, "relic dust", localAlso, cloudAlso);
             Smaller(local.Slag, cloud.Slag, "slag", localAlso, cloudAlso);
-            Smaller(local.Coda, cloud.Coda, "coda", localAlso, cloudAlso);
-            Smaller(local.Valor, cloud.Valor, "valor", localAlso, cloudAlso);
+            Smaller(local.Coda, cloud.Coda, "Recollection Stones", localAlso, cloudAlso);
+            Smaller(local.Valor, cloud.Valor, "Arena Coins", localAlso, cloudAlso);
             Smaller(local.ArmorOwned, cloud.ArmorOwned, "armor", localAlso, cloudAlso);
             Smaller(local.RelicsOwned, cloud.RelicsOwned, "relics", localAlso, cloudAlso);
             Smaller(local.TotalSummons, cloud.TotalSummons, "summons made", localAlso, cloudAlso);
