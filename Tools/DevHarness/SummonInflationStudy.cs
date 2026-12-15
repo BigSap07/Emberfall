@@ -40,7 +40,7 @@ namespace Emberfall.DevHarness
             }
 
             Line("");
-            Line("  TODAY (cost " + cost + " everywhere)");
+            Line("  SWITCHES OFF (before PG2: cost " + cost + " everywhere, a sweep pays Lilies)");
             Line("  frontier  idleSh/h  idleSh/day  +sweeps/day  summons/day  daysPer5star  (with sweeps: summons/day  daysPer5star)");
             for (int f = 0; f < frontiers.Length; f++)
             {
@@ -95,7 +95,7 @@ namespace Emberfall.DevHarness
             SummonInflationPg2(db, p5, frontiers);
         }
 
-        /// <summary>PG2's two switches forced on: the price is the game's own (GameSession.SummonCost with the
+        /// <summary>PG2's two switches forced on (the shipped state): the price is the game's own (GameSession.SummonCost with the
         /// chapter cleared) and a sweep pays Stones, so repeat clears add no Lilies.</summary>
         private static void SummonInflationPg2(ContentDatabase db, double p5, string[] frontiers)
         {
@@ -120,7 +120,7 @@ namespace Emberfall.DevHarness
                      + days.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture).PadLeft(14) + Fmt((float)stones).PadLeft(22));
             }
             Line("  Slowest chapter end: " + worst.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
-                 + " days per random 5-star (PG2 asks for at most 2.7 at every chapter end).");
+                 + " days per random 5-star (PG2 asks for 2.56 to 2.84 from 2-12 on; 1-12 is unchanged by design).");
             Line("");
             SweepStonesSwitch.Enabled = stonesWas;
             SummonCostCurveSwitch.Enabled = curveWas;

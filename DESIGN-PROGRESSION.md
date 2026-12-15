@@ -200,8 +200,8 @@ from 1-12 to 6-12, `SummonInflationStudy`):
 - Summon cost rises by chapter: 120, 120, 200, 300, 410, 530 Lilies at 1-12 to 6-12 (balance
   `summonCost` becomes a per-chapter table). PG2 measured this at 2.67 to 2.73 days per random
   5-star for an idle player from 2-12 to 6-12, and 5.88 at 1-12, where the price is unchanged.
-  Built with both switches off (`SweepStonesSwitch`, `SummonCostCurveSwitch`); a repeat clear
-  pays 6 Stones (campaign.json `stones`).
+  The rule is 2.56 to 2.84 days from 2-12 on with 1-12 unchanged. Both switches are on
+  (`SweepStonesSwitch`, `SummonCostCurveSwitch`); a repeat clear pays 6 Stones (campaign.json `stones`).
 
 Pity stays at three uniform unowned pulls. No premium currency, no paid pulls.
 

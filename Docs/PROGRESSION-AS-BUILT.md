@@ -154,8 +154,8 @@ Non-spender power growth from chapter 2 on: 0.06% to 0.5% a day (`Docs/WALLS-OPT
 | Start purse | 400 Gold, 120 Shards | balance `startingGold`, `startingShards` |
 | Measured | 11,244 summons over a 135-day reference walk | `Docs/DAILY-LOOP-CURVE.md` |
 | Paid summons | none; no premium currency exists | store.json |
-| Cost by chapter (built, OFF) | 120, 120, 200, 300, 410, 530 Lilies at the chapter of the furthest cleared stage | `SummonCostCurveSwitch`, balance `summonCostByChapter`, `GameSession.SummonCost` |
-| Repeat clear pay (built, OFF) | 6 Recollection Stones instead of the stage's Lilies, under the same daily repeat cap | `SweepStonesSwitch`, campaign.json `stones` |
+| Cost by chapter (ON) | 120, 120, 200, 300, 410, 530 Lilies at the chapter of the furthest cleared stage | `SummonCostCurveSwitch`, balance `summonCostByChapter`, `GameSession.SummonCost` |
+| Repeat clear pay (ON) | 6 Recollection Stones instead of the stage's Lilies, under the same daily repeat cap | `SweepStonesSwitch`, campaign.json `stones` |
 
 ## 13. Deep Recital (endless)
 

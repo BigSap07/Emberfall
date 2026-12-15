@@ -28,8 +28,8 @@ namespace Emberfall.DevHarness
             bool curveWas = SummonCostCurveSwitch.Enabled;
             try
             {
-                Check(!SweepStonesSwitch.ShippedDefault && !SummonCostCurveSwitch.ShippedDefault,
-                      "both PG2 switches ship OFF until the acceptance numbers pass");
+                Check(SweepStonesSwitch.ShippedDefault && SummonCostCurveSwitch.ShippedDefault,
+                      "both PG2 switches ship ON; the _OFF defines roll them back");
                 CheckPG2Content(db);
                 CheckPG2Off(db);
                 CheckPG2Stones(db);

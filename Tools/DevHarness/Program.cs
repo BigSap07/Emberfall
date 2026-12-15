@@ -14457,7 +14457,10 @@ namespace Emberfall.DevHarness
             for (int i = 1; i <= allowance; i++)
             {
                 BattleRewards r = session.GrantBattleResult(stageA, true, Noon + i);
-                if (r.Gold != stageA.RewardGold || r.Shards != stageA.RewardShards) paidOk = false;
+                // PG2: with SweepStonesSwitch on, the purse's Lilies are paid as Recollection Stones.
+                int lilies = SweepStonesSwitch.Enabled ? 0 : stageA.RewardShards;
+                int stones = SweepStonesSwitch.Enabled ? stageA.RewardStones : 0;
+                if (r.Gold != stageA.RewardGold || r.Shards != lilies || r.Stones != stones) paidOk = false;
                 if (r.AccountXp != stageA.RewardAccountXp) paidOk = false;
                 if (r.RepeatCapped) paidOk = false;
                 if (profile.ClearsTodayFor(stageA.Id) != i) paidOk = false;
