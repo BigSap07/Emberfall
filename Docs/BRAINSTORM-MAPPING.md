@@ -23,7 +23,7 @@ anything but the damage chart.
 
 | Brainstorm idea | Lands in |
 |---|---|
-| Class Level (collection-wide bonus per role) | Guild tech role families, already built; opened earlier at 1-12 instead of 2-1 (see `DESIGN-PROGRESSION.md` layer 6) |
+| Class Level (collection-wide bonus per role) | Guild tech role families, already built and unchanged |
 | Exact copies at milestones | Ascension tiers (F5), unchanged |
 | Hero Shards to raise stars | Hero copies, unchanged; stars never change (F1) |
 | Soul Shards (recycle 1 and 2 stars) | Conversion fodder points, unchanged |
