@@ -93,7 +93,7 @@ Sizing (to be measured in the build run, see acceptance checks in the PROPOSED b
 | Ten tiers on a Level 9 5-star | about +310 power on about 2,060, +15% | lifts CASUAL from x0.92 to about x1.06 of recommended power |
 | Ten tiers on a Level 103 tier 2 5-star | about +310 on about 12,100, +2.5% | fades for the fusing player, as intended |
 | Gold price of tier n | n x 2 hours of frontier idle Gold (`GameSession.IdleYield`) | 110 hours for ten tiers, about 5 days of a hero's share of income |
-| Stones price of tier n | n x 0.05 Stone days (`SinkPricing`, Coda day = 5 x (6 + best depth)) | 2.75 Stone days for ten tiers; five heroes in about 23 days on sweeps alone |
+| Stones price of tier n | tiers 1 to 3 Gold only; from tier 4, n x 0.05 Stone days (`SinkPricing`, Coda day = 5 x (6 + best depth)) | 2.45 Stone days for ten tiers; five heroes in about 20 days on sweeps alone; the first three tiers need no Labyrinth |
 
 Interactions: absorbs the Gold surplus the Quartermaster was built against (2.78M by chapter 4,
 35.9M held at 6-12, `Docs/DESIGN-QUARTERMASTER.md`); pays Stones into the Labyrinth's reason to
