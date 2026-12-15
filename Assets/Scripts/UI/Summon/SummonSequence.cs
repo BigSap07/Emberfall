@@ -634,7 +634,7 @@ namespace Emberfall.UI.Summon
             else
             {
                 _note.text = "DUPLICATE  -  CONVERTED TO +" + outcome.GoldRefund + " GOLD, +"
-                           + outcome.ShardRefund + " SHARDS";
+                           + outcome.ShardRefund + " LILIES";
                 _note.color = Emberforge.TextGold;
             }
 
@@ -671,7 +671,7 @@ namespace Emberfall.UI.Summon
             _summaryTitle.text = _outcomes.Count + " PULLS";
             string line = newCount + (newCount == 1 ? " NEW ALLY" : " NEW ALLIES")
                         + "   -   " + dupeCount + (dupeCount == 1 ? " DUPLICATE" : " DUPLICATES");
-            if (dupeCount > 0) line += "   -   CONVERTED TO +" + gold + " GOLD, +" + shards + " SHARDS";
+            if (dupeCount > 0) line += "   -   CONVERTED TO +" + gold + " GOLD, +" + shards + " LILIES";
             _summaryLine.text = line;
 
             _phase = Phase.Summary;
@@ -726,7 +726,7 @@ namespace Emberfall.UI.Summon
             RectTransform stars = StarRow(cell, def.Stars, 18f);
             UIBuilder.Box(stars, 0f, 40f, stars.sizeDelta.x, 18f, new Vector2(0.5f, 0f));
 
-            string status = o.IsNew ? "NEW" : "+" + o.ShardRefund + " SHARDS";
+            string status = o.IsNew ? "NEW" : "+" + o.ShardRefund + " LILIES";
             Text tag = EmberforgeUI.Label("Status", cell, status, UITheme.FontTiny - 2,
                                           o.IsNew ? UITheme.Success : Emberforge.TextGold, TextAnchor.MiddleCenter);
             UIBuilder.Box(tag.rectTransform, 0f, 10f, w - 16f, 24f, new Vector2(0.5f, 0f));

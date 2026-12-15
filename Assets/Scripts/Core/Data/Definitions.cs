@@ -2475,7 +2475,7 @@ namespace Emberfall.Core.Data
         {
             List<string> parts = new List<string>();
             if (Gold > 0) parts.Add(Gold + " Gold");
-            if (Shards > 0) parts.Add(Shards + " Shards");
+            if (Shards > 0) parts.Add(Shards + " Wishing Lilies");
             if (RelicDust > 0) parts.Add(RelicDust + " Relic Dust");
             return parts.Count > 0 ? string.Join(", ", parts.ToArray()) : "Nothing";
         }

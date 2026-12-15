@@ -12,10 +12,10 @@ namespace Emberfall.UI.Screens
         public override ScreenId Id { get { return ScreenId.Armory; } }
 
         protected override SinkShopId Shop { get { return SinkShopId.Armory; } }
-        protected override string Title { get { return "THE ARMORY"; } }
-        protected override string PurseLabel { get { return "VALOR"; } }
+        protected override string Title { get { return "THE ARENA SHOP"; } }
+        protected override string PurseLabel { get { return "ARENA COINS"; } }
         protected override Sprite PurseIcon { get { return TextureLab.Sigil(0, 64); } }
         protected override Color PurseTint { get { return UITheme.Gold; } }
-        protected override string EarnedFrom { get { return "EARNED IN THE PROVING"; } }
+        protected override string EarnedFrom { get { return "EARNED IN THE ARENA"; } }
     }
 }

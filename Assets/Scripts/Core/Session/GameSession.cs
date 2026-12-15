@@ -2728,8 +2728,8 @@ namespace Emberfall.Core.Session
             if (Profile.FreeShards < Balance.SummonCost)
             {
                 outcome.Message = Profile.Shards >= Balance.SummonCost
-                    ? "Sealed Shards never enter a summon."
-                    : "Not enough shards.";
+                    ? "Sealed Lilies never enter a summon."
+                    : "Not enough Wishing Lilies.";
                 return outcome;
             }
 
@@ -2772,7 +2772,7 @@ namespace Emberfall.Core.Session
                 outcome.ShardRefund = Balance.DuplicateShards;
                 Profile.Gold += outcome.GoldRefund;
                 Profile.Shards += outcome.ShardRefund;
-                outcome.Message = "Echo of an ally you already command.";
+                outcome.Message = "A copy of an ally you already command.";
             }
             return outcome;
         }

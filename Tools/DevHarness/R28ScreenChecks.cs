@@ -820,7 +820,7 @@ namespace Emberfall.DevHarness
             Check(AdRewards.View(pv, AdPlacementKind.Brand, null, now).Refusal == AdRefusal.NothingToPay, "A2: with the Brands full there is nothing to add");
             pv.Profile.ProvingBrandsBanked = full.Max - 2;
             AdOffer brand = AdRewards.View(pv, AdPlacementKind.Brand, null, now);
-            Check(brand.Available && brand.Brands == 1 && brand.Line == "Watch an ad: +1 Brand for the Proving", "A2: below the maximum the ad offers exactly one Brand");
+            Check(brand.Available && brand.Brands == 1 && brand.Line == "Watch an ad: +1 Arena attempt", "A2: below the maximum the ad offers exactly one Brand");
             int banked0 = pv.PeekProvingBrands(now).Banked;
             Check(AdRewards.Grant(pv, brand, "b-1", now).Success && pv.PeekProvingBrands(now).Banked == banked0 + 1, "A2: the grant adds one Brand");
             GameSession lapse = R28Cleared(d, "ch3_1");

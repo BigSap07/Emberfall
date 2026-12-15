@@ -59,7 +59,7 @@ namespace Emberfall.UI.Screens
         protected override void Build()
         {
             EmberforgeUI.Ground(Root);
-            ScreenChrome.ForgedHeader(Root, "THE PROVING", Router, out _headerSubtitle);
+            ScreenChrome.ForgedHeader(Root, "THE ARENA", Router, out _headerSubtitle);
             BuildOpponentCard();
             BuildHonestyNote();
             BuildBoardsDoor();
@@ -146,8 +146,8 @@ namespace Emberfall.UI.Screens
             UIBuilder.VStack(statList, 4f, new RectOffset(0, 0, 0, 0), TextAnchor.UpperCenter);
 
             _standingValue = Widgets.StatRow("Standing", statList, "YOUR STANDING", "", Emberforge.TextGold, 34f);
-            _brandsValue = Widgets.StatRow("Brands", statList, "BRANDS AVAILABLE", "", Emberforge.SecondaryTop, 34f);
-            _nextBrandValue = Widgets.StatRow("NextBrand", statList, "NEXT BRAND IN", "", Emberforge.TextQuiet, 34f);
+            _brandsValue = Widgets.StatRow("Brands", statList, "ATTEMPTS", "", Emberforge.SecondaryTop, 34f);
+            _nextBrandValue = Widgets.StatRow("NextBrand", statList, "NEXT ATTEMPT IN", "", Emberforge.TextQuiet, 34f);
 
             inner += 114f + UITheme.Space16;
 
@@ -190,7 +190,7 @@ namespace Emberfall.UI.Screens
             // same height, clear of the opponent card above at 20:9 as well. Only with the switch on.
             if (SinksSwitch.Enabled)
             {
-                UIButton armory = EmberforgeUI.Button("Armory", Root, "ARMORY", UITheme.FontSmall, ForgeButtonKind.Secondary);
+                UIButton armory = EmberforgeUI.Button("Armory", Root, "ARENA SHOP", UITheme.FontSmall, ForgeButtonKind.Secondary);
                 UIBuilder.Box(armory.Root, CardWidth * 0.5f + UITheme.Space16 + 130f, bottom, 260f, 56f, new Vector2(0.5f, 0f));
                 armory.OnClick(delegate
                 {
@@ -252,10 +252,10 @@ namespace Emberfall.UI.Screens
             _brandsValue.text = brands.Banked + " / " + brands.Max;
             _nextBrandValue.text = brands.SecondsToNext > 0 ? FormatDuration(brands.SecondsToNext) : "FULL";
 
-            _valorValue.text = "VALOR  " + App.Session.Profile.Valor;
+            _valorValue.text = "ARENA COINS  " + App.Session.Profile.Valor;
 
             _fightButton.Interactable = brands.Banked > 0 && opponent != null && opponent.Units.Count > 0;
-            _fightButton.SetText(brands.Banked > 0 ? "FIGHT  -  1 BRAND" : "OUT OF BRANDS");
+            _fightButton.SetText(brands.Banked > 0 ? "FIGHT  -  1 ATTEMPT" : "NO ATTEMPTS LEFT");
 
             RefreshLine(opponent);
             if (_ad != null) _ad.Refresh();
@@ -306,7 +306,7 @@ namespace Emberfall.UI.Screens
             long now = TimeUtil.NowUnix();
             if (App.Session.PeekProvingBrands(now).Banked <= 0)
             {
-                App.Notify("Out of Brands. Wait for one to regenerate.");
+                App.Notify("No attempts left. Wait for one to regenerate.");
                 Refresh();
                 return;
             }

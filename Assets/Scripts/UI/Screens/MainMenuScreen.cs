@@ -274,8 +274,8 @@ namespace Emberfall.UI.Screens
             AddMapNode("SUMMON", SummonX, SummonY, OpenSummon, "hub.map.SUMMON");
             AddMapNode("FORGE", ForgeX, ForgeY, OpenForge, "hub.map.FORGE");
             AddMapNode("MARKETPLACE", MarketX, MarketY, OpenMarketplace, "hub.map.MARKETPLACE");
-            AddMapNode("DEEP RECITAL", RecitalX, RecitalY, OpenRecital, "hub.map.RECITAL");
-            AddMapNode("PROVING", ProvingX, ProvingY, OpenProving, "hub.map.PROVING");
+            AddMapNode("LABYRINTH", RecitalX, RecitalY, OpenRecital, "hub.map.RECITAL");
+            AddMapNode("ARENA", ProvingX, ProvingY, OpenProving, "hub.map.PROVING");
             // The portal is a place you can walk to, like the others. Its live state and its
             // primary action live in the corner card instead, so the map keeps only the tap target.
             AddMapNode("CAMPAIGN", CampaignX, CampaignY, OpenCampaign, "hub.map.CAMPAIGN");

@@ -82,7 +82,7 @@ namespace Emberfall.UI
                                      PanelWidth - Emberforge.RibbonOverhang * 2f);
 
             Text note = EmberforgeUI.Body("Note", _panel,
-                "Gold and Shards ride the top of every screen. Everything else is shown where it "
+                "Gold and Wishing Lilies ride the top of every screen. Everything else is shown where it "
                 + "is spent - and here.",
                 UITheme.FontTiny, Emberforge.TextQuiet, TextAnchor.UpperCenter);
             UIBuilder.Box(note.rectTransform, 0f, -96f, PanelWidth - 140f, 44f, new Vector2(0.5f, 1f));
@@ -161,7 +161,7 @@ namespace Emberfall.UI
             Row("GOLD", HudTopBar.Format(profile.Gold), UITheme.Gold, TextureLab.CoinIcon(64),
                 "On every screen. Spent levelling heroes.", "gold");
 
-            Row("SHARDS", HudTopBar.Format(profile.Shards), UITheme.Shard, TextureLab.CrystalIcon(64),
+            Row("WISHING LILIES", HudTopBar.Format(profile.Shards), UITheme.Shard, TextureLab.CrystalIcon(64),
                 "On every screen. Spent summoning at the Rift.", "shards");
 
             Row("RELIC DUST", HudTopBar.Format(profile.RelicDust), UITheme.Dust, TextureLab.SpiralIcon(64),
@@ -173,16 +173,16 @@ namespace Emberfall.UI
             // Capped, so it is shown against its cap. A bare "3" is the one figure in this list
             // whose meaning depends on a maximum, and the Recital's own meter is not on screen.
             RecitalEchoesStatus echoes = session.PeekRecitalEchoes(nowUnix);
-            Row("ECHOES", echoes.Banked + " / " + echoes.Max, UITheme.Echo, TextureLab.HourglassIcon(64),
-                "Spent entering the Deep Recital. Regenerates over time.");
+            Row("LABYRINTH ATTEMPTS", echoes.Banked + " / " + echoes.Max, UITheme.Echo, TextureLab.HourglassIcon(64),
+                "Spent entering the Labyrinth. Regenerates over time.");
 
-            Row("CODA", HudTopBar.Format(profile.Coda), UITheme.Coda, TextureLab.GemIcon(64),
-                SinksSwitch.Enabled ? "Paid by the Deep Recital. Spent in the Archive."
-                                : "Paid by the Deep Recital. Nothing to spend it on yet.");
+            Row("RECOLLECTION STONES", HudTopBar.Format(profile.Coda), UITheme.Coda, TextureLab.GemIcon(64),
+                SinksSwitch.Enabled ? "Paid by the Labyrinth. Spent in the Archive."
+                                : "Paid by the Labyrinth. Nothing to spend it on yet.");
 
-            Row("VALOR", HudTopBar.Format(profile.Valor), UITheme.Gold, TextureLab.Sigil(0, 64),
-                SinksSwitch.Enabled ? "Paid by the Proving. Spent in the Armory."
-                                : "Paid by the Proving. Nothing to spend it on yet.");
+            Row("ARENA COINS", HudTopBar.Format(profile.Valor), UITheme.Gold, TextureLab.Sigil(0, 64),
+                SinksSwitch.Enabled ? "Paid by the Arena. Spent in the Arena Shop."
+                                : "Paid by the Arena. Nothing to spend it on yet.");
 
             Row("WAYMARKS", HudTopBar.Format(profile.Waymarks), UITheme.Waymark, TextureLab.Circle(64),
                 "Paid by the guild dungeon. Spent on the Guild Path.");

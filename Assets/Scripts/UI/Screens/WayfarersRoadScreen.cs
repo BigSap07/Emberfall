@@ -220,8 +220,8 @@ namespace Emberfall.UI.Screens
             Text bought = EmberforgeUI.Label("Bought", _summary, "TIERS BOUGHT  " + view.Bought + " OF " + view.BuyMax,
                                              UITheme.FontTiny, Emberforge.TextQuiet, TextAnchor.MiddleCenter);
             UIBuilder.Box(bought.rectTransform, -28f, -14f, 340f, 26f, new Vector2(1f, 1f));
-            BuyButton("BuyValor", "BUY A TIER  -  " + HudTopBar.Format(view.ValorPrice) + " VALOR", -28f, -46f, view.CanBuyWithValor, PassCurrency.Valor);
-            BuyButton("BuyCoda", "BUY A TIER  -  " + HudTopBar.Format(view.CodaPrice) + " CODA", -28f, -98f, view.CanBuyWithCoda, PassCurrency.Coda);
+            BuyButton("BuyValor", "BUY A TIER  -  " + HudTopBar.Format(view.ValorPrice) + " ARENA COINS", -28f, -46f, view.CanBuyWithValor, PassCurrency.Valor);
+            BuyButton("BuyCoda", "BUY A TIER  -  " + HudTopBar.Format(view.CodaPrice) + " STONES", -28f, -98f, view.CanBuyWithCoda, PassCurrency.Coda);
         }
 
         private void BuyButton(string name, string label, float x, float y, bool can, PassCurrency currency)
@@ -488,7 +488,7 @@ namespace Emberfall.UI.Screens
             if (r.Hero != null) return "A copy of " + r.Hero.DisplayName + " joined your roster.";
             if (r.Dust > 0) return "+" + r.Dust + " Relic Dust.";
             if (r.Slag > 0) return "+" + r.Slag + " Slag.";
-            return "+" + r.Gold + " Gold, +" + r.Shards + " Shards.";
+            return "+" + r.Gold + " Gold, +" + r.Shards + " Wishing Lilies.";
         }
 
         private static string RefusalLine(PassRefusal why)

@@ -139,7 +139,7 @@ namespace Emberfall.UI
             float step = PillW + UITheme.Space12;
             _dustText = Pill("Dust", "DUST", -UITheme.ScreenPadding - step * 2f, UITheme.Dust, "dust");
             _goldText = Pill("Gold", "GOLD", -UITheme.ScreenPadding - step, UITheme.Gold, "gold");
-            _shardText = Pill("Shards", "SHARDS", -UITheme.ScreenPadding, UITheme.Shard, "shards");
+            _shardText = Pill("Shards", "LILIES", -UITheme.ScreenPadding, UITheme.Shard, "shards");
         }
 
         /// <summary>

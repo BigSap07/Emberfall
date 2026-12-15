@@ -110,7 +110,7 @@ namespace Emberfall.Core.Progression
             StageDef stage = new StageDef();
             stage.Id = "recital_floor_" + f;
             stage.Name = guardian ? "Floor " + f + " (Guardian)" : "Floor " + f;
-            stage.Subtitle = aspect + " echoes";
+            stage.Subtitle = aspect + " memories";
             stage.Environment = EnvironmentForAspect(aspect);
             stage.IsBoss = IsDeepMilestone(cfg, f) || guardian;
 

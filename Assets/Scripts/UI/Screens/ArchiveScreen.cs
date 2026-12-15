@@ -13,9 +13,9 @@ namespace Emberfall.UI.Screens
 
         protected override SinkShopId Shop { get { return SinkShopId.Archive; } }
         protected override string Title { get { return "THE ARCHIVE"; } }
-        protected override string PurseLabel { get { return "CODA"; } }
+        protected override string PurseLabel { get { return "STONES"; } }
         protected override Sprite PurseIcon { get { return TextureLab.GemIcon(64); } }
         protected override Color PurseTint { get { return UITheme.Coda; } }
-        protected override string EarnedFrom { get { return "EARNED IN THE DEEP RECITAL"; } }
+        protected override string EarnedFrom { get { return "EARNED IN THE LABYRINTH"; } }
     }
 }

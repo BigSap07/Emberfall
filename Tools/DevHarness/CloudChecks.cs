@@ -595,13 +595,13 @@ namespace Emberfall.DevHarness
             Check(!c.Rows.Exists(r => r.Ahead == SaveSide.Local) && c.LocalVerdict == "Nothing the other save lacks"
                   && !c.LocalLeads,
                   "the week-old side is told it has nothing the other lacks: \"" + c.LocalVerdict + "\"");
-            Check(c.CloudLeads && c.CloudVerdict.Contains("gold") && c.CloudVerdict.Contains("shards")
-                  && c.CloudVerdict.Contains("hero levels") && c.CloudVerdict.Contains("the Recital"),
+            Check(c.CloudLeads && c.CloudVerdict.Contains("gold") && c.CloudVerdict.Contains("lilies")
+                  && c.CloudVerdict.Contains("hero levels") && c.CloudVerdict.Contains("the Labyrinth"),
                   "and the week-on side names every lead in one line: \"" + c.CloudVerdict + "\"");
 
             SaveComparisonRow gold = c.Rows.Find(r => r.Label == "GOLD");
             SaveComparisonRow best = c.Rows.Find(r => r.Label == "BEST HEROES");
-            SaveComparisonRow recital = c.Rows.Find(r => r.Label == "RECITAL");
+            SaveComparisonRow recital = c.Rows.Find(r => r.Label == "LABYRINTH");
             Check(gold != null && gold.Ahead == SaveSide.Cloud && gold.Lead == "+2M"
                   && gold.LocalText == "123.5K" && gold.CloudText == "2.12M",
                   "gold reads 123.5K against 2.12M, the cloud lit with +2M"
@@ -611,9 +611,9 @@ namespace Emberfall.DevHarness
                   "the best heroes are named, and ten levels each is a lead of " + (after.Heroes.Count * 10)
                   + (best != null ? " (\"" + best.CloudText + "\", " + best.Lead + ")" : ""));
             Check(recital != null && recital.LocalText == "Not yet" && recital.CloudText == "Floor 40",
-                  "the Recital earns a row once either save has been there, and reads Not yet against Floor 40");
-            Check(!c.Rows.Exists(r => r.Label == "PROVING") && c.Rows.Count <= SaveComparison.MaxRows,
-                  "the Proving, which neither save has entered, earns no row");
+                  "the Labyrinth earns a row once either save has been there, and reads Not yet against Floor 40");
+            Check(!c.Rows.Exists(r => r.Label == "ARENA") && c.Rows.Count <= SaveComparison.MaxRows,
+                  "the Arena, which neither save has entered, earns no row");
             SaveComparisonRow campaign = c.Rows.Find(r => r.Label == "CAMPAIGN");
             Check(campaign != null && campaign.Ahead == SaveSide.Neither && campaign.LocalText == campaign.CloudText,
                   "a row they agree on marks neither side (" + (campaign != null ? campaign.LocalText : "no campaign row") + ")");
@@ -632,6 +632,14 @@ namespace Emberfall.DevHarness
                   && mixed.CloudVerdict.Contains("gold") && mixed.LocalAlso.Contains("relic dust"),
                   "when each save leads on something, both say so: \"" + mixed.LocalVerdict + "\" / \""
                   + mixed.CloudVerdict + "\", and the smaller lead is named, not tabled: \"" + mixed.LocalAlso + "\"");
+
+            PlayerProfile purses = Rich(content);
+            purses.Coda += 40;
+            purses.Valor += 40;
+            SaveComparison pursed = SaveComparison.Of(SaveSummaryReader.From(SaveSerializer.Serialize(purses)),
+                                                      SaveSummaryReader.From(SaveSerializer.Serialize(Rich(content))), content);
+            Check(pursed.LocalVerdict == "Ahead only on Recollection Stones and Arena Coins",
+                  "PG1: the card names the two purses as the game does (\"" + pursed.LocalVerdict + "\")");
 
             // A fresh pull is a hero, not training: one more level-1 hero leads on HEROES and
             // leaves BEST HEROES, which compares levels gained, marking neither side.

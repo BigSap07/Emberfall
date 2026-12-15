@@ -468,6 +468,7 @@ namespace Emberfall.DevHarness
             CheckR86NoGuide(content, contentDir);
             // R88: the trailer renders only when Screen:Cinematic is asked for, and the rollback (R88CinematicChecks.cs).
             CheckR88Cinematic(content, contentDir);
+            CheckPG1Names(contentDir);
             // R83: a new player's first fifteen minutes walked headless, and the first run polish switch (R83FirstRunChecks.cs).
             CheckR83FirstRunWalk(content);
             CheckR83Polish(content, contentDir);

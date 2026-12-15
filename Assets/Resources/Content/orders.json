@@ -57,9 +57,9 @@
 
     { "id": "summon_1",  "slot": 3, "kind": "summon", "target": 1, "hours": 0.25, "text": "Summon once" },
 
-    { "id": "arena_1",   "slot": 4, "kind": "arena",  "target": 1, "hours": 0.3,  "text": "Fight in the Proving or the Recital",
+    { "id": "arena_1",   "slot": 4, "kind": "arena",  "target": 1, "hours": 0.3,  "text": "Fight in the Arena or the Labyrinth",
       "requires": ["proving", "recital"] },
-    { "id": "arena_2",   "slot": 4, "kind": "arena",  "target": 2, "hours": 0.5,  "text": "Fight {0} times in the Proving or the Recital",
+    { "id": "arena_2",   "slot": 4, "kind": "arena",  "target": 2, "hours": 0.5,  "text": "Fight {0} times in the Arena or the Labyrinth",
       "requires": ["proving", "recital"] },
     { "id": "waves_6f",  "slot": 4, "kind": "waves",  "target": 6, "hours": 0.3,  "text": "Clear {0} waves", "fallback": true }
   ],

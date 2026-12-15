@@ -8,6 +8,12 @@ Files: `Assets/Resources/Content/*.json` unless a path says otherwise. "balance"
 `balance.json`. "Hours" means hours of frontier idle income (`GameSession.IdleYield`), the
 unit every price in this game is written in.
 
+**Display names (PG1, 2026-12-15).** The tables below use the data and code names. On screen they read:
+Shards = Wishing Lilies, Coda = Recollection Stones, Valor = Arena Coins, Deep Recital = Labyrinth,
+Proving = Arena, Armory = Arena Shop, Echoes and Brands = attempts (no name), account level = Rank.
+Save keys, content keys and symbols are unchanged. `CheckPG1Names` in `Tools/DevHarness` keeps the old
+names out of screen text.
+
 ## 1. Team and combat frame
 
 | Fact | Value | Source |

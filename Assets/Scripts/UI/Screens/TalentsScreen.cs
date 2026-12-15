@@ -883,8 +883,8 @@ namespace Emberfall.UI.Screens
 
             bool deployed = App.Session.Profile.TeamSlotOf(_hero.Uid) >= 0;
             string travels = deployed
-                ? name + " is in your line, so this pick is part of what other players meet: friends who duel you face it from your next save, and your next Proving ghost carries it."
-                : name + " is on the bench. A pick only reaches the line friends duel, and your Proving ghost, once " + name + " stands in it.";
+                ? name + " is in your line, so this pick is part of what other players meet: friends who duel you face it from your next save, and your next Arena ghost carries it."
+                : name + " is on the bench. A pick only reaches the line friends duel, and your Arena ghost, once " + name + " stands in it.";
 
             _pageHelp = rule + "\n\n" + fights + "\n\n" + travels;
         }

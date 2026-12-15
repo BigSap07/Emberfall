@@ -353,7 +353,7 @@ namespace Emberfall.UI.Screens
             if (payout.Success)
             {
                 App.Audio.Reward();
-                App.Notify("+" + HudTopBar.Format(payout.Gold) + " gold, +" + HudTopBar.Format(payout.Shards) + " shards");
+                App.Notify("+" + HudTopBar.Format(payout.Gold) + " gold, +" + HudTopBar.Format(payout.Shards) + " lilies");
                 App.RequestSave();
                 App.RefreshHud();
             }
@@ -373,7 +373,7 @@ namespace Emberfall.UI.Screens
 
         private static string Worth(int gold, int shards)
         {
-            return HudTopBar.Format(gold) + " gold   " + HudTopBar.Format(shards) + " shards";
+            return HudTopBar.Format(gold) + " gold   " + HudTopBar.Format(shards) + " lilies";
         }
 
         private static string Countdown(long seconds)
