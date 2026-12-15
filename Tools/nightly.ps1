@@ -664,7 +664,8 @@ function Get-CaptureTargets {
             $pairs.Add([pscustomobject]@{ Target = $b; Files = $files })
         }
     }
-    $chosen = @($pairs)
+    # ToArray, not @(): Windows PowerShell 5.1 throws "Argument types do not match" on @() of a List[object].
+    $chosen = $pairs.ToArray()
     $wanted = @($CaptureTargets -split '[,;]' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
     if ($wanted.Count -gt 0) {
         $known = @($pairs | ForEach-Object { $_.Target })

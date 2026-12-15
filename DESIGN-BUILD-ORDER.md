@@ -2144,6 +2144,29 @@ in under two minutes and left the real save unchanged. So captures work whenever
 desktop exists, and the S4U logon was what broke them. The scheduled task itself is proven only
 once the owner re-registers it from a logged-on PowerShell and a night runs.
 
+**The nightly headline counts every failed capture, and a killed run still leaves a report
+(2026-12-15).** From 2026-12-05 every capture failed: the Unity Personal license's offline validity
+(`UpdateDate` in `%LOCALAPPDATA%\Unity\licenses\UnityEntitlementLicense.xml`, 30 days after the last
+Unity Hub refresh) ran out on 2026-12-04, the Hub's sign-in had lapsed, and every editor launch
+logged "No valid Unity Editor license found" and never opened the project. The headline still read
+"NO NEW FAILURES, 202 ALREADY KNOWN", because `Compare-Nights` counts a capture as new only if it
+worked the night before. `Get-Verdict` in `Tools/nightly.ps1` now lists every clause that applies:
+"CAPTURES FAILED n/N" counts every missing or blank capture with its reason (no valid license, timed
+out, sweep did not run), and a night is failing (exit 1) for any of them. The license line in the
+Unity log stops the editor by PID at once, and the report shows the license file's refresh date and
+warns 7 days ahead. `Write-Checkpoint` writes REPORT.md and results.json (status `running`) when the
+run starts and as each step begins, so a shutdown, sleep, closed window or the task's time limit
+leaves "RUN DID NOT FINISH" naming the step; before this, six daytime catch-up runs were stopped
+part-way and left no report at all, because the report was written only at the very end.
+`Find-UnreportedNights` fails the next headline for every earlier night since the last finished one
+with no finished report, or no run at all. `git fetch` runs under a time limit with no credential
+prompt, and Quick Edit is off in the run's console window. Proven on a scratch worktree with real
+Unity (stopped 15 seconds after the license line), a replay of the 2026-11-30 captures (194 of 202,
+"CAPTURES FAILED 9/202"), `-SkipCaptures` ("CAPTURES FAILED 202/202") and a run stopped by PID during
+build-check. Real captures need the owner to sign in to Unity Hub; the Hub must then be opened at
+least every 30 days. The task registered on this machine runs at 02:30; `Tools/register-nightly.ps1`
+defaults to 03:30.
+
 **Captures run in batches, and a stuck play entry recovers by itself.** `Tools/capture-batch.ps1`
 takes a list of targets and runs all of them in one editor session through `ScratchCaptures.Run`,
 with the real save hashed before and after and one RESULT line per target. A run captures its
