@@ -90,7 +90,7 @@ namespace Emberfall.UI.Screens
         protected override void Build()
         {
             EmberforgeUI.Ground(Root);
-            ScreenChrome.ForgedHeader(Root, "THE DEEP RECITAL", Router, out _headerSubtitle);
+            ScreenChrome.ForgedHeader(Root, "THE LABYRINTH", Router, out _headerSubtitle);
             _currencies.Build(Root);
             if (SinksSwitch.Enabled) BuildArchiveDoor();
             BuildBoardsDoor();
@@ -195,7 +195,7 @@ namespace Emberfall.UI.Screens
 
             // ---- Coda balance
             RectTransform codaRow = UIBuilder.Node("Coda", banner);
-            UIBuilder.Box(codaRow, 0f, -inner, 260f, 32f, new Vector2(0.5f, 1f));
+            UIBuilder.Box(codaRow, 0f, -inner, 400f, 32f, new Vector2(0.5f, 1f));
 
             Image codaIcon = UIBuilder.Img("CodaIcon", codaRow, TextureLab.GemIcon(64), UITheme.Coda);
             UIBuilder.Box(codaIcon.rectTransform, UITheme.Space12, 0f, 24f, 24f, new Vector2(0f, 0.5f));
@@ -307,7 +307,7 @@ namespace Emberfall.UI.Screens
             int level = RecitalGenerator.LevelForFloor(cfg, floor);
 
             _headerSubtitle.text = "FLOOR " + floor + "  -  " + aspect.ToString().ToUpperInvariant()
-                                 + " ECHOES  -  LEVEL " + level;
+                                 + " MEMORIES  -  LEVEL " + level;
             _floorNumber.text = floor.ToString();
 
             // The rolled aspect, in the bible's own value. The plate's edge takes the same accent so
@@ -324,7 +324,7 @@ namespace Emberfall.UI.Screens
                 ? "BEST  " + App.Session.Profile.RecitalHighestFloor
                 : "NO RECORD YET";
 
-            _codaValue.text = "CODA  " + HudTopBar.Format(App.Session.Profile.Coda);
+            _codaValue.text = "RECOLLECTION STONES  " + HudTopBar.Format(App.Session.Profile.Coda);
 
             RecitalEchoesStatus echoes = App.Session.PeekRecitalEchoes(now);
             RefreshEchoMeter(echoes);
@@ -332,8 +332,8 @@ namespace Emberfall.UI.Screens
 
             bool canFight = echoes.Banked > 0;
             _fightButton.Interactable = canFight;
-            _fightButton.SetText(canFight ? "FIGHT" : "OUT OF ECHOES");
-            _fightCost.text = canFight ? "1 ECHO" : "";
+            _fightButton.SetText(canFight ? "FIGHT" : "NO ATTEMPTS LEFT");
+            _fightCost.text = canFight ? "1 ATTEMPT" : "";
 
             RefreshCycleRow(floor);
         }
@@ -454,7 +454,7 @@ namespace Emberfall.UI.Screens
         {
             if (App.Session.PeekRecitalEchoes(TimeUtil.NowUnix()).Banked <= 0)
             {
-                App.Notify("Out of Echoes. Wait for one to regenerate.");
+                App.Notify("No attempts left. Wait for one to regenerate.");
                 Refresh();
                 return;
             }

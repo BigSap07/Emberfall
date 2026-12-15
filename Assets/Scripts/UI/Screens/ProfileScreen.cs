@@ -325,7 +325,7 @@ namespace Emberfall.UI.Screens
 
             StatRow("HEROES OWNED", profile.Heroes.Count + " of " + content.Heroes.Count, UITheme.TextPrimary);
 
-            StatRow("DEEP RECITAL", profile.RecitalHighestFloor > 0
+            StatRow("LABYRINTH", profile.RecitalHighestFloor > 0
                 ? "floor " + profile.RecitalHighestFloor
                 : "not yet attempted",
                 profile.RecitalHighestFloor > 0 ? UITheme.TextPrimary : UITheme.TextDim);
@@ -333,7 +333,7 @@ namespace Emberfall.UI.Screens
             // Both numbers, because they answer different questions: standing is where you are now
             // and best is what you have ever managed, and a mode whose standing falls on a loss
             // would otherwise erase its own high-water mark from this screen.
-            StatRow("PROVING STANDING", profile.ProvingHighestStanding > 0
+            StatRow("ARENA STANDING", profile.ProvingHighestStanding > 0
                 ? profile.ProvingStanding + "   (best " + profile.ProvingHighestStanding + ")"
                 : "not yet entered",
                 profile.ProvingHighestStanding > 0 ? UITheme.TextPrimary : UITheme.TextDim);

@@ -42,7 +42,7 @@
         { "id": "et_level", "kind": "level", "target": 15, "points": 10, "text": "Buy {0} hero levels" },
         { "id": "et_gold", "kind": "spendGold", "target": 20000, "points": 10, "text": "Spend {0} Gold on hero levels" },
         { "id": "et_orders", "kind": "claimOrder", "target": 7, "points": 12, "text": "Claim {0} daily orders" },
-        { "id": "et_proving", "kind": "proving", "target": 5, "points": 12, "text": "Fight {0} times in the Proving" },
+        { "id": "et_proving", "kind": "proving", "target": 5, "points": 12, "text": "Fight {0} times in the Arena" },
         { "id": "et_summon", "kind": "summon", "target": 10, "points": 14, "text": "Summon {0} times" }
       ],
       "tiers": [
@@ -70,7 +70,7 @@
         { "id": "tm_level", "kind": "level", "target": 60, "points": 30, "text": "Buy {0} hero levels" },
         { "id": "tm_gold", "kind": "spendGold", "target": 120000, "points": 30, "text": "Spend {0} Gold on hero levels" },
         { "id": "tm_orders", "kind": "claimOrder", "target": 28, "points": 40, "text": "Claim {0} daily orders" },
-        { "id": "tm_proving", "kind": "proving", "target": 20, "points": 40, "text": "Fight {0} times in the Proving" },
+        { "id": "tm_proving", "kind": "proving", "target": 20, "points": 40, "text": "Fight {0} times in the Arena" },
         { "id": "tm_summon", "kind": "summon", "target": 40, "points": 40, "text": "Summon {0} times" },
         { "id": "tm_ascend", "kind": "ascend", "target": 1, "points": 70, "text": "Ascend a hero" }
       ],

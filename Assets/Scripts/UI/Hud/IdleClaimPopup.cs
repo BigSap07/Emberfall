@@ -131,13 +131,13 @@ namespace Emberfall.UI
 
             IdleReport report = session.PeekIdle(TimeUtil.NowUnix());
 
-            _amounts.text = report.Gold + " GOLD    " + report.Shards + " SHARDS";
+            _amounts.text = report.Gold + " GOLD    " + report.Shards + " LILIES";
             _stored.text = FormatDuration(report.Seconds) + " stored";
             _cap.text = report.Capped
                 ? "The cache is full. Anything earned past the cap is lost."
                 : "Fills for up to " + Mathf.RoundToInt(session.Balance.IdleCapHours) + "h while you are away.";
             _rate.text = "+" + Mathf.RoundToInt(session.IdleGoldPerHour) + " gold  /  +"
-                       + Mathf.RoundToInt(session.IdleShardsPerHour) + " shards per hour";
+                       + Mathf.RoundToInt(session.IdleShardsPerHour) + " lilies per hour";
             _claim.Interactable = report.HasAnything;
             if (_ad != null) _ad.Refresh();
         }
@@ -233,7 +233,7 @@ namespace Emberfall.UI
                 return;
             }
             _app.Audio.Reward();
-            _app.Notify("Collected " + report.Gold + " gold and " + report.Shards + " shards.");
+            _app.Notify("Collected " + report.Gold + " gold and " + report.Shards + " Wishing Lilies.");
             _app.RefreshHud();
             _app.RequestSave();
             _claimedGold = report.Gold;

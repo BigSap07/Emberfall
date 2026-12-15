@@ -77,8 +77,8 @@ namespace Emberfall.DevHarness
         {
             string[] names = new string[MarketplaceShops.All.Length];
             for (int i = 0; i < names.Length; i++) names[i] = MarketplaceShops.All[i].Name;
-            Check(string.Join("|", names) == "RELIC SHOP|QUARTERMASTER|PROVING ARMORY|RECITAL ARCHIVE",
-                  "Marketplace ORDER: Relic Shop, Quartermaster, Proving Armory, Recital Archive");
+            Check(string.Join("|", names) == "RELIC SHOP|QUARTERMASTER|ARENA SHOP|LABYRINTH ARCHIVE",
+                  "Marketplace ORDER: Relic Shop, Quartermaster, Arena Shop, Labyrinth Archive");
             Check(MarketplaceShops.CountLine(0) == "0 of 4 open" && MarketplaceShops.CountLine(3) == "3 of 4 open" && MarketplaceShops.CountLine(4) == "4 of 4 open",
                   "Marketplace COUNT: the line reads exactly \"N of 4 open\"");
 

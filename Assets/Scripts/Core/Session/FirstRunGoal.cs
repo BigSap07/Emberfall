@@ -43,8 +43,8 @@ namespace Emberfall.Core.Session
             switch (feature)
             {
                 case Feature.Guilds: return "Guilds";
-                case Feature.Proving: return "the Proving";
-                case Feature.Recital: return "the Deep Recital";
+                case Feature.Proving: return "the Arena";
+                case Feature.Recital: return "the Labyrinth";
                 case Feature.Quartermaster: return "the Quartermaster";
                 case Feature.Marketplace: return "the Marketplace";
                 default: return feature.ToString();

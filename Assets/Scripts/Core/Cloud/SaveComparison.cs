@@ -157,7 +157,7 @@ namespace Emberfall.Core.Cloud
                 (a, b) => a.Gold.CompareTo(b.Gold),
                 (ahead, behind) => "+" + Amount(ahead.Gold - behind.Gold));
 
-            Add("SHARDS", "shards", local, cloud,
+            Add("LILIES", "lilies", local, cloud,
                 s => Amount(s.Shards),
                 (a, b) => a.Shards.CompareTo(b.Shards),
                 (ahead, behind) => "+" + Amount(ahead.Shards - behind.Shards));
@@ -166,14 +166,14 @@ namespace Emberfall.Core.Cloud
             // "not yet" twice tells a new player nothing and pushes the rows that differ apart.
             if (Max(local, cloud, s => s.RecitalHighestFloor) > 0)
             {
-                Add("RECITAL", "the Recital", local, cloud,
+                Add("LABYRINTH", "the Labyrinth", local, cloud,
                     s => s.RecitalHighestFloor > 0 ? "Floor " + s.RecitalHighestFloor : "Not yet",
                     (a, b) => a.RecitalHighestFloor.CompareTo(b.RecitalHighestFloor),
                     (ahead, behind) => "+" + Plural(ahead.RecitalHighestFloor - behind.RecitalHighestFloor, "floor"));
             }
             if (Max(local, cloud, s => s.ProvingHighestStanding) > 0)
             {
-                Add("PROVING", "the Proving", local, cloud,
+                Add("ARENA", "the Arena", local, cloud,
                     s => s.ProvingHighestStanding > 0 ? "Standing " + s.ProvingHighestStanding : "Not yet",
                     (a, b) => a.ProvingHighestStanding.CompareTo(b.ProvingHighestStanding),
                     (ahead, behind) => "+" + (ahead.ProvingHighestStanding - behind.ProvingHighestStanding));

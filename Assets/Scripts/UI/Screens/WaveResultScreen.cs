@@ -758,7 +758,7 @@ namespace Emberfall.UI.Screens
             if (rewards.Gold + chestGold > 0)
                 tiles.Add(CurrencyTile("Gold", TextureLab.CoinIcon(64), UITheme.Gold, "+" + (rewards.Gold + chestGold), "GOLD"));
             if (rewards.Shards > 0)
-                tiles.Add(CurrencyTile("Shards", TextureLab.CrystalIcon(64), UITheme.Shard, "+" + rewards.Shards, "SHARDS"));
+                tiles.Add(CurrencyTile("Shards", TextureLab.CrystalIcon(64), UITheme.Shard, "+" + rewards.Shards, "LILIES"));
             if (rewards.Chest != null && rewards.Chest.Slag > 0)
                 tiles.Add(CurrencyTile("Slag", TextureLab.IngotIcon(64), UITheme.Slag, "+" + rewards.Chest.Slag,
                                        rewards.Chest.Finale ? "SLAG - FINALE CHEST" : "SLAG - WALL CHEST"));

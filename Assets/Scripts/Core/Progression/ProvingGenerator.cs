@@ -51,7 +51,7 @@ namespace Emberfall.Core.Progression
         {
             StageDef stage = new StageDef();
             stage.Id = "proving_match";
-            stage.Name = "The Proving";
+            stage.Name = "The Arena";
             stage.Subtitle = "a line remembered";
             stage.Environment = EnvironmentId;
             stage.IsBoss = false;

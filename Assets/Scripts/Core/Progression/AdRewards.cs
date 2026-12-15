@@ -156,10 +156,10 @@ namespace Emberfall.Core.Progression
                     if (doors.Count > 0 && !FeatureEntryPoints.Allows(session.Content, session.Profile, doors[0].Id))
                         return Refuse(o, AdRefusal.NotOpen, FeatureGate.LockLine(session.Content, Feature.Proving));
                     ProvingBrandsStatus brands = session.PeekProvingBrands(nowUnix);
-                    if (brands.Banked >= brands.Max) return Refuse(o, AdRefusal.NothingToPay, "Your Brands are full.");
+                    if (brands.Banked >= brands.Max) return Refuse(o, AdRefusal.NothingToPay, "Your Arena attempts are full.");
                     o.Brands = 1;
-                    o.RewardText = "+1 Brand";
-                    o.Line = "Watch an ad: +1 Brand for the Proving";
+                    o.RewardText = "+1 Arena attempt";
+                    o.Line = "Watch an ad: +1 Arena attempt";
                     break;
                 }
                 default:
@@ -205,9 +205,9 @@ namespace Emberfall.Core.Progression
             if (offer.Kind == AdPlacementKind.Brand)
             {
                 if (!session.AddProvingBrand(nowUnix))
-                    return Refuse(r, AdRefusal.Lapsed, "Your Brands filled up while the ad played, so nothing was added.");
+                    return Refuse(r, AdRefusal.Lapsed, "Your Arena attempts filled up while the ad played, so nothing was added.");
                 r.Brands = 1;
-                r.Lines.Add("1 Brand");
+                r.Lines.Add("1 Arena attempt");
             }
             else
             {

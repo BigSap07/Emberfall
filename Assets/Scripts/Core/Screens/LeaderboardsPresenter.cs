@@ -351,9 +351,9 @@ namespace Emberfall.Core.Screens
         {
             switch (board)
             {
-                case LeaderboardBoard.Recital: return "DEEP RECITAL";
+                case LeaderboardBoard.Recital: return "LABYRINTH";
                 case LeaderboardBoard.RecitalWeek: return "THIS WEEK";
-                case LeaderboardBoard.Proving: return "THE PROVING";
+                case LeaderboardBoard.Proving: return "THE ARENA";
                 default: return "CAMPAIGN";
             }
         }
@@ -362,9 +362,9 @@ namespace Emberfall.Core.Screens
         {
             switch (board)
             {
-                case LeaderboardBoard.Recital: return "Highest floor reached in the Deep Recital";
-                case LeaderboardBoard.RecitalWeek: return "Highest Deep Recital floor this week";
-                case LeaderboardBoard.Proving: return "Highest standing in the Proving";
+                case LeaderboardBoard.Recital: return "Highest floor reached in the Labyrinth";
+                case LeaderboardBoard.RecitalWeek: return "Highest Labyrinth floor this week";
+                case LeaderboardBoard.Proving: return "Highest standing in the Arena";
                 default: return "Campaign stages cleared";
             }
         }

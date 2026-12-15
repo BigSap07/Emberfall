@@ -158,9 +158,9 @@ namespace Emberfall.UI
                 case "Quartermaster":
                     icon = TextureLab.Chest(128); tint = UITheme.Gold; purse = HudTopBar.Format(p.Gold) + " Gold"; kit = "gold"; return;
                 case "Armory":
-                    icon = TextureLab.Plate(128); tint = UITheme.Ember; purse = HudTopBar.Format(p.Valor) + " Valor"; kit = "valor"; return;
+                    icon = TextureLab.Plate(128); tint = UITheme.Ember; purse = HudTopBar.Format(p.Valor) + " Arena Coins"; kit = "valor"; return;
                 default:
-                    icon = TextureLab.SpiralIcon(128); tint = UITheme.Mythic; purse = HudTopBar.Format(p.Coda) + " Coda"; kit = "coda"; return;
+                    icon = TextureLab.SpiralIcon(128); tint = UITheme.Mythic; purse = HudTopBar.Format(p.Coda) + " Stones"; kit = "coda"; return;
             }
         }
     }

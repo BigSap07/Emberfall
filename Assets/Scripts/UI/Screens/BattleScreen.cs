@@ -954,12 +954,12 @@ namespace Emberfall.UI.Screens
                 BattleLoadout drawn;
                 if (!App.Session.TryBeginProvingFight(TimeUtil.NowUnix(), out drawn) || drawn == null || drawn.Units.Count == 0)
                 {
-                    App.Notify("Out of Brands.");
+                    App.Notify("No Arena attempts left.");
                     Router.Show(ScreenId.Proving, false);
                     return;
                 }
                 _provingOpponent = drawn;
-                _stageLabel.text = "THE PROVING   " + _provingOpponent.Label.ToUpperInvariant();
+                _stageLabel.text = "THE ARENA   " + _provingOpponent.Label.ToUpperInvariant();
             }
             else if (_recitalFloor >= 0)
             {
@@ -970,7 +970,7 @@ namespace Emberfall.UI.Screens
                 // fighting a floor that was not paid for.
                 if (!App.Session.TryStartRecitalAttempt(TimeUtil.NowUnix()))
                 {
-                    App.Notify("Out of Echoes.");
+                    App.Notify("No Labyrinth attempts left.");
                     Router.Show(ScreenId.Recital, false);
                     return;
                 }
@@ -2887,7 +2887,7 @@ namespace Emberfall.UI.Screens
                 if (rewards.AdvancedFloor)
                     AddRewardRow("FLOOR CLEARED", App.Session.Profile.RecitalHighestFloor.ToString(), UITheme.Success);
                 AddRewardRow("GOLD", "+" + rewards.Gold, UITheme.Gold);
-                AddRewardRow("SHARDS", "+" + rewards.Shards, UITheme.Shard);
+                AddRewardRow("WISHING LILIES", "+" + rewards.Shards, UITheme.Shard);
                 if (!string.IsNullOrEmpty(rewards.GrantedRelicId))
                 {
                     RelicDef relic = App.Session.Content.GetRelic(rewards.GrantedRelicId);
@@ -2965,7 +2965,7 @@ namespace Emberfall.UI.Screens
         {
             ProvingRewards rewards = App.Session.GrantProvingResult(_result.Victory, TimeUtil.NowUnix());
 
-            AddRewardRow("VALOR", "+" + rewards.Valor, UITheme.Gold);
+            AddRewardRow("ARENA COINS", "+" + rewards.Valor, UITheme.Gold);
             if (_result.Victory)
             {
                 if (rewards.NewBest) AddRewardRow("NEW BEST STANDING", rewards.NewStanding.ToString(), UITheme.Success);
@@ -3049,7 +3049,7 @@ namespace Emberfall.UI.Screens
             else if (rewards.RepeatCapped) AddRewardRow(list, "DAILY REPEAT CAP", "REACHED", UITheme.Warning);
             else AddRewardRow(list, "PAID REPEATS LEFT TODAY", rewards.RepeatClearsRemaining.ToString(), UITheme.TextMuted);
             AddRewardRow(list, "GOLD", "+" + rewards.Gold, UITheme.Gold);
-            AddRewardRow(list, "SHARDS", "+" + rewards.Shards, UITheme.Shard);
+            AddRewardRow(list, "WISHING LILIES", "+" + rewards.Shards, UITheme.Shard);
             AddRewardRow(list, "WAYFARER XP", "+" + rewards.AccountXp, UITheme.Shard);
             if (rewards.PlayerLevelsGained > 0)
                 AddRewardRow(list, "RANK UP", "+" + rewards.PlayerLevelsGained, UITheme.Success);
@@ -3408,8 +3408,8 @@ namespace Emberfall.UI.Screens
         private string ExitLabel()
         {
             if (_duelOpponent != null) return "BACK TO THEIR LINE";
-            if (_provingOpponent != null) return "BACK TO THE PROVING";
-            if (_recitalFloor >= 0) return "BACK TO THE RECITAL";
+            if (_provingOpponent != null) return "BACK TO THE ARENA";
+            if (_recitalFloor >= 0) return "BACK TO THE LABYRINTH";
             return "BACK TO CAMPAIGN";
         }
 

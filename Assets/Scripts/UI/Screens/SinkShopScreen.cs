@@ -322,8 +322,8 @@ namespace Emberfall.UI.Screens
             switch (item.Kind)
             {
                 case SinkKind.Armor: return item.Armor.Name.ToUpperInvariant();
-                case SinkKind.Brand: return "+1 BRAND";
-                case SinkKind.Echo: return "+1 ECHO";
+                case SinkKind.Brand: return "+1 ATTEMPT";
+                case SinkKind.Echo: return "+1 ATTEMPT";
             }
             return "HERO COPY";
         }
@@ -335,8 +335,8 @@ namespace Emberfall.UI.Screens
                 case SinkKind.Armor:
                     return ArmorInfo.SlotLabel(item.Armor.Slot).ToUpperInvariant() + "   "
                          + ArmorInfo.TemperLabel(item.Armor.Temper);
-                case SinkKind.Brand: return "PROVING ATTEMPT";
-                case SinkKind.Echo: return "RECITAL ATTEMPT";
+                case SinkKind.Brand: return "ARENA ATTEMPT";
+                case SinkKind.Echo: return "LABYRINTH ATTEMPT";
             }
             return "FOUR STAR";
         }
@@ -374,9 +374,9 @@ namespace Emberfall.UI.Screens
                     return text;
                 }
                 case SinkKind.Brand:
-                    return "One more Proving attempt, put straight into your bank.\nBANK  " + v.Banked + " / " + v.BankMax;
+                    return "One more Arena attempt, put straight into your bank.\nBANK  " + v.Banked + " / " + v.BankMax;
                 case SinkKind.Echo:
-                    return "One more Deep Recital attempt, put straight into your bank.\nBANK  " + v.Banked + " / " + v.BankMax;
+                    return "One more Labyrinth attempt, put straight into your bank.\nBANK  " + v.Banked + " / " + v.BankMax;
             }
             return "One more copy of a four star hero you choose from " + item.Heroes.Count + ".";
         }
@@ -559,8 +559,8 @@ namespace Emberfall.UI.Screens
             switch (item.Kind)
             {
                 case SinkKind.Armor: return item.Armor.Name + " added to your bag.";
-                case SinkKind.Brand: return "A Brand was added to your bank.";
-                case SinkKind.Echo: return "An Echo was added to your bank.";
+                case SinkKind.Brand: return "An Arena attempt was added to your bank.";
+                case SinkKind.Echo: return "A Labyrinth attempt was added to your bank.";
             }
             HeroDef def = result.Hero != null ? App.Session.Content.GetHero(result.Hero.DefId) : null;
             return def != null ? "A copy of " + def.Name + " joined your roster." : "A hero copy was added.";

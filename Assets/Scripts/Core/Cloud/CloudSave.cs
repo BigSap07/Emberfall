@@ -97,7 +97,7 @@ namespace Emberfall.Core.Cloud
         {
             if (!Readable) return "unreadable save";
             return (string.IsNullOrEmpty(PlayerName) ? "Wayfarer" : PlayerName)
-                 + " - level " + PlayerLevel
+                 + " - rank " + PlayerLevel
                  + ", " + StagesCleared + " stage" + (StagesCleared == 1 ? "" : "s") + " cleared"
                  + ", " + HeroesOwned + " hero" + (HeroesOwned == 1 ? "" : "es");
         }

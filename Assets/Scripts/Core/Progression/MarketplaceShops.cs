@@ -41,9 +41,9 @@ namespace Emberfall.Core.Progression
                                 Feature.Relics, "marketplace.RelicShop", "RelicShop"),
             new MarketplaceShop("Quartermaster", "QUARTERMASTER", "Gold", "A daily shelf of rolled armor, one piece for each slot, restocked every reward day.",
                                 Feature.Quartermaster, "marketplace.Quartermaster", "Quartermaster"),
-            new MarketplaceShop("Armory", "PROVING ARMORY", "Valor", "Honed armor presets, Brand and Echo refills and one four-star copy a month. Every item is fixed.",
+            new MarketplaceShop("Armory", "ARENA SHOP", "Arena Coins", "Honed armor presets, extra Arena and Labyrinth attempts and one four-star copy a month. Every item is fixed.",
                                 Feature.Proving, "marketplace.Armory", "Armory"),
-            new MarketplaceShop("Archive", "RECITAL ARCHIVE", "Coda", "One four-star hero copy a month, chosen from a fixed list.",
+            new MarketplaceShop("Archive", "LABYRINTH ARCHIVE", "Recollection Stones", "One four-star hero copy a month, chosen from a fixed list.",
                                 Feature.Recital, "marketplace.Archive", "Archive")
         };
 
