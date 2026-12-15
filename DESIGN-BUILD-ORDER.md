@@ -6,12 +6,12 @@ unedited. The archive is the reasoning: why a mechanic is shaped the way it is, 
 measured, what it refused to build and why. This file is the state: what exists, where it lives,
 what is moving, and what is owed.
 
-Checked against the repository on 2026-10-26, in the P3 refresh. **Where it stands**, **Next**,
-**Blocked** and the Android lines were checked that day against the sprite sidecars, `heroes.json`,
-the `*ScreenA2.cs` files and their switches, the run queues and the run reports since R39, not
-against this document's own prior claims; the validator was re-run. The combat, content and hero
-sections were last checked in run R39, against a live `validate_heroes.py` run, and the build-check
-figures in **The instruments** are the full checks of R66 and R76.
+Checked against the repository on 2026-12-15, in the December docs refresh. **Where it stands**,
+**In progress**, **Next**, **Blocked**, the Android lines and the enemy art lines were checked that
+day against the sprite sidecars, `heroes.json`, `enemies.json`, `git` and the run reports from R77
+to the December catch-up runs; the validator was re-run. The A2 screen table was last checked in the
+P3 refresh (2026-10-26). The combat, content and hero sections were last checked in run R39, and the
+build-check figures in **The instruments** are the full checks of R66 and R76.
 Where this file and the archive disagree, this file is right about status and the archive is right
 about reasoning.
 
@@ -21,21 +21,28 @@ about reasoning.
   it does not exist.
 - **In progress** names live branches. A branch name is only ever cited there, only while it is
   unmerged, and it goes away the moment the work lands and the files can speak for themselves.
-  None is live now.
 - Numbers here are measurements from a real run, not estimates. The two that matter most are the
   harness failure count and the validator failure count, and both are named below.
 
-### Where it stands (2026-10-26)
+### Where it stands (2026-12-15)
 
 - **Roster.** 94 heroes, every one authored: 30 five-star, 26 four-star, 18 three-star, 12 two-star
   and 8 one-star, with 90 talents. `validate_heroes.py` on `heroes.json` reads 0 fail, 0 warn
-  (re-run 2026-10-26).
-- **Hero art.** 31 of the 94 have drawn art, counted from the sprite sidecars in
-  `Assets/Resources/Sprites/Units`: 31 heroes have an idle sidecar (the 30 five-stars and one
-  four-star), out of 57 idle sidecars in all, and the other 26 belong to enemies. The other **63
-  heroes carry `visual.spriteStatus` `pending` and stand as mannequins.** Of the 84 campaign
-  enemies 26 have a sheet and **58 are placeholders** that draw the mannequin; no sheet exists for
-  chapters 3 to 6.
+  (re-run 2026-12-15).
+- **Hero art.** 31 of the 94 have drawn art (the 30 five-stars and one four-star). The other **63
+  heroes carry `visual.spriteStatus` `pending` and stand as mannequins.** There are 99 idle sidecars
+  in `Assets/Resources/Sprites/Units`: 31 heroes and 68 enemies.
+- **Enemy art.** Of 96 enemies, **71 are drawn, 16 are pending** and 9 are procedural (the
+  `STATUS.md` unit table). Of the 84 campaign enemies 68 have a sheet. The 16 pending are
+  `lost_villager` and `wild_bear` in chapter 1 and all fourteen of chapter 6. ART-CH3-5 added the 42
+  units of chapters 3 to 5 (210 sheets).
+  - **22 of them are drawn smaller to pass the formation spacing check** (a `scaleMul` in
+    `stage-v2.json`; heroes unchanged): `backstreet_knifeman` 0.74, `rooftop_cutpurse` 0.74 and
+    `the_last_castellan` 0.75, a quarter smaller, and the other 19 between 0.82 and 0.99. The owner
+    judges whether to keep that, widen the front slots or ask for a redraw.
+- **Grounding.** Units stand on the painted ground, with contact shadows, on all 17 battle backdrops
+  (GROUNDING-MAPS, `GroundingSwitch`, on by default; see **Units stand on the painted ground**
+  below). It was captured at 1920x1080 only.
 - **Screens.** 39 `*Screen.cs` presenters in `Assets/Scripts/UI/Screens`. Nine screens are drawn in
   the A2 screen language (`A2Kit`, cream plates, one Primary, Lilita One and Nunito, rules in
   `Docs/DESIGN-SCREEN-LANGUAGE.md`). Each is the A2 half of a partial class with the old `Build`
@@ -90,35 +97,76 @@ about reasoning.
 - **Economy.** Wayfarers Road's paid track pays a reward on all 30 tiers (the Generous option of
   the pass value study), about 101 percent of a Monthly Pack per euro at 2-12. The decisions still
   open are under **Open decisions** below, copied unchanged.
-- **Android.** The sideloadable playtest APK (`com.emberfall.playtest`, IL2CPP, ARM64, landscape)
-  builds through `Tools/build-android.ps1`: 414.2 MB in R77, 285.4 MB in R78 with the APK texture
-  cap (`ApkTexturePolicy`). R78 also added the safe area, the Android back button and an on-device
-  log (see **Build targets**). Nothing has run on a device or an emulator yet; BlueStacks first,
-  a phone after. R84 bounds the unit sheets held in memory (`MemoryTrimSwitch`, see **Build targets**).
+- **Android.** The sideloadable playtest APK (`com.emberfall.playtest`, IL2CPP, ARM64 only because
+  Unity 6 has no x86_64 player, landscape) builds through `Tools/build-android.ps1`: 414.2 MB in
+  R77, 285.4 MB in R78 with the APK texture cap (`ApkTexturePolicy`), 285.5 MB in R87. R78 also added
+  the safe area, the Android back button and an on-device log, and R84 bounds the unit sheets held in
+  memory (`MemoryTrimSwitch`); see **Build targets**.
+  - **The size with the new enemy sheets is an estimate, about 640 MB**, against Google Play's 500 MB
+    limit for the base module (that limit is on the compressed download, not the APK file). No APK has
+    been built since ART-CH3-5, so neither figure is confirmed.
+  - **It has never run on a device or an emulator.** An emulator needs the owner to enable AMD SVM in
+    the BIOS first; BlueStacks first, a phone after.
 - **Online.** The playtest builds are offline. With no cloud, the Friends and Guild doors on the
   Hub are not drawn (`SocialSwitch.HideOffline`) and a page reached another way says so in one
   line. **PvP is snapshots**: the Proving, friend duels and the guild dungeon fight a stored team
   snapshot under `ContentVersion`, never a live opponent.
-- **Landed since the last refresh (2026-10-24), runs R47 to R76.** One shared item tile (R47), a
-  whole-game UX audit (R48), the calmer Hub and Bag pilot (R51), eleven quick fixes (R52), one
-  Primary per screen (R53), the A2 pilot and skin and screens above (R55 to R64), the talent audit
-  and fix (R65, R66), painted icons, role marks, the hero idle tile and its fit (R67, R70, R71,
-  R73), the polish passes (R68), the pass value study and its apply (R69, R72), and the new icons
-  and backdrops (R74 to R76). `road_banner`, `portrait_frame` and `order_idle` are imported and
-  not drawn anywhere yet.
+- **Landed before the last refresh, runs R47 to R76.** The shared item tile, the UX audit, the A2
+  pilot, skin and screens above, the talent audit and fix, painted icons, role marks, the hero idle
+  tile, the polish passes, the pass value study and its apply, and the new icons and backdrops.
+  `road_banner`, `portrait_frame` and `order_idle` are imported and not drawn anywhere yet.
+- **Since 2026-10-26: polish, ceremonies and the playtest build.** P1-POLISH (six presentation
+  fixes, the Marksman chip contrast among them), P2-TAPTESTS, the shared reveal ceremony on Fusion
+  and Ascension (F1, F2), and then R77 to R91 (there is no R79):
+  - **R77, R78, R87:** the Android APK (above). **R82, R83:** Hub text at 22 and the first run
+    polish with a Playtest page; the Emberforge Fusion and Ascend screens still have small text.
+    **R84:** the sheet memory bound. **R85:** the duplicate, mannequin and top tier ceremonies
+    captured and a kill and reload proven headless, with `DECISIONS-FOR-OWNER.md` for the three dead
+    talents.
+  - **R80, R81, R86:** answer walls are built and **off** (`AnswerWallSwitch`), and the owner chose
+    no in-game wall guidance (`AnswerWallLinesSwitch`, off). Save version is 28 with migration
+    `0027_save_limits_28.sql`, written and not applied. No playtest has judged the walls.
+  - **R88 to R91:** an editor-made cinematic trailer (47.9 s, silent), in `Builds\Trailer` outside
+    the repository.
+- **The December catch-up runs.**
+  - **Trailer v5 to v7**, captured from the game, in the `Trailer` folder outside the repository.
+    **v7 is approved by the owner** (53.3 s, with music and narrator lines; one fight shot, stage
+    3-11, weakens the enemies in the trailer copy only). The capture code is kept off `main` and
+    pushed (see **In progress**).
+  - **HOUSEKEEP-DEC** pushed `main` and the trailer branch after a full check and moved stray files
+    into the archive folder. It wrote no SQL.
+  - **NIGHTLY-FIX:** nightly captures failed from 2026-12-05 because the Unity Personal licence's
+    offline validity had run out. The nightly and status scripts now say so (see **Tooling**). **A
+    real capture has not been verified since**, and needs the owner to sign in to Unity Hub.
+  - **PROGRESSION-DESIGN** is design only, nothing built: `DESIGN-PROGRESSION.md`,
+    `Docs/PROGRESSION-AS-BUILT.md` and the **PROPOSED: the progression runs** section at the end of
+    this file.
 - **Open issues the reports carry.**
-  - **Taps are unproven.** The A2 screens are proven by source checks and captures. No real tap
-    has been driven in play mode on them, and none on a device (the Bag and the hero idle tile
-    both say "not verified on a phone"). The P2 run is queued for the editor half.
+  - **Never run on a device or an emulator** (above).
+  - **Taps are proven only in part.** P2 drove 59 real taps in an editor play session through
+    Talents, Events, Heroes, Allies, Bag and the Hub, with no failure and 3 skips. Not proven: any
+    touch on a device, Formation, the Hero Detail controls, Daily Orders, Store and purchases, the
+    ceremonies and grid dragging.
+  - **Six talent decisions wait** (Isolde II, Velis I, Zella II, Mireth I, Rheia I, Kael III), in the
+    R66 run's `PINOY-TALENTS.md`.
   - **Most talent effect icons are code drawn placeholder glyphs** (`A2Glyph`), until the painted
     set has them. Flagged for Pinoy to paint.
-  - **63 mannequin heroes and 58 placeholder enemies** (above).
+  - **63 mannequin heroes and 16 pending enemies** (above).
   - **Friends and Guild are hidden offline**, which the playtest builds are, so the social side
     cannot be played in them.
   - **PvP is snapshots**, not live (above).
-  - Smaller: the Marksman bow mark is thin on its dark chip (R76 left it), the Rheia skill clip is
-    missing (see **Known bugs**), and **local `main` is 27 commits ahead of the remote**, because
-    recent runs had no network and did not push.
+  - **Art to redo:** Sylven's skill sheet has ten blank frames in the middle (R90), and Nereia's
+    battle sheets are byte for byte Celen's.
+  - **The Rheia skill clip is missing** (see **Known bugs**).
+- **Owner steps.**
+  - **Required for nightly captures:** sign in to Unity Hub, then open it at least every 30 days.
+    The licence file still showed the lapsed date when this refresh ran. Optional, in the
+    NIGHTLY-FIX run's `OWNER-STEPS.md`: let the task wake the PC, turn on Task Scheduler history,
+    and leave the nightly's console window open.
+  - **SQL:** run `select max_save_version from public.save_limits;` and apply
+    `0027_save_limits_28.sql` if it is below 28 (it only raises the limit and is safe to run twice;
+    HOUSEKEEP-DEC lists 0025, 0026 and 0027 as written and not applied).
+  - Enable AMD SVM for the emulator, and judge the 22 shrunk units.
 
 ## The instruments
 
@@ -2057,8 +2105,8 @@ be wider than the cell. It replaced a plain resize to the cell that stretched th
 1.65 times their width.
 
 **Every unit sheet is 336 by 396 a frame, imported as BC7 on Windows and ASTC 6x6 on Android.**
-All 334 sheets of the 57 drawn units were re-exported from the original deliveries in
-`D:/Emberfall/import` by `rewire_sprites.py --reexport`, which writes a delivered file only into
+The 334 sheets of the 57 units drawn before chapters 3 to 5 were re-exported from the original
+deliveries in `D:/Emberfall/import` by `rewire_sprites.py --reexport`, which writes a delivered file only into
 the shipped clip it reproduces pixel for pixel, so no clip mapping was guessed from a file name.
 At the old 220 by 260 cell the median hero was drawn at 1.57 screen pixels per texel and the
 DXT5 blocks showed; it is 1.03 now. The cell is not the plain 1.5x of 330 by 390 because BC7
@@ -2070,8 +2118,8 @@ moved, and every fraction in the sidecars and content files holds, re-measured t
 Android, from 247 MB and 158 MB, and the sheet PNGs in the repository went from 756 MB to
 1,568 MB.
 
-**Enemies draw from the same sheets, and 26 of Pinoy's 84 have them**: 12 of chapter 1's 14 and all
-14 of chapter 2's, in the five clips the battle plays (idle, basic, skill, hit reaction, death) at
+**Enemies draw from the same sheets, and 68 of Pinoy's 84 have them**: 12 of chapter 1's 14 and all
+of chapters 2 to 5, in the five clips the battle plays (idle, basic, skill, hit reaction, death) at
 336 by 396 a frame, the size every hero sheet is. Each carries the measured `spriteBodyFraction`
 and `spriteFootFraction` in its `visual` block, because `UnitRig.BuildSprite` sizes the quad from
 the first. **Their `scale` is derived from the art**, not set by kind: `BuildSprite` stretches
@@ -2080,7 +2128,7 @@ chapter 1 and 2 enemy's scale is the one that draws it at the median hero's scre
 texel, and the four named bosses (the Collector, the Shepherd, the Forsaken, the Waykeeper) take
 x1.10 on top. The goblins already matched and are unchanged. The Carrion Vulture's
 `spriteBodyFraction` is 0.308, its body from neck ruff to feet; the 0.85 it carried counted the
-raised wings. `lost_villager` and `wild_bear` have no sheet, chapter 3 has none, and the Hollowed
+raised wings. `lost_villager`, `wild_bear` and chapter 6's fourteen have no sheet, and the Hollowed
 Hunter's sheets arrived under the stem `hollowed_archer`. `Docs/PINOY-LIST.md` section 5b has the
 discrepancies.
 
@@ -2340,24 +2388,20 @@ chapters 2 to 6, each with an `<id>_boss` painting that stage 12 of its chapter 
 
 A branch is named here when it holds work worth naming, and only while it is unmerged.
 
-None is live. Every run through R76 is merged into local `main`. The next runs are queued under
-**Next** and have not started.
+- **`trailer/capture`**: the capture code behind trailer v5 to v7. It is pushed and kept off `main`
+  on purpose; do not merge it without being asked.
+
+Other unmerged local branches (older agent, feature, run and scratch ones) exist and were not
+reviewed in this refresh.
 
 ## Next
 
 In order.
 
-1. **The run queue.** Two lanes, each stopping on BLOCKED. Lane 1 (Sonnet, `handoff\QUEUE.txt`):
-   this docs refresh (P3), **P1-POLISH** (six presentation fixes: Hub small text to 22, Hero Detail
-   skill tab labels, the Events Track gap and wrapping number, the Marksman chip contrast, the
-   StoreSkins Primary, with a list of anything else clipped) and **P2-TAPTESTS** (drive real taps in
-   play mode on the Talents, Events, Heroes, Allies, Bag and Hub flows and report every result).
-   Lane 2 (Opus, `handoff\QUEUE-OPUS.txt`): **F1-FUSION-CEREMONY** (one shared ceremony component,
-   applied to Fusion), **F2-ASCENSION-CEREMONY** (the same for ascension, or a report that it is
-   not built) and **R77-ANDROID-APK** (the first sideload APK, `com.emberfall.playtest`, IL2CPP,
-   ARM64 and x86_64, release, with the Dev Arena proven absent; it ends BLOCKED if the Android
-   module is missing, and it does not run or install the APK). R77 and R78-APK-HARDEN have run: the
-   APK they produce is under **Build targets**.
+1. **The owner steps** under **Where it stands**, then a first run of the APK. **The progression
+   runs** (PG1 to PG7, proposed at the end of this file) have not started: they wait on the ten open
+   questions in `DESIGN-PROGRESSION.md` section 9, and PG1 and PG5 come first once those are
+   answered.
 2. **What the fidelity passes left.** Pass 3 closed C13 and every finding pass 2 recorded as left
    for later. What remains is **G1, G2 and G3**, the three proposed primitives, none built: no
    code for them exists in `Assets/Scripts/Core` and no hero in `heroes.json` uses them. They would
@@ -2408,15 +2452,16 @@ In order.
 
 ## Blocked
 
-- **Chapters 3 to 6's art**, on Pinoy. The stages exist and field his enemies as pending
-  mannequins; no enemy sheet has been delivered for chapters 3 to 6, and chapter 1's
-  `lost_villager` and `wild_bear` are still owed. `DESIGN-WORLD`'s
-  contested-region proposal for chapter 3 is moot: his chapter 3 is City of Strangers.
+- **Chapter 6's art**, on Pinoy. Its stages exist and field his enemies as pending mannequins; none
+  of its fourteen sheets has been delivered, and chapter 1's `lost_villager` and `wild_bear` are
+  still owed. `DESIGN-WORLD`'s contested-region proposal for chapter 3 is moot: his chapter 3 is
+  City of Strangers.
 - **63 hero sheets**, on Pinoy and the art pipeline: the heroes that stand as mannequins.
 - **The talent decisions** (Isolde II, Velis I, Zella II, and the Mireth I, Rheia I and Kael III
   questions), on the owner and Pinoy.
-- **An APK that has run anywhere**, on the first human test. The APK builds (R77, hardened in R78); BlueStacks
+- **An APK that has run anywhere**, on the owner. BlueStacks (after enabling AMD SVM in the BIOS)
   and then a phone are the test, and neither has happened.
+- **Nightly captures**, on the owner signing in to Unity Hub.
 - **iOS**, on a Mac and an Apple developer account. Neither exists.
 
 ## Open decisions
@@ -2752,8 +2797,8 @@ Not scheduled and not blocked on anything in **Next**, listed so it is not redis
   them is designed today. A sixth to tenth floor now exists by member count, not guild level
   (**Guild dungeon size and attempts**), so a level-gated floor would be a second, separate rule.
 - **A marketplace.** Nothing built, nothing designed.
-- **Chapters 3 to 6's enemy art**, when it exists. The stages are built, and their backgrounds
-  are painted (R21).
+- **Chapter 6's enemy art**, when it exists. The stages are built, and their background is painted
+  (R21).
 - **Texture compression.** The 855 MB figure this entry once carried was re-taken against a real
   Windows player twice. The first player, before the 336 by 396 sheets, was 318 MB unzipped and
   188.5 MB zipped, with 208 sheets packed as DXT5 Crunched. **The second, taken in R16 with the
@@ -2778,7 +2823,8 @@ Not scheduled and not blocked on anything in **Next**, listed so it is not redis
   and in R77 at 414.2 MB. R78's build time cap (`ApkTexturePolicy`, 2048 on the long side, through
   Unity's Library-held import override, so no `.meta` changes) brings it to 285.4 MB. That cap is the
   `maxTextureSize` lowering this entry warns against, applied to the APK only: R78's before and after
-  battle captures at 1920x1080 are the eye check, and no device has judged it yet.
+  battle captures at 1920x1080 are the eye check, and no device has judged it yet. ART-CH3-5 then
+  added 210 sheets, so the APK is estimated at about 640 MB (not built).
 - **A store build.** The store package id, signing and the listing are a separate decision, made after the game
   name settles. The playtest id `com.emberfall.playtest` (R77) is for sideloading only.
 - **iOS**, once there is a Mac and a developer account.
