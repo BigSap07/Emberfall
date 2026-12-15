@@ -13,7 +13,8 @@
   //
   // NOTHING HERE IS RANDOM. kind is a closed set: armor (a fixed preset, built by hand), brand
   // (+1 Proving attempt), echo (+1 Recital attempt), heroCopy (+1 copy of a hero the player picks
-  // from the list). An unknown kind is dropped with a warning. The shops sell for earned currency
+  // from the list). No item here is an echo: a Recital attempt pays Gold, Shards and Dust, so
+  // the Arena Shop does not sell one (DESIGN-PROGRESSION.md 2.10). An unknown kind is dropped with a warning. The shops sell for earned currency
   // only.
   //
   // cap: items that share a cap key share one counter. per is "day" (the reward day, 04:00 UTC)
@@ -60,8 +61,6 @@
 
     { "id": "armory_brand", "shop": "armory", "kind": "brand", "days": 0.25,
       "cap": { "key": "brand", "per": "day", "limit": 3 } },
-    { "id": "armory_echo", "shop": "armory", "kind": "echo", "days": 1,
-      "cap": { "key": "echo", "per": "day", "limit": 1 } },
 
     { "id": "armory_hero", "shop": "armory", "kind": "heroCopy", "days": 12,
       "cap": { "key": "armoryHero", "per": "month", "limit": 1 },

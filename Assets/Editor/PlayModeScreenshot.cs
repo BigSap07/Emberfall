@@ -4745,7 +4745,6 @@ namespace Emberfall.EditorTools
                     SinkShop.Buy(session, "armory_helm", null, now);
                     SinkShop.Buy(session, "armory_plate", null, now);
                     for (int i = 0; i < 3; i++) SinkShop.Buy(session, "armory_brand", null, now);
-                    SinkShop.Buy(session, "armory_echo", null, now);
                     SinkShop.Buy(session, "armory_hero", armoryHero, now);
                     break;
                 case "ArchiveBought":

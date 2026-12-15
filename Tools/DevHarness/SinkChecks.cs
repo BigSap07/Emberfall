@@ -124,10 +124,10 @@ namespace Emberfall.DevHarness
             Check(db.Sinks.IsUsable && sinkWarnings == 0,
                   "THE SHIPPED FILE LOADS CLEAN: sinks.json parses and validates against heroes.json and armor.json with " + sinkWarnings + " warnings");
 
-            Check(SinkCount(db, SinkKind.Armor) == 6 && SinkCount(db, SinkKind.Brand) == 1 && SinkCount(db, SinkKind.Echo) == 1
-                  && SinkCount(db, SinkKind.HeroCopy) == 2 && db.Sinks.ItemsOf(SinkShopId.Armory).Count == 9
+            Check(SinkCount(db, SinkKind.Armor) == 6 && SinkCount(db, SinkKind.Brand) == 1 && SinkCount(db, SinkKind.Echo) == 0
+                  && SinkCount(db, SinkKind.HeroCopy) == 2 && db.Sinks.ItemsOf(SinkShopId.Armory).Count == 8
                   && db.Sinks.ItemsOf(SinkShopId.Archive).Count == 1,
-                  "and it sells six armor presets, a Brand, an Echo and two hero shelves: nine items in the Armory, one in the Archive");
+                  "and it sells six armor presets, a Brand and two hero shelves, and no Echo: eight items in the Armory, one in the Archive");
             Check(Enum.GetValues(typeof(SinkKind)).Length == 4,
                   "the kinds of thing a shop can sell are exactly four (armor, brand, echo, heroCopy): nothing random is expressible");
 
@@ -152,10 +152,8 @@ namespace Emberfall.DevHarness
                   && SinkPriceAt(db, 30, 0, "armory_hero") == 5400,
                   "a Valor hero copy costs 12 days: 1800, 3000, 5400");
             Check(SinkPriceAt(db, 0, 0, "armory_brand") == 40 && SinkPriceAt(db, 10, 0, "armory_brand") == 65
-                  && SinkPriceAt(db, 30, 0, "armory_brand") == 115
-                  && SinkPriceAt(db, 0, 0, "armory_echo") == 150 && SinkPriceAt(db, 10, 0, "armory_echo") == 250
-                  && SinkPriceAt(db, 30, 0, "armory_echo") == 450,
-                  "a Brand costs a quarter day (40, 65, 115, rounded up) and an Echo a whole day (150, 250, 450)");
+                  && SinkPriceAt(db, 30, 0, "armory_brand") == 115,
+                  "a Brand costs a quarter day (40, 65, 115, rounded up)");
             Check(SinkPriceAt(db, 0, 0, "archive_hero") == 360 && SinkPriceAt(db, 0, 10, "archive_hero") == 960
                   && SinkPriceAt(db, 0, 50, "archive_hero") == 3360 && SinkPriceAt(db, 0, 100, "archive_hero") == 6360,
                   "an Archive hero copy costs 12 days of Coda: 360 at floor 0, 960 at 10, 3360 at 50, 6360 at 100");
@@ -198,13 +196,13 @@ namespace Emberfall.DevHarness
             string text = File.ReadAllText(Path.Combine(contentDir, "sinks.json"));
             string bad = text.Replace("\"primary\": 0.084", "\"primary\": 0.9")
                              .Replace("\"branik_the_siege_mason\"", "\"" + (five == null ? "nobody" : five.Id) + "\"")
-                             .Replace("\"kind\": \"echo\"", "\"kind\": \"gacha\"");
+                             .Replace("\"kind\": \"brand\"", "\"kind\": \"gacha\"");
             ContentDatabase other = LoadContent(contentDir);
             int before = other.Warnings.Count;
             other.LoadSinks(bad);
             SinkItemDef listBad = other.Sinks.Item("armory_hero");
             Check(other.Sinks.Item("armory_weapon") == null && other.Sinks.Item("armory_plate") == null
-                  && other.Sinks.Item("armory_echo") == null && other.Sinks.Item("armory_helm") != null
+                  && other.Sinks.Item("armory_brand") == null && other.Sinks.Item("armory_helm") != null
                   && listBad != null && listBad.Heroes.Count == 13 && five != null && !listBad.Heroes.Contains(five.Id)
                   && other.Warnings.Count - before >= 4,
                   "CORRUPTION IS DROPPED, NOT SOLD: a primary far outside the roller's range drops its preset, a five star drops out of a hero list, "
@@ -276,7 +274,7 @@ namespace Emberfall.DevHarness
             GameSession a = new GameSession(db, SaveSerializer.Deserialize(json0, db, out error));
             GameSession b = new GameSession(db, SaveSerializer.Deserialize(json0, db, out error));
 
-            string[] items = { "armory_weapon", "armory_brand", "armory_brand", "armory_echo", "armory_hero", "archive_hero" };
+            string[] items = { "armory_weapon", "armory_brand", "armory_brand", "armory_brand", "armory_hero", "archive_hero" };
             bool same = true;
             ArmorPiece first = null;
             for (int i = 0; i < items.Length; i++)
@@ -319,16 +317,18 @@ namespace Emberfall.DevHarness
                 PlayerProfile p = s.Profile;
                 long gold = p.Gold, shards = p.Shards, dust = p.RelicDust, slag = p.Slag, valor = p.Valor, coda = p.Coda;
                 int summons = p.TotalSummons;
+                int echoes = s.PeekRecitalEchoes(SinkBase + 60).Banked;
 
                 SinkResult r = SinkShop.Buy(s, item.Id, SinkChoiceFor(db, item.Id), SinkBase + 60);
                 bool paid = item.Shop == SinkShopId.Armory
                     ? p.Valor == valor - r.Price && p.Coda == coda
                     : p.Coda == coda - r.Price && p.Valor == valor;
-                bool rest = p.Gold == gold && p.Shards == shards && p.RelicDust == dust && p.Slag == slag && p.TotalSummons == summons;
+                bool rest = p.Gold == gold && p.Shards == shards && p.RelicDust == dust && p.Slag == slag && p.TotalSummons == summons
+                            && s.PeekRecitalEchoes(SinkBase + 60).Banked == echoes;
                 if (!r.Success || r.Price <= 0 || !paid || !rest) { ok = false; note += " " + item.Id; }
             }
             Check(ok, "EVERY ITEM TAKES ITS PRICE FROM ITS OWN PURSE and from nothing else: Valor for the Armory, Coda for the Archive, "
-                  + "and Gold, Shards, Relic Dust, Slag and the summon count never move" + note);
+                  + "and Gold, Shards, Relic Dust, Slag, the summon count and the Recital bank (its attempts pay Gold, Shards and Dust) never move" + note);
 
             GameSession h = SinkSession(db, 10, 12, 50000, 50000);
             string choice = SinkChoiceFor(db, "archive_hero");
@@ -362,9 +362,6 @@ namespace Emberfall.DevHarness
             SinkDrain(s, next);
             SinkResult reopened = SinkShop.Buy(s, "armory_brand", null, next);
             Check(reopened.Success, "and open again at the next reward day boundary (" + db.Balance.DailyResetHourUtc + ":00 UTC)");
-            SinkResult echoOne = SinkShop.Buy(s, "armory_echo", null, next + 5);
-            SinkResult echoTwo = SinkShop.Buy(s, "armory_echo", null, next + 6);
-            Check(echoOne.Success && echoTwo.Reason == SinkRefusal.CapReached, "the Echo is one a day");
 
             // ---- monthly: one hero copy a month, back on the first reward day of the next month
             int[][] months =
@@ -437,19 +434,15 @@ namespace Emberfall.DevHarness
         {
             BalanceConfig b = db.Balance;
             long brandSeconds = (long)(b.ProvingBrandsRechargeHours * 3600f);
-            long echoSeconds = (long)(b.RecitalEchoesRechargeHours * 3600f);
 
             // A full bank refuses and changes nothing.
             GameSession full = SinkSession(db, 10, 12, 100000, 100000);
             full.Profile.ProvingBrandsBanked = b.ProvingBrandsMax;
             full.Profile.ProvingBrandsClockUnix = SinkBase;
-            full.Profile.RecitalEchoesBanked = b.RecitalEchoesMax;
-            full.Profile.RecitalEchoesClockUnix = SinkBase;
             string fullJson = SaveSerializer.Serialize(full.Profile);
             SinkResult brandFull = SinkShop.Buy(full, "armory_brand", null, SinkBase + 10);
-            SinkResult echoFull = SinkShop.Buy(full, "armory_echo", null, SinkBase + 10);
-            Check(brandFull.Reason == SinkRefusal.BankFull && echoFull.Reason == SinkRefusal.BankFull && SaveSerializer.Serialize(full.Profile) == fullJson,
-                  "A FULL BANK REFUSES: no Brand and no Echo is sold into a full bank, nothing is charged, the save is byte for byte as it was");
+            Check(brandFull.Reason == SinkRefusal.BankFull && SaveSerializer.Serialize(full.Profile) == fullJson,
+                  "A FULL BANK REFUSES: no Brand is sold into a full bank, nothing is charged, the save is byte for byte as it was");
 
             // Regen that would have filled the bank counts: bank 4 with two intervals elapsed is full.
             GameSession regen = SinkSession(db, 10, 12, 100000, 100000);
@@ -462,13 +455,9 @@ namespace Emberfall.DevHarness
             GameSession one = SinkSession(db, 10, 12, 100000, 100000);
             one.Profile.ProvingBrandsBanked = b.ProvingBrandsMax - 1;
             one.Profile.ProvingBrandsClockUnix = SinkBase - 5000;
-            one.Profile.RecitalEchoesBanked = b.RecitalEchoesMax - 1;
-            one.Profile.RecitalEchoesClockUnix = SinkBase - 5000;
             SinkResult toMax = SinkShop.Buy(one, "armory_brand", null, SinkBase);
-            SinkResult toMaxEcho = SinkShop.Buy(one, "armory_echo", null, SinkBase);
-            Check(toMax.Success && toMaxEcho.Success && one.Profile.ProvingBrandsBanked == b.ProvingBrandsMax && one.Profile.RecitalEchoesBanked == b.RecitalEchoesMax
-                  && one.Profile.ProvingBrandsClockUnix == SinkBase && one.Profile.RecitalEchoesClockUnix == SinkBase
-                  && one.PeekProvingBrands(SinkBase).SecondsToNext == 0 && one.PeekRecitalEchoes(SinkBase).SecondsToNext == 0,
+            Check(toMax.Success && one.Profile.ProvingBrandsBanked == b.ProvingBrandsMax && one.Profile.ProvingBrandsClockUnix == SinkBase
+                  && one.PeekProvingBrands(SinkBase).SecondsToNext == 0,
                   "the purchase that fills a bank adds exactly one and snaps the clock to now, like regen does at the cap");
             SinkResult over = SinkShop.Buy(one, "armory_brand", null, SinkBase + 1);
             Check(over.Reason == SinkRefusal.BankFull && one.Profile.ProvingBrandsBanked == b.ProvingBrandsMax,
@@ -478,15 +467,11 @@ namespace Emberfall.DevHarness
             GameSession part = SinkSession(db, 10, 12, 100000, 100000);
             part.Profile.ProvingBrandsBanked = 2;
             part.Profile.ProvingBrandsClockUnix = SinkBase - 1000;
-            part.Profile.RecitalEchoesBanked = 1;
-            part.Profile.RecitalEchoesClockUnix = SinkBase - 1000;
             SinkShop.Buy(part, "armory_brand", null, SinkBase);
-            SinkShop.Buy(part, "armory_echo", null, SinkBase);
             ProvingBrandsStatus bs = part.PeekProvingBrands(SinkBase);
-            RecitalEchoesStatus es = part.PeekRecitalEchoes(SinkBase);
-            Check(bs.Banked == 3 && es.Banked == 2 && bs.SecondsToNext == brandSeconds - 1000 && es.SecondsToNext == echoSeconds - 1000,
+            Check(bs.Banked == 3 && bs.SecondsToNext == brandSeconds - 1000,
                   "below the cap the fraction of an interval already regenerated is kept: the next attempt is still "
-                  + (brandSeconds - 1000) + " s and " + (echoSeconds - 1000) + " s away");
+                  + (brandSeconds - 1000) + " s away");
 
             // Elapsed regen is folded in before the purchase adds its one.
             GameSession fold = SinkSession(db, 10, 12, 100000, 100000);
@@ -552,7 +537,7 @@ namespace Emberfall.DevHarness
                       && SaveSerializer.Serialize(fresh.Profile) == freshJson,
                       "BEFORE THE PROVING AND THE RECITAL OPEN, THE SHOPS ARE LOCKED: every item is refused as Locked and nothing is written");
                 SinkShopView lockedView = SinkShop.View(fresh, SinkShopId.Armory, SinkBase);
-                bool allLocked = lockedView.Active && lockedView.Items.Count == 9;
+                bool allLocked = lockedView.Active && lockedView.Items.Count == 8;
                 for (int i = 0; i < lockedView.Items.Count; i++) allLocked &= lockedView.Items[i].Blocked == SinkRefusal.Locked;
                 Check(allLocked, "and the shelf says Locked for each of its items");
             }

@@ -2337,7 +2337,7 @@ namespace Emberfall.Core.Session
         }
 
         /// <summary>
-        /// Puts one Echo back in the bank, settling regen first: the Armory's Echo (SinkShop).
+        /// Puts one Echo back in the bank, settling regen first: SinkShop's echo kind, which no shipped item uses.
         /// Returns false, changing nothing but the settled regen, when the bank is already full.
         /// Reaching the cap snaps the clock to nowUnix, as SettleRecitalEchoes does, because time
         /// that passes while the bank is full banks nothing; below the cap the clock is left alone,
