@@ -23,9 +23,9 @@ These are the owner's, verbatim, and they are not relitigated here.
 - **F3.** Conversion below 5 stars outputs a RANDOM 5 star of that aspect, never a chosen one. The
   randomness is what manufactures the duplicate 5 stars that ascension eats. A chooser here kills
   ascension.
-- **F4.** Class means ASPECT, not role. Five stars by role are Warden 1, Binder 1, Stalker 2,
-  Tinkerer 2, so role pools would be vending machines: put fodder in, get the only Warden out. By
-  aspect it is exactly 5 each across all six, so the roll is a real roll.
+- **F4.** Conversion picks an ASPECT, never a Role. Five stars by Role are Warden 1, Binder 1,
+  Stalker 2, Tinkerer 2, so Role pools would be vending machines: put fodder in, get the only Warden
+  out. By Aspect it is exactly 5 each across all six, so the roll is a real roll.
 - **F5.** Above 5 stars only copies of that same hero count. No cross-hero substitution.
 - **F6.** Ascension resets the hero to level 1 on a higher curve. Tier N+1 at level 1 out-powers
   tier N at its cap, so the reset reads as a promotion rather than a loss, and each ascension
@@ -181,9 +181,9 @@ no split built on "the line at level 1" can.
 
 ## 5. From the original document
 
-The original recipe was four 4-stars of one class plus six 3-stars of any class for the player's
-choice of a 5-star of that class, with class meaning role. F3 and F4 replace it: the output is a
-roll, and class is aspect. Three parts of the original stand:
+The original recipe was four 4-stars of one Role plus six 3-stars of any Role for the player's
+choice of a 5-star of that Role. F3 and F4 replace it: the output is a roll, and it is picked by
+Aspect. Three parts of the original stand:
 
 - **Fodder is destroyed.** No refund, no shard or gold recovery, no undo, and no currency cost:
   the heroes are the price.
