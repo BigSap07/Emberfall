@@ -2,7 +2,7 @@
 
 Decision record. What the game as built (`Docs/PROGRESSION-AS-BUILT.md`) and the Discord
 brainstorm (`Docs/BRAINSTORM-MAPPING.md`) become: one progression model, decided, not a menu.
-Where a call was close the runner-up stands in one line. The build order for it is the PROPOSED
+Where a call was close the runner-up stands in one line. The build order for it is the APPROVED
 section of `DESIGN-BUILD-ORDER.md`; the curves are in `Reports/PROGRESSION-SIM.md`.
 
 ## 0. The model in ten lines
@@ -84,7 +84,7 @@ flat bundle to every hero regardless of star or Level; the bundle is added after
 has scaled and rounded, the way Speed's flat term already is; it enters `PowerScore`; it never
 touches `CombatSimulation` or any effect hook. It is numbers, never rules.
 
-Sizing (to be measured in the build run, see acceptance checks in the PROPOSED build order):
+Sizing (to be measured in the build run, see acceptance checks in the APPROVED build order):
 
 | Item | Value | Why |
 |---|---|---|
@@ -267,7 +267,7 @@ without it.
 | Answer walls on | `AnswerWallSwitch` default flips | none (built) | the 12 wall stages fight at ward before first clear; the sweep baseline must be recorded ward-aware or with a cleared profile | the switch itself, lines stay off |
 | Chapters 7 to 12 | later, solver run | none | new stages only | none |
 
-Ship order and what goes behind a switch first: PROPOSED section of `DESIGN-BUILD-ORDER.md`.
+Ship order and what goes behind a switch first: APPROVED section of `DESIGN-BUILD-ORDER.md`.
 Every switch has the project's rollback form (an environment define that restores the build
 before).
 
@@ -291,15 +291,15 @@ one meaning (section 1).
 
 ## 9. Open questions for the owner and Pinoy
 
-| # | Question | Recommendation |
-|---|---|---|
-| 1 | Canon: the Keeper of the Cinder (`DESIGN-WORLD.md`) or the Voice and the rewind (trailer, brainstorm thread 10)? | The rewind. The trailer is approved and public. Fold the Keeper in: the Keeper is the office of the one who remembers, the Cinder is what the rewind left behind, summoning is still the Cinder recalling a pattern. DESIGN-WORLD gets a short amendment, not a rewrite. |
-| 2 | Adopt the names now: Wishing Lilies, Recollection Stones, Arena Coins, Labyrinth, Arena? | Yes, as display strings in one run; save keys do not change. |
-| 3 | Game name: Emberfall or Aspectbound? | Keep Emberfall through the alpha; a rename is a store listing decision and changes no design. |
-| 4 | Sweeps pay Stones, not Lilies? | Yes. It cuts the x51 to the idle x9.6 and gives the casual player Stones without entering the Labyrinth. |
-| 5 | Summon cost by chapter, 120 to 530? | Yes, with question 4; 2.7 days per random 5-star at every chapter is the measured result. |
-| 6 | Recollection: ten tiers, flat bundle, Level button continues? | Yes; measured in the feel study before the switch flips. |
-| 7 | Labyrinth second line from depth 31? | Yes. Runner-up: alternate two lines every depth from 31. |
-| 8 | Answer walls on, lines off, after Recollection? | Yes. |
-| 9 | The Archive keeps selling a monthly 4-star copy for Stones? | Yes; it is the casual player's one copy source outside the Road. |
-| 10 | Player level shown as "Keeper rank" or hidden? | Keep it shown, rename to Rank, gate nothing. |
+| # | Question | Recommendation | Owner answer |
+|---|---|---|---|
+| 1 | Canon: the Keeper of the Cinder (`DESIGN-WORLD.md`) or the Voice and the rewind (trailer, brainstorm thread 10)? | The rewind. The trailer is approved and public. Fold the Keeper in: the Keeper is the office of the one who remembers, the Cinder is what the rewind left behind, summoning is still the Cinder recalling a pattern. DESIGN-WORLD gets a short amendment, not a rewrite. | Approved as recommended, 2026-12-15 |
+| 2 | Adopt the names now: Wishing Lilies, Recollection Stones, Arena Coins, Labyrinth, Arena? | Yes, as display strings in one run; save keys do not change. | Approved as recommended, 2026-12-15 |
+| 3 | Game name: Emberfall or Aspectbound? | Keep Emberfall through the alpha; a rename is a store listing decision and changes no design. | Approved as recommended, 2026-12-15 |
+| 4 | Sweeps pay Stones, not Lilies? | Yes. It cuts the x51 to the idle x9.6 and gives the casual player Stones without entering the Labyrinth. | Approved as recommended, 2026-12-15 |
+| 5 | Summon cost by chapter, 120 to 530? | Yes, with question 4; 2.7 days per random 5-star at every chapter is the measured result. | Approved as recommended, 2026-12-15 |
+| 6 | Recollection: ten tiers, flat bundle, Level button continues? | Yes; measured in the feel study before the switch flips. | Approved as recommended, 2026-12-15 |
+| 7 | Labyrinth second line from depth 31? | Yes. Runner-up: alternate two lines every depth from 31. | Approved as recommended, 2026-12-15 |
+| 8 | Answer walls on, lines off, after Recollection? | Yes. | Approved as recommended, 2026-12-15 |
+| 9 | The Archive keeps selling a monthly 4-star copy for Stones? | Yes; it is the casual player's one copy source outside the Road. | Approved as recommended, 2026-12-15 |
+| 10 | Player level shown as "Keeper rank" or hidden? | Keep it shown, rename to Rank, gate nothing. | Approved as recommended, 2026-12-15 |

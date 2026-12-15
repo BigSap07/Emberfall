@@ -139,7 +139,7 @@ about reasoning.
     offline validity had run out. The nightly and status scripts now say so (see **Tooling**). **A
     real capture has not been verified since**, and needs the owner to sign in to Unity Hub.
   - **PROGRESSION-DESIGN** is design only, nothing built: `DESIGN-PROGRESSION.md`,
-    `Docs/PROGRESSION-AS-BUILT.md` and the **PROPOSED: the progression runs** section at the end of
+    `Docs/PROGRESSION-AS-BUILT.md` and the **APPROVED: the progression runs** section at the end of
     this file.
 - **Open issues the reports carry.**
   - **Never run on a device or an emulator** (above).
@@ -2399,9 +2399,8 @@ reviewed in this refresh.
 In order.
 
 1. **The owner steps** under **Where it stands**, then a first run of the APK. **The progression
-   runs** (PG1 to PG7, proposed at the end of this file) have not started: they wait on the ten open
-   questions in `DESIGN-PROGRESSION.md` section 9, and PG1 and PG5 come first once those are
-   answered.
+   runs** (PG1 to PG7, at the end of this file) were approved on 2026-12-15, all ten
+   recommendations of `DESIGN-PROGRESSION.md` section 9 as written. PG1 and PG5 come first.
 2. **What the fidelity passes left.** Pass 3 closed C13 and every finding pass 2 recorded as left
    for later. What remains is **G1, G2 and G3**, the three proposed primitives, none built: no
    code for them exists in `Assets/Scripts/Core` and no hero in `heroes.json` uses them. They would
@@ -2856,7 +2855,7 @@ Every other `DESIGN-*.md` in this repository is a decision record from its date.
 them is durable; the status claims, names and numbers are not. Never conclude from one that a system
 is unbuilt.
 
-## PROPOSED: the progression runs (December 2026, not started)
+## APPROVED: the progression runs (2026-12-15)
 
 From `DESIGN-PROGRESSION.md`. Seven runs, smallest and safest first, each one a Sonnet session at
 high effort unless the row says otherwise. Every run branches, runs `Tools/build-check.ps1`
