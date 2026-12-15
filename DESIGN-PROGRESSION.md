@@ -198,8 +198,10 @@ from 1-12 to 6-12, `SummonInflationStudy`):
   reward keys). Idle Lilies, stage first clears, duplicates and Labyrinth depths keep paying them.
   Sweeps were 79% to 91% of a committed player's Lilies from 3-12 on.
 - Summon cost rises by chapter: 120, 120, 200, 300, 410, 530 Lilies at 1-12 to 6-12 (balance
-  `summonCost` becomes a per-chapter table). The study measured this at 2.7 days per random
-  5-star for an idle player at every chapter.
+  `summonCost` becomes a per-chapter table). PG2 measured this at 2.67 to 2.73 days per random
+  5-star for an idle player from 2-12 to 6-12, and 5.88 at 1-12, where the price is unchanged.
+  Built with both switches off (`SweepStonesSwitch`, `SummonCostCurveSwitch`); a repeat clear
+  pays 6 Stones (campaign.json `stones`).
 
 Pity stays at three uniform unowned pulls. No premium currency, no paid pulls.
 
@@ -297,7 +299,7 @@ one meaning (section 1).
 | 2 | Adopt the names now: Wishing Lilies, Recollection Stones, Arena Coins, Labyrinth, Arena? | Yes, as display strings in one run; save keys do not change. | Approved as recommended, 2026-12-15 |
 | 3 | Game name: Emberfall or Aspectbound? | Keep Emberfall through the alpha; a rename is a store listing decision and changes no design. | Approved as recommended, 2026-12-15 |
 | 4 | Sweeps pay Stones, not Lilies? | Yes. It cuts the x51 to the idle x9.6 and gives the casual player Stones without entering the Labyrinth. | Approved as recommended, 2026-12-15 |
-| 5 | Summon cost by chapter, 120 to 530? | Yes, with question 4; 2.7 days per random 5-star at every chapter is the measured result. | Approved as recommended, 2026-12-15 |
+| 5 | Summon cost by chapter, 120 to 530? | Yes, with question 4; about 2.7 days per random 5-star from 2-12 on is the measured result (1-12 stays at 5.9). | Approved as recommended, 2026-12-15 |
 | 6 | Recollection: ten tiers, flat bundle, Level button continues? | Yes; measured in the feel study before the switch flips. | Approved as recommended, 2026-12-15 |
 | 7 | Labyrinth second line from depth 31? | Yes. Runner-up: alternate two lines every depth from 31. | Approved as recommended, 2026-12-15 |
 | 8 | Answer walls on, lines off, after Recollection? | Yes. | Approved as recommended, 2026-12-15 |
