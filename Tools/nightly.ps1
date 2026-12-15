@@ -17,18 +17,36 @@
 #      target at 1920x1080 through ScratchCaptures (scratch identity, forced-offline), then hashes
 #      the real save again and flags any change.
 #   6. Writes everything to <NightlyRoot>\<date>\ with a REPORT.md that diffs against the previous
-#      night, keeps the last 14 nights, and exits non-zero if there are new failures.
+#      night, keeps the last 14 nights, and exits non-zero if anything failed.
+#
+# THE HEADLINE NEVER HIDES A CAPTURE FAILURE. Every expected capture that is missing or blank is
+# counted in the headline as "CAPTURES FAILED <failed>/<expected>", whether or not it also failed
+# the night before, and whatever the reason (Unity had no license, timed out, never started, the
+# sweep was skipped). In December 2026 every capture failed because the Unity license had expired,
+# and the headline still said "NO NEW FAILURES" night after night, because the diff only counted
+# captures that had worked the night before.
+#
+# A RUN THAT IS KILLED STILL LEAVES A REPORT. REPORT.md and results.json are written as a checkpoint
+# when the run starts and when each step begins, saying "RUN DID NOT FINISH" and naming the step, so
+# a shutdown, a sleep, a closed window or the task's time limit leaves that behind instead of nothing.
+# The final report replaces the checkpoint. The next run also lists every earlier night since the
+# last finished one that has no finished report (or no folder at all) and fails its headline for it.
 #
 # EXIT CODES
-#   0  ran; nothing new is failing
-#   1  ran; there are NEW failures against the previous night, or the real save changed, or the run
-#      itself broke part-way
+#   0  ran; nothing failed (known build-check or validator failures from earlier nights excepted)
+#   1  ran; a capture failed, a NEW build-check or validator failure, the real save changed, an
+#      earlier night has no finished report, or the run itself broke part-way
 #   2  refused to run (an editor has the worktree open, another nightly is running, the worktree
 #      could not be prepared)
 #
 # "NEW" means: not failing the previous night that has a results.json. The first night has nothing
 # to diff against, so its build-check and validator failures are recorded as the baseline and do
-# not by themselves fail the run. A changed real save, or a broken run, always does.
+# not by themselves fail the run. A changed real save, a failed capture, or a broken run always does.
+#
+# TEST SWITCHES (never used by the scheduled task): -CaptureTargets sweeps only the named targets and
+# says SUBSET in the headline; -SkipCaptures launches no Unity, so every capture counts as failed
+# (the forced-fail check); -ReplayCaptures <folder> takes PNGs from a folder instead of launching
+# Unity, to check the counting, and says REPLAY in the headline; -SkipBuildCheck skips build-check.
 #
 # WHAT IT NEVER DOES: print, copy or read supabase.json (it only tests whether the file EXISTS in
 # the nightly worktree); make any network call other than `git fetch origin` (Unity's own package
@@ -57,11 +75,26 @@ param(
     [switch]$SkipCaptures,
     # Do not raise the editor to the foreground during the sweep (it is raised by default, because
     # a backgrounded Game view photographs stale frames).
-    [switch]$NoFocus
+    [switch]$NoFocus,
+    # Test only. Comma or semicolon separated capture targets as PlayModeScreenshot names them
+    # (Screen:Home, Events, ...); only these are swept and expected.
+    [string]$CaptureTargets = '',
+    # Test only. Copy the PNGs in this folder in as tonight's captures instead of launching Unity.
+    [string]$ReplayCaptures = '',
+    # Test only.
+    [switch]$SkipBuildCheck,
+    # git fetch is stopped by PID after this long. A fetch that waits on a credential prompt nobody
+    # can answer would otherwise hold the whole run until the task's time limit.
+    [int]$FetchTimeoutMinutes = 10
 )
 
 $ErrorActionPreference = 'Stop'
 $env:GIT_TERMINAL_PROMPT = '0'
+# Git Credential Manager fails instead of opening a sign-in window, and a transfer that drops below
+# 1 KB/s for a minute is abandoned instead of hanging.
+$env:GCM_INTERACTIVE = 'never'
+$env:GIT_HTTP_LOW_SPEED_LIMIT = '1000'
+$env:GIT_HTTP_LOW_SPEED_TIME = '60'
 $env:PYTHONIOENCODING = 'utf-8'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -75,10 +108,17 @@ $startedAt = Get-Date
 
 $R = [ordered]@{
     date = $Date
+    # running (a checkpoint: the run had not finished when this was written), completed, aborted, refused
     status = 'aborted'
+    verdict = ''
+    phase = ''
+    phaseStarted = ''
     started = $startedAt.ToString('yyyy-MM-dd HH:mm:ss')
     finished = ''
     fatal = ''
+    unreportedNights = @()
+    license = [ordered]@{ file = ''; refreshBy = ''; daysLeft = $null; state = 'unknown'; note = '' }
+    session = [ordered]@{ id = -1; state = 'unknown' }
     refusal = @()
     worktree = $Worktree
     head = ''
@@ -95,6 +135,7 @@ $R = [ordered]@{
         ran = $false; expected = @(); targets = @(); files = [ordered]@{}; missing = @(); extras = @(); identical = @()
         unityExit = $null; timedOut = $false; elapsedMinutes = 0; notes = @(); logFailLines = @()
         unityStarted = ''; unityEnded = ''
+        licenseFailed = $false; subset = ''; replay = ''
     }
     realSave = [ordered]@{
         path = ''; before = ''; after = ''; changed = $false
@@ -182,6 +223,83 @@ function Get-UnityExecutable([string]$projectVersion) {
 
 function Read-Json([string]$path) {
     try { return ([IO.File]::ReadAllText($path) | ConvertFrom-Json) } catch { return $null }
+}
+
+# Unity Personal is an entitlement license that Unity Hub refreshes while it is signed in. Each
+# refresh writes UpdateDate 30 days ahead; past that date the editor finds no valid license, prints
+# "No valid Unity Editor license found" and never opens the project. This reads the date so the
+# report can warn before it passes. It decides nothing: the Unity log does that.
+function Get-UnityLicenseState {
+    $s = $R.license
+    $f = Join-Path $env:LOCALAPPDATA 'Unity\licenses\UnityEntitlementLicense.xml'
+    if (-not (Test-Path -LiteralPath $f)) { $s.note = 'no Unity entitlement license file at ' + $f; return }
+    $s.file = $f
+    $latest = $null
+    foreach ($m in [regex]::Matches([IO.File]::ReadAllText($f), '<UpdateDate>([^<]+)</UpdateDate>')) {
+        $when = [DateTime]::Parse($m.Groups[1].Value, [Globalization.CultureInfo]::InvariantCulture,
+                                  [Globalization.DateTimeStyles]::AdjustToUniversal -bor [Globalization.DateTimeStyles]::AssumeUniversal)
+        if ($null -eq $latest -or $when -gt $latest) { $latest = $when }
+    }
+    if ($null -eq $latest) { $s.note = 'the license file has no UpdateDate'; return }
+    $left = ($latest - [DateTime]::UtcNow).TotalDays
+    $s.refreshBy = $latest.ToLocalTime().ToString('yyyy-MM-dd HH:mm')
+    $s.daysLeft = [Math]::Round($left, 1)
+    $s.state = if ($left -lt 0) { 'expired' } elseif ($left -lt 7) { 'expiring' } else { 'ok' }
+}
+
+# Earlier nights, since the last one that finished, that have no finished report: a folder with no
+# results.json (killed before this script wrote checkpoints), a checkpoint that never became a
+# report (status still 'running'), or no folder at all (the task never started that day).
+function Find-UnreportedNights($prev) {
+    $found = @()
+    $today = [datetime]::ParseExact($Date, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
+    $dirs = @(Get-ChildItem -LiteralPath $NightlyRoot -Directory -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -match '^\d{4}-\d{2}-\d{2}$' -and $_.Name -lt $Date } | Sort-Object Name)
+    if ($prev) { $from = [datetime]::ParseExact($prev.date, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture).AddDays(1) }
+    elseif ($dirs.Count -gt 0) { $from = [datetime]::ParseExact($dirs[0].Name, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
+    else { return $found }
+    if ($from -lt $today.AddDays(-$Keep)) { $from = $today.AddDays(-$Keep) }
+    for ($d = $from; $d -lt $today; $d = $d.AddDays(1)) {
+        $name = $d.ToString('yyyy-MM-dd')
+        $dir = Join-Path $NightlyRoot $name
+        if (-not (Test-Path -LiteralPath $dir)) { $found += ($name + ': no run at all (the task never started that day: machine off or asleep, or nobody logged on)'); continue }
+        $j = Read-Json (Join-Path $dir 'results.json')
+        if (-not $j) { $found += ($name + ': started but left no report (stopped before it finished; its nightly.log shows the last step)'); continue }
+        if ($j.status -eq 'running') { $found += ($name + ': did not finish; last seen during ' + $j.phase + ' at ' + $j.phaseStarted) }
+    }
+    return $found
+}
+
+# REPORT.md and results.json as they stand, marked as not finished. The final report overwrites
+# both; if the run is killed first, this is what the owner finds.
+function Write-Checkpoint([string]$phase) {
+    $R.phase = $phase
+    $R.phaseStarted = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+    if (-not $script:OwnRun) { return }
+    try {
+        $R.verdict = (Get-Verdict).Text
+        [IO.File]::WriteAllText((Join-Path $night 'results.json'), ($R | ConvertTo-Json -Depth 8), $utf8)
+        [IO.File]::WriteAllText((Join-Path $night 'REPORT.md'), (Build-Report $script:Prev), $utf8)
+    } catch { Say ('could not write the checkpoint report: ' + $_.Exception.Message) }
+}
+
+# git fetch with a time limit, stopped by PID (with its children) if it runs over.
+function Invoke-NightlyFetch([string]$dir) {
+    $git = (Get-Command git -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    $outFile = Join-Path $night 'git-fetch.out.txt'
+    $errFile = Join-Path $night 'git-fetch.err.txt'
+    $p = Start-Process -FilePath $git -ArgumentList @('-C', ('"' + $dir + '"'), 'fetch', 'origin') -NoNewWindow -PassThru `
+                       -RedirectStandardOutput $outFile -RedirectStandardError $errFile
+    $null = $p.Handle
+    if (-not $p.WaitForExit($FetchTimeoutMinutes * 60000)) {
+        Say ('git fetch PID ' + $p.Id + ' ran past ' + $FetchTimeoutMinutes + ' minutes; stopping it by PID')
+        & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
+        return [pscustomobject]@{ Code = -1; Out = @('git fetch did not finish within ' + $FetchTimeoutMinutes + ' minutes and was stopped') }
+    }
+    $p.WaitForExit()
+    $lines = @()
+    foreach ($f in @($outFile, $errFile)) { if (Test-Path -LiteralPath $f) { $lines += @([IO.File]::ReadAllLines($f)) } }
+    return [pscustomobject]@{ Code = $p.ExitCode; Out = $lines }
 }
 
 # ------------------------------------------------------------------------------- image comparison
@@ -296,6 +414,37 @@ public static class NightlyFocus
         return GetForegroundWindow() == h;
     }
 }
+
+public static class NightlyConsole
+{
+    [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int n);
+    [DllImport("kernel32.dll")] static extern bool GetConsoleMode(IntPtr h, out uint m);
+    [DllImport("kernel32.dll")] static extern bool SetConsoleMode(IntPtr h, uint m);
+    [DllImport("wtsapi32.dll", EntryPoint = "WTSQuerySessionInformationW")]
+    static extern bool WTSQuerySessionInformation(IntPtr server, int session, int infoClass, out IntPtr buffer, out int bytes);
+    [DllImport("wtsapi32.dll")] static extern void WTSFreeMemory(IntPtr p);
+
+    // Quick Edit lets one click in the console window select text, and while a selection is open
+    // every write to the console blocks, so a stray click froze the whole run. Off for this console
+    // window only; nothing is written to the user's settings.
+    public static bool DisableQuickEdit()
+    {
+        IntPtr h = GetStdHandle(-10);
+        uint m;
+        if (h == IntPtr.Zero || h == new IntPtr(-1) || !GetConsoleMode(h, out m)) return false;
+        return SetConsoleMode(h, (m & ~0x40u) | 0x80u);
+    }
+
+    // WTS_CONNECTSTATE_CLASS of a session: 0 Active, 1 Connected, 4 Disconnected; -1 when unknown.
+    public static int ConnectState(int session)
+    {
+        IntPtr buf;
+        int bytes;
+        if (!WTSQuerySessionInformation(IntPtr.Zero, session, 8, out buf, out bytes)) return -1;
+        try { return bytes >= 4 ? Marshal.ReadInt32(buf) : -1; }
+        finally { WTSFreeMemory(buf); }
+    }
+}
 '@
 
 # ------------------------------------------------------------------------------------------ phases
@@ -338,7 +487,7 @@ function Sync-Worktree {
     }
 
     Say 'git fetch origin'
-    $fetch = Invoke-NightlyGit $Worktree @('fetch', 'origin')
+    $fetch = Invoke-NightlyFetch $Worktree
     if ($fetch.Code -eq 0) { $R.fetchOk = $true }
     else { $R.fetchNote = 'git fetch failed, so this run tested origin/main as of the last successful fetch: ' + ($fetch.Out -join ' / ') }
 
@@ -485,8 +634,8 @@ function Get-CaptureTargets {
     if ($am.Success) { $all = @([regex]::Matches($am.Groups['body'].Value, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value }) }
     $begins = @([regex]::Matches($text, 'Begin\("([^"]+)"\)') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
 
-    $queue = New-Object System.Collections.Generic.List[string]
-    $expected = New-Object System.Collections.Generic.List[string]
+    # One entry per target: the queue name and the files it is expected to write.
+    $pairs = New-Object System.Collections.Generic.List[object]
     $notes = @()
     # Every screen in the tool's own "all" list is swept as a target of its own, NOT through
     # Screen:ALL. ALL schedules each screen at an absolute frame number, and the Battle screen waits
@@ -495,26 +644,40 @@ function Get-CaptureTargets {
     # everything after Battle was skipped and the editor sat in Play mode until someone closed it.
     # One session per target costs a domain reload each and cannot be skewed that way.
     if ($begins -contains 'Screen:ALL') {
-        if ($all.Count -eq 0) { $queue.Add('Screen:ALL'); $notes += 'could not read the "all" list from PlayModeScreenshot.cs, so Screen:ALL was used' }
-        foreach ($n in $all) { $queue.Add('Screen:' + $n); $expected.Add('screen_' + $n + '.png') }
+        if ($all.Count -eq 0) { $pairs.Add([pscustomobject]@{ Target = 'Screen:ALL'; Files = @() }); $notes += 'could not read the "all" list from PlayModeScreenshot.cs, so Screen:ALL was used' }
+        foreach ($n in $all) { $pairs.Add([pscustomobject]@{ Target = 'Screen:' + $n; Files = @('screen_' + $n + '.png') }) }
     }
     foreach ($b in $begins) {
         if ($b -eq 'Screen:ALL') { continue }
         if ($b -like 'Screen:*') {
             $n = $b.Substring(7)
             if ($all -contains $n) { continue }
-            $queue.Add($b); $expected.Add('screen_' + $n + '.png')
+            $pairs.Add([pscustomobject]@{ Target = $b; Files = @('screen_' + $n + '.png') })
         } else {
-            $queue.Add($b)
+            $files = @()
             switch ($b) {
-                'Events'  { $expected.Add('events_screen.png') }
-                'Recital' { $expected.Add('recital_screen.png'); $expected.Add('recital_battle.png') }
-                'Proving' { $expected.Add('proving_screen.png'); $expected.Add('proving_battle.png') }
+                'Events'  { $files = @('events_screen.png') }
+                'Recital' { $files = @('recital_screen.png', 'recital_battle.png') }
+                'Proving' { $files = @('proving_screen.png', 'proving_battle.png') }
                 default   { $notes += ("target '" + $b + "' has no known output file name, so it is swept but not checked") }
             }
+            $pairs.Add([pscustomobject]@{ Target = $b; Files = $files })
         }
     }
-    return [pscustomobject]@{ Queue = @($queue); Expected = @($expected | Select-Object -Unique); Notes = $notes }
+    $chosen = @($pairs)
+    $wanted = @($CaptureTargets -split '[,;]' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($wanted.Count -gt 0) {
+        $known = @($pairs | ForEach-Object { $_.Target })
+        foreach ($w in $wanted) { if ($known -notcontains $w) { $notes += ("-CaptureTargets names '" + $w + "', which PlayModeScreenshot.cs does not have") } }
+        $chosen = @($pairs | Where-Object { $wanted -contains $_.Target })
+        $R.captures.subset = ([string]$chosen.Count + ' of ' + $pairs.Count + ' targets')
+        $notes += ('SUBSET: only ' + $R.captures.subset + ' were swept, chosen with -CaptureTargets')
+    }
+    return [pscustomobject]@{
+        Queue = @($chosen | ForEach-Object { $_.Target })
+        Expected = @($chosen | ForEach-Object { $_.Files } | Where-Object { $_ } | Select-Object -Unique)
+        Notes = $notes
+    }
 }
 
 # True when this process can show a window: not the services session, and the user's shell is
@@ -527,13 +690,35 @@ function Test-InteractiveDesktop {
     return [bool](Get-Process -Name explorer -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -eq $session })
 }
 
-function Invoke-CaptureSweep {
+# What tonight should produce. Run even when the sweep is skipped, so a skipped sweep still counts
+# every capture it did not take.
+function Resolve-CaptureTargets {
     $c = $R.captures
     $targets = Get-CaptureTargets
     $c.targets = @($targets.Queue)
     $c.expected = @($targets.Expected)
     $c.notes += $targets.Notes
+    return $targets
+}
+
+function Invoke-CaptureSweep {
+    $c = $R.captures
+    $targets = Resolve-CaptureTargets
     if ($targets.Queue.Count -eq 0) { $c.notes += 'PlayModeScreenshot.cs yielded no targets'; return }
+
+    if ($ReplayCaptures) {
+        # Test only: tonight's captures are copies of the PNGs in a folder. Nothing is launched.
+        $c.replay = $ReplayCaptures
+        $c.ran = $true
+        $c.notes += ('REPLAY: no Unity was launched; the captures are copies of the PNGs in ' + $ReplayCaptures)
+        $dest = Join-Path $night 'captures'
+        New-Item -ItemType Directory -Force $dest | Out-Null
+        foreach ($f in @(Get-ChildItem -LiteralPath $ReplayCaptures -Filter '*.png' -File -ErrorAction Stop)) {
+            Copy-Item -LiteralPath $f.FullName -Destination (Join-Path $dest $f.Name) -Force
+        }
+        Say ('replayed captures from ' + $ReplayCaptures)
+        return
+    }
 
     # The captures need a real desktop: the GUI editor has to open a window and hold the foreground.
     # A task registered with S4U (or any logon without a desktop) has neither, and Unity then never
@@ -542,6 +727,12 @@ function Invoke-CaptureSweep {
         $c.notes += 'no interactive desktop: the task must run as an Interactive logon; captures skipped'
         Say 'no interactive desktop; skipping the capture sweep without launching Unity'
         return
+    }
+    # A disconnected session (a Remote Desktop window closed without signing out) still has a
+    # desktop, but nothing is drawn to a screen. The sweep is still tried, because the headline
+    # counts what it produces either way; the report says the session was disconnected.
+    if ($R.session.state -eq 'disconnected') {
+        $c.notes += 'the Windows session was DISCONNECTED when the sweep began (a Remote Desktop window closed without signing out); the editor may not repaint. D:\Emberfall\handoff\to-console.bat moves the session back to the console.'
     }
 
     $version = ''
@@ -583,6 +774,7 @@ function Invoke-CaptureSweep {
     $proc = Start-Process -FilePath $unity -ArgumentList $argText -PassThru
     $null = $proc.Handle
     $c.ran = $true
+    Write-Checkpoint ('capture sweep (Unity PID ' + $proc.Id + ')')
     $deadline = $began.AddMinutes($timeout)
     $runStarted = $false
     $marks = -1
@@ -626,6 +818,15 @@ function Invoke-CaptureSweep {
         # the log; ten minutes with none means the editor is stuck (a hung Play session, a modal
         # dialog), and waiting out the full ceiling would only delay the report.
         $text = Read-SharedText $unityLog
+        # No license: the editor never opens the project. By day it exits 198 once its dialog is
+        # answered; at night nobody answers and it sat until the ceiling. Stop it as soon as it says so.
+        if ($text -and $text.Contains('No valid Unity Editor license found')) {
+            $c.licenseFailed = $true
+            Say ('Unity PID ' + $proc.Id + ' found no valid license; stopping it by PID')
+            try { Stop-Process -Id $proc.Id -Force -ErrorAction Stop } catch { Say ('could not stop PID ' + $proc.Id + ': ' + $_.Exception.Message) }
+            [void]$proc.WaitForExit(30000)
+            break
+        }
         if ($text) {
             $entryAt = $text.LastIndexOf('PlayModeScreenshot: play entry requested')
             $wasHeld = $holdFocus
@@ -668,6 +869,11 @@ function Invoke-CaptureSweep {
     # What Unity said about itself.
     if (Test-Path -LiteralPath $unityLog) {
         $log = [IO.File]::ReadAllLines($unityLog)
+        if ($log | Where-Object { $_ -match 'No valid Unity Editor license found' }) {
+            $c.licenseFailed = $true
+            $c.notes += ('UNITY HAS NO VALID LICENSE: the editor said "No valid Unity Editor license found" and never opened the project, so no capture was possible. Open Unity Hub, sign in, and check Preferences > Licenses shows an active license; the Hub then refreshes it for another 30 days.' +
+                         $(if ($R.license.refreshBy) { ' The license file''s offline validity ran to ' + $R.license.refreshBy + '.' } else { '' }))
+        }
         if (-not ($log | Where-Object { $_ -match 'ScratchCaptures: identity restored' })) {
             $c.notes += 'Unity ended before ScratchCaptures finished its queue (it never logged restoring the identity), so the sweep is incomplete'
         }
@@ -838,24 +1044,77 @@ function Format-Names([object[]]$names) {
     return (($names | ForEach-Object { '`' + $_ + '`' }) -join ' ')
 }
 
+# The headline. Failing = the run exits 1. Every clause that applies is listed, so one failure can
+# never stand in front of another and hide it.
+function Get-Verdict {
+    $c = $R.captures
+    $fail = New-Object System.Collections.Generic.List[string]
+    $warn = New-Object System.Collections.Generic.List[string]
+    if ($c.replay) { $warn.Add('REPLAY OF SAVED PNGS, NOT A CAPTURE RUN') }
+    if ($c.subset) { $warn.Add('SUBSET: ' + $c.subset) }
+
+    if ($R.status -eq 'refused') { $fail.Add('REFUSED TO RUN') }
+    if ($R.status -eq 'running') { $fail.Add('RUN DID NOT FINISH (last step started: ' + $R.phase + ', ' + $R.phaseStarted + ')') }
+    if ($R.status -eq 'aborted') { $fail.Add('RUN BROKE PART-WAY') }
+    if ($R.realSave.changed) { $fail.Add('REAL SAVE CHANGED') }
+    if ($R.status -eq 'completed' -or $R.status -eq 'aborted') {
+        $expected = @($c.expected).Count
+        $blank = @($c.files.Keys | Where-Object { $c.files[$_].blank }).Count
+        $failed = @($c.missing).Count + $blank
+        $why = @()
+        if ($c.licenseFailed) { $why += 'UNITY HAS NO VALID LICENSE' }
+        if ($c.timedOut) { $why += 'TIMED OUT' }
+        if (-not $c.ran) { $why += 'SWEEP DID NOT RUN' }
+        if ($blank -gt 0) { $why += ([string]$blank + ' BLANK') }
+        $whyText = if ($why.Count -gt 0) { ' (' + ($why -join ', ') + ')' } else { '' }
+        if ($expected -eq 0) {
+            if ($R.status -eq 'completed') { $fail.Add('CAPTURES FAILED: NO CAPTURE TARGETS FOUND' + $whyText) }
+            else { $fail.Add('CAPTURES NOT TAKEN') }
+        }
+        elseif ($failed -gt 0) { $fail.Add('CAPTURES FAILED ' + $failed + '/' + $expected + $whyText) }
+        elseif ($c.timedOut) { $fail.Add('CAPTURES TIMED OUT') }
+    }
+    $unreported = @($R.unreportedNights).Count
+    if ($unreported -gt 0) { $fail.Add('NO FINISHED REPORT FOR ' + $unreported + ' EARLIER NIGHT(S)') }
+    if (@($R.newFailures).Count -gt 0) { $fail.Add('NEW FAILURES (' + @($R.newFailures).Count + ')') }
+
+    if ($R.license.state -eq 'expired' -and -not $c.licenseFailed) { $warn.Add('UNITY LICENSE FILE PAST ITS REFRESH DATE (' + $R.license.refreshBy + '): SIGN IN TO UNITY HUB') }
+    elseif ($R.license.state -eq 'expiring') { $warn.Add('UNITY LICENSE NEEDS A HUB SIGN-IN BEFORE ' + $R.license.refreshBy) }
+    if ($R.session.state -eq 'disconnected') { $warn.Add('SESSION WAS DISCONNECTED') }
+
+    $text = ''
+    if ($fail.Count -gt 0) { $text = ($fail -join '; ') }
+    else {
+        # Nothing failing tonight, but "OK" over a red build-check would mislead.
+        $known = @($R.buildCheck.failures).Count + [int]$R.validator.fail
+        if (-not $R.buildCheck.ran) { $known++ }
+        $text = if ($known -gt 0) { 'NO NEW FAILURES, ' + $known + ' ALREADY KNOWN' } else { 'OK' }
+    }
+    if ($warn.Count -gt 0) { $text += '; ' + ($warn -join '; ') }
+    return [pscustomobject]@{ Text = $text; Failing = ($fail.Count -gt 0) }
+}
+
 function Build-Report($prev) {
     $md = New-Object System.Collections.Generic.List[string]
     function Add([string]$s) { $md.Add($s) }
 
-    $verdict = 'OK'
-    if ($R.status -eq 'refused') { $verdict = 'REFUSED TO RUN' }
-    elseif ($R.realSave.changed) { $verdict = 'REAL SAVE CHANGED' }
-    elseif ($R.status -ne 'completed') { $verdict = 'RUN BROKE PART-WAY' }
-    elseif ($R.newFailures.Count -gt 0) { $verdict = 'NEW FAILURES (' + $R.newFailures.Count + ')' }
-    else {
-        # Nothing new, but "OK" over a red build-check or a half-empty capture set would mislead.
-        $known = @($R.buildCheck.failures).Count + @($R.captures.missing).Count + [int]$R.validator.fail
-        if (-not $R.buildCheck.ran) { $known++ }
-        if ($known -gt 0) { $verdict = 'NO NEW FAILURES, ' + $known + ' ALREADY KNOWN' }
-    }
+    $verdict = (Get-Verdict).Text
 
     Add ('# Emberfall nightly ' + $R.date + ': ' + $verdict)
     Add ''
+    if ($R.status -eq 'running') {
+        Add ('> **THIS RUN HAS NOT FINISHED, OR WAS STOPPED.** This is the checkpoint written when the step "' + $R.phase + '" began at ' + $R.phaseStarted + '. If it is still here in the morning, the run was ended from outside before it could write its full report: a shutdown or restart, sleep, a closed console window, or the scheduled task''s time limit. `nightly.log` in this folder shows the last thing it did.')
+        Add ''
+    }
+    if (@($R.unreportedNights).Count -gt 0) {
+        Add ('> **Earlier nights with no finished report (' + @($R.unreportedNights).Count + '):**')
+        foreach ($u in $R.unreportedNights) { Add ('> - ' + $u) }
+        Add ''
+    }
+    if ($R.captures.licenseFailed) {
+        Add '> **UNITY HAS NO VALID LICENSE, SO NO CAPTURE COULD BE TAKEN.** Open Unity Hub, sign in, and check that Preferences > Licenses shows an active license. The Hub must be signed in and opened at least once every 30 days, or this happens again.'
+        Add ''
+    }
     if ($R.realSave.changed) {
         Add '> **THE REAL SAVE CHANGED DURING THIS RUN.** The capture sweep was meant to be unable to touch it.'
         Add ('> Before: `' + $R.realSave.before + '`  After: `' + $R.realSave.after + '`')
@@ -895,9 +1154,17 @@ function Build-Report($prev) {
     elseif ($prev) { Add ('| compared with | ' + $prev.date + ' |') }
     else { Add '| compared with | **nothing: this is the first night with a results record, so there is nothing to diff against.** Today''s failures are the baseline and are not counted as new. |' }
     Add ('| supabase.json in the worktree | ' + $(if ($R.supabaseJsonPresent) { 'PRESENT (not read; the forced-offline switch still applies)' } else { 'absent, as designed (existence checked, content never read)' }) + ' |')
+    $lic = $R.license
+    $licText = if ($lic.refreshBy) { $lic.state + ': offline validity runs to ' + $lic.refreshBy + ' (' + $lic.daysLeft + ' days); Unity Hub extends it while signed in' } else { $lic.state + $(if ($lic.note) { ': ' + $lic.note } else { '' }) }
+    Add ('| Unity license | ' + $licText + ' |')
+    Add ('| Windows session | ' + $R.session.id + ', ' + $R.session.state + ' |')
     Add ''
 
     if ($R.status -eq 'refused') { return ($md -join "`r`n") + "`r`n" }
+    if ($R.status -eq 'running') {
+        Add ('Steps were started in order: worktree, build-check, validator, capture sweep, measuring. The last one begun is "' + $R.phase + '".')
+        return ($md -join "`r`n") + "`r`n"
+    }
 
     # ---- failures
     Add '## Failures against the previous night'
@@ -988,12 +1255,15 @@ function Build-Report($prev) {
     Add '## Captures (1920x1080)'
     Add ''
     if (-not $c.ran) {
-        Add '**The capture sweep did not run.**'
+        Add ('**The capture sweep did not run, so all ' + @($c.expected).Count + ' expected captures failed.**')
         Add ''
         foreach ($n in $c.notes) { Add ('- ' + $n) }
     } else {
         $got = @($c.files.Keys).Count
-        Add ('Unity ran for ' + $c.elapsedMinutes + ' minutes' + $(if ($c.timedOut) { ' and was **stopped at the time ceiling**' } else { ', exit code ' + $c.unityExit }) + '. ' + $got + ' of ' + @($c.expected).Count + ' expected captures were produced. Targets swept: ' + ((@($c.targets) | ForEach-Object { '`' + $_ + '`' }) -join ' ') + '.')
+        $how = if ($c.replay) { 'No Unity was launched (replay)' }
+               elseif ($c.licenseFailed) { 'Unity ran for ' + $c.elapsedMinutes + ' minutes and was **stopped because it had no valid license**' }
+               else { 'Unity ran for ' + $c.elapsedMinutes + ' minutes' + $(if ($c.timedOut) { ' and was **stopped at the time ceiling**' } else { ', exit code ' + $c.unityExit }) }
+        Add ($how + '. ' + $got + ' of ' + @($c.expected).Count + ' expected captures were produced. Targets swept: ' + ((@($c.targets) | ForEach-Object { '`' + $_ + '`' }) -join ' ') + '.')
         foreach ($n in $c.notes) { Add ''; Add ('- ' + $n) }
         Add ''
         Add ('**Failed (' + @($c.missing).Count + '):** ' + (Format-Names @($c.missing)))
@@ -1055,7 +1325,7 @@ function Build-Report($prev) {
 
     Add '## Files in this folder'
     Add ''
-    Add '`REPORT.md`, `results.json` (what tomorrow''s diff reads), `STATUS.md`, `build-check.log`, `validator.txt`, `unity-captures.log`, `captures\`, `nightly.log`.'
+    Add '`REPORT.md`, `results.json` (what tomorrow''s diff reads), `STATUS.md`, `build-check.log`, `validator.txt`, `unity-captures.log`, `captures\`, `nightly.log`, `git-fetch.out.txt` and `git-fetch.err.txt`.'
     return ($md -join "`r`n") + "`r`n"
 }
 
@@ -1063,10 +1333,13 @@ function Build-Report($prev) {
 
 $lockFile = Join-Path $NightlyRoot '.nightly.lock'
 $haveLock = $false
-$ownRun = $false
+$script:OwnRun = $false
+$script:Prev = $null
 $exitCode = 1
 try {
     New-Item -ItemType Directory -Force $NightlyRoot | Out-Null
+    try { [void][NightlyConsole]::DisableQuickEdit() } catch { }
+    try { $Host.UI.RawUI.WindowTitle = 'Emberfall nightly run: closing this window stops it' } catch { }
 
     # One nightly at a time.
     if (Test-Path -LiteralPath $lockFile) {
@@ -1093,10 +1366,23 @@ try {
     }
     New-Item -ItemType Directory -Force $night | Out-Null
     $script:LogFile = Join-Path $night 'nightly.log'
-    $ownRun = $true
+    $script:OwnRun = $true
+    $R.status = 'running'
     Say ('nightly ' + $Date + ' in ' + $night)
 
     $prev = Get-Previous
+    $script:Prev = $prev
+    try { $R.unreportedNights = @(Find-UnreportedNights $prev) } catch { Say ('could not check earlier nights: ' + $_.Exception.Message) }
+    foreach ($u in $R.unreportedNights) { Say ('earlier night without a finished report: ' + $u) }
+    try { Get-UnityLicenseState } catch { $R.license.note = 'could not read the license file: ' + $_.Exception.Message }
+    Say ('Unity license: ' + $R.license.state + $(if ($R.license.refreshBy) { ', offline validity to ' + $R.license.refreshBy } else { '' }))
+    try {
+        $sid = [System.Diagnostics.Process]::GetCurrentProcess().SessionId
+        $R.session.id = $sid
+        $R.session.state = switch ([NightlyConsole]::ConnectState($sid)) { 0 { 'active' } 1 { 'connected' } 4 { 'disconnected' } -1 { 'unknown' } default { 'state ' + $_ } }
+    } catch { }
+    Say ('Windows session ' + $R.session.id + ': ' + $R.session.state)
+    Write-Checkpoint 'preparing the worktree (git fetch)'
 
     Initialize-Worktree
 
@@ -1117,14 +1403,25 @@ try {
         $R.realSave.before = Get-FileHashOrAbsent $savePath
         Say ('real save hash before: ' + $R.realSave.before)
 
-        try { Invoke-BuildCheck } catch { $R.buildCheck.note = 'build-check could not be run: ' + $_.Exception.Message; Say $R.buildCheck.note }
+        if ($SkipBuildCheck) { $R.buildCheck.note = 'skipped with -SkipBuildCheck' }
+        else {
+            Write-Checkpoint 'build-check'
+            try { Invoke-BuildCheck } catch { $R.buildCheck.note = 'build-check could not be run: ' + $_.Exception.Message; Say $R.buildCheck.note }
+        }
+        Write-Checkpoint 'hero validator'
         try { Invoke-Validator } catch { $R.validator.note = 'validator could not be run: ' + $_.Exception.Message; Say $R.validator.note }
 
-        if ($SkipCaptures) { $R.captures.notes += 'skipped with -SkipCaptures' }
+        Write-Checkpoint 'capture sweep'
+        if ($SkipCaptures) {
+            $R.captures.notes += 'skipped with -SkipCaptures: no Unity was launched'
+            try { [void](Resolve-CaptureTargets) } catch { $R.captures.notes += ('could not read the capture targets: ' + $_.Exception.Message) }
+        }
         else {
             try { Invoke-CaptureSweep } catch { $R.captures.notes += ('capture sweep broke: ' + $_.Exception.Message); Say ('capture sweep broke: ' + $_.Exception.Message) }
         }
+        Write-Checkpoint 'measuring captures'
         try { Measure-Captures $prev } catch { $R.captures.notes += ('could not measure captures: ' + $_.Exception.Message) }
+        Say ('captures: ' + @($R.captures.files.Keys).Count + ' produced, ' + @($R.captures.missing).Count + ' of ' + @($R.captures.expected).Count + ' expected missing')
 
         $R.realSave.after = Get-FileHashOrAbsent $savePath
         $R.realSave.changed = ($R.realSave.before -ne $R.realSave.after)
@@ -1141,7 +1438,7 @@ try {
 
         $R.status = 'completed'
         Compare-Nights $prev
-        if ($R.realSave.changed -or $R.newFailures.Count -gt 0) { $exitCode = 1 } else { $exitCode = 0 }
+        $exitCode = if ((Get-Verdict).Failing) { 1 } else { 0 }
     }
 }
 catch {
@@ -1153,14 +1450,17 @@ catch {
 }
 finally {
     $R.finished = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
+    if ($R.status -eq 'running') { $R.status = 'aborted' }
     $R.exitCode = $exitCode
-    if ($ownRun -and (Test-Path -LiteralPath $night)) {
+    if ($script:OwnRun -and (Test-Path -LiteralPath $night)) {
         try {
             $prevForReport = $null
             if ($R.previousNight) { $prevForReport = Read-Json (Join-Path (Join-Path $NightlyRoot $R.previousNight) 'results.json') }
+            $R.verdict = (Get-Verdict).Text
             [IO.File]::WriteAllText((Join-Path $night 'results.json'), ($R | ConvertTo-Json -Depth 8), $utf8)
             [IO.File]::WriteAllText((Join-Path $night 'REPORT.md'), (Build-Report $prevForReport), $utf8)
             Say ('report: ' + (Join-Path $night 'REPORT.md'))
+            Say ('headline: ' + $R.verdict)
         } catch { Write-Host ('[nightly] could not write the report: ' + $_.Exception.Message) }
 
         # Keep the last N nights. Only date-named folders directly under the nightly root.
