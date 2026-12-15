@@ -58,7 +58,10 @@ function Section([string]$title, [scriptblock]$body) {
 # ConvertFrom-Json does not. Strings are matched first and kept, so a // inside one survives.
 function Read-ContentJson([string]$path) {
     $text = [IO.File]::ReadAllText($path)
-    $clean = [regex]::Replace($text, '("(?:\\.|[^"\\])*")|//[^\r\n]*|/\*[\s\S]*?\*/', '$1')
+    # A // comment ends only at a line feed, exactly as MiniJson reads it in the game. A stray
+    # carriage return inside a comment (stage-v2.json carries one) therefore stays in the comment
+    # instead of ending it early and leaving the rest of the line behind as bare text.
+    $clean = [regex]::Replace($text, '("(?:\\.|[^"\\])*")|//[^\n]*|/\*[\s\S]*?\*/', '$1')
     $clean = [regex]::Replace($clean, '("(?:\\.|[^"\\])*")|,(\s*[\]}])', '$1$2')
     return ($clean | ConvertFrom-Json)
 }
