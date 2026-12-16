@@ -1719,7 +1719,8 @@ namespace Emberfall.EditorTools
             RectTransform view = list.viewport != null ? list.viewport : (RectTransform)list.transform;
             float hidden = list.content.rect.height - view.rect.height;
             if (hidden <= 0f) return;
-            float depth = list.content.rect.yMax - list.content.InverseTransformPoint(child.TransformPoint(child.rect.center)).y;
+            Vector2 middle = child.rect.center;
+            float depth = list.content.rect.yMax - list.content.InverseTransformPoint(child.TransformPoint(new Vector3(middle.x, middle.y, 0f))).y;
             list.verticalNormalizedPosition = 1f - Mathf.Clamp01((depth - view.rect.height * 0.5f) / hidden);
         }
 
