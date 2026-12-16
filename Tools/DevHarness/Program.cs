@@ -29817,12 +29817,26 @@ namespace Emberfall.DevHarness
             // and neither body in s_frail_big ever grants itself one; it had been firing on
             // Mireth's own Mark. TSoft buffs itself every turn and is small enough to fall under
             // the talent's line.
-            if (!DarkPair("mireth_the_erased_name", 3, "s_soft_big", DarkPairUp, 1, false, out a, out b))
-                Check(false, "mireth III arena built");
-            else
-                Check(b.SubjectDamage > a.SubjectDamage,
-                      "Mireth III adds damage when The Missing Page lands on a wounded Focused "
-                      + "enemy (" + b.SubjectDamage + " against " + a.SubjectDamage + ")");
+            //
+            // SIX SEEDS, NOT ONE, since Kael's Take Down the Wall pays Rubble per effect removed
+            // (G1). Kael stands in this room, and one seed was always a coin: on the kit before G1,
+            // seeds 5 and 6 already read the talent as a loss, and after it seeds 1, 2 and 6 do.
+            // Summed over six the talent adds damage either way (+1075 before, +6888 after).
+            {
+                long withSum = 0, withoutSum = 0;
+                bool built = true;
+                for (int sd = 1; sd <= 6 && built; sd++)
+                {
+                    if (!DarkPair("mireth_the_erased_name", 3, "s_soft_big", DarkPairUp, sd, false, out a, out b))
+                        built = false;
+                    else { withSum += b.SubjectDamage; withoutSum += a.SubjectDamage; }
+                }
+                if (!built) Check(false, "mireth III arena built");
+                else
+                    Check(withSum > withoutSum,
+                          "Mireth III adds damage when The Missing Page lands on a wounded Focused "
+                          + "enemy (" + withSum + " against " + withoutSum + ", seeds 1 to 6)");
+            }
 
             // ---- Rheia I: the rewrite's own blow, far heavier.
             //

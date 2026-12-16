@@ -353,7 +353,8 @@
             "kind": "GainResolve",
             "target": "Self",
             "maxStacks": 4,
-            "duration": 3
+            "duration": 3,
+            "perBodyChanged": true
           }
         ],
         "description": "Strikes every enemy and strips a buff from each enemy with Fault Line. Kael gains Rubble, up to a limit."

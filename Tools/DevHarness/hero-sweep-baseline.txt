@@ -217,11 +217,11 @@ jory_the_old_gate|2|2090eb8a8ac36d60
 jory_the_old_gate|3|5ee8e7a6d34c57b3
 jory_the_old_gate|4|752af0c06e1eca07
 jory_the_old_gate|5|19ff33bf21cf1841
-kael_the_unyielding|1|fb53136489991969
-kael_the_unyielding|2|f107599e4caa8d27
-kael_the_unyielding|3|1bcb250b89132962
-kael_the_unyielding|4|dab8586d7abb7882
-kael_the_unyielding|5|9fe18af25dd05d70
+kael_the_unyielding|1|2261c080dfa79008
+kael_the_unyielding|2|462ab56ab16ba597
+kael_the_unyielding|3|3919bbcb51c0dcf0
+kael_the_unyielding|4|d9cb69d5508b6f9d
+kael_the_unyielding|5|691d2d20beb8e292
 kest_the_bridgebreaker|1|1cfef3bc75003301
 kest_the_bridgebreaker|2|7515dbd9fd9fa2d1
 kest_the_bridgebreaker|3|a390e9ad8ffa659b
