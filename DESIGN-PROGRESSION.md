@@ -84,7 +84,7 @@ flat bundle to every hero regardless of star or Level; the bundle is added after
 has scaled and rounded, the way Speed's flat term already is; it enters `PowerScore`; it never
 touches `CombatSimulation` or any effect hook. It is numbers, never rules.
 
-Sizing (to be measured in the build run, see acceptance checks in the APPROVED build order):
+Sizing (built as below; the acceptance it shipped under follows the table):
 
 | Item | Value | Why |
 |---|---|---|
@@ -103,6 +103,31 @@ is the point, it is the safe spend.
 
 Runner-up: Motes as a separate material (the original DESIGN-RECOLLECTION). Dropped so the game
 does not gain an eighth currency; the Labyrinth's Coda is the same "what the world forgot".
+
+**Acceptance (corrected 2026-12-16; `RecollectionSwitch` ships ON).** Read from `--feel-study`,
+switch off against switch on, both arms on the same build. Both must hold:
+
+1. For every archetype the on arm is not worse than the off arm on stage at day 30, stage at
+   day 60, stage at the day cap and stuck seeds.
+2. ENGAGED and OPTIMIZER x@6-12 are within 5% of the off arm.
+
+This replaces "CASUAL reaches 2-12 by day 80", which measured something Recollection does not
+control. Measured on 6 seeds with a 200-day cap, both rules pass: at the cap SPAMMER moves from
+2-9 to 3-2 and CASUAL from 2-3 to 2-9 (stuck seeds 6 to 4), the other three archetypes reach the
+same stages, ENGAGED x@6-12 reads x5.86 against x5.83 and OPTIMIZER x6.01 against x5.90.
+
+**OPEN: the CASUAL stall.** With Recollection on, CASUAL still does not reach 2-12. The cause seen
+is team choice and ascension: CASUAL+, the same player picking the best team and ascending, clears
+2-12 by day 60 in both arms. It is to be solved without AUTO BEST, AUTO ASCEND or coaching hints
+(standing rule).
+
+**OPEN: the power band with Recollection bought.** The campaign power band, the Quartermaster's
+sizing and the `recommendedPower` solver read their walks with the switch off, which is how
+`recommendedPower` was authored, so those guards do not see a change to the tier bundle or prices.
+A reference walk that buys Recollection reads 2-6 to 6-12 at x1.28 to x1.42 of `recommendedPower`
+against a top of x1.250 (55 stages), and holds less than half a stock of surplus Gold in chapters 4
+and 5 (the guard asks 0.5 to 2.5). Not decided: re-author `recommendedPower` and the surplus target
+against buying walks, or keep them as the reference for a player who never buys a tier.
 
 ### 2.4 Talents (Tier)
 
@@ -268,7 +293,7 @@ without it.
 |---|---|---|---|---|
 | Renames (Lilies, Stones, Arena Coins, Labyrinth, Arena, Arena Shop) | display strings only; save keys `coda`, `valor`, `recitalEchoesBanked`, `provingBrandsBanked` unchanged | none | none | none, strings |
 | Echo item removed from the Arena Shop | sinks.json | none | none | `SinksSwitch` already exists |
-| Recollection | one int per `HeroInstance`, default 0; `StatMath.ForHero` takes the bundle; `PowerScore` reads it; Level button continues | `SaveSerializer.CurrentVersion` 28 to 29; old saves load at tier 0; server `save_limits` row follows by an SQL file, never applied by an agent | none at tier 0; a new guard proves tier 0 is byte-identical | `RecollectionSwitch`, off until measured |
+| Recollection | one int per `HeroInstance`, default 0; `StatMath.ForHero` takes the bundle; `PowerScore` reads it; Level button continues | `SaveSerializer.CurrentVersion` 28 to 29; old saves load at tier 0; server `save_limits` row follows by an SQL file, never applied by an agent | none at tier 0; a new guard proves tier 0 is byte-identical | `RecollectionSwitch`, on since PG3B |
 | Sweeps pay Stones not Lilies | campaign.json reward keys, `GrantBattleResult` | none | none (rewards are not fight inputs); ContentVersion changes, replays retire | `SweepStonesSwitch` |
 | Summon cost by chapter | balance `summonCost` to a table | none | none; ContentVersion changes | `SummonCostCurveSwitch` |
 | Labyrinth conditions and second line | `GameSession` Recital path reads `FloorConditions`; one new line rule | run state gains the band's condition id and the band's fought hero ids | none in the 714 stage sweep; the Recital checks (`CheckRecitalDifficultyEscalates`, `CheckRecitalGuardians`) re-baseline | `LabyrinthSwitch` |

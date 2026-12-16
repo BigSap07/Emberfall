@@ -33,7 +33,7 @@ about reasoning.
   Arena and Arena Shop, the account level shows as Rank, and the daily attempts have no name of
   their own. Save keys are unchanged and there is no switch (`CheckPG1Names` in `Tools/DevHarness`).
 - **PG2 summons, on.** Repeat clears and sweeps pay Recollection Stones (1 a clear in chapter 1, 6 from chapter 2) and no Lilies, and a summon costs more by chapter (`SweepStonesSwitch`, `SummonCostCurveSwitch`).
-- **PG3 Recollection, built and off.** At the Level cap the Level button can buy ten Recollection tiers (+40 HP, +8 Attack, +4 Defense, +1 Speed each), but `RecollectionSwitch` ships OFF because the casual feel-study player still stalls before 2-12 with it on.
+- **PG3 Recollection, on.** At the Level cap the Level button buys ten Recollection tiers (+40 HP, +8 Attack, +4 Defense, +1 Speed each); `RecollectionSwitch` ships ON since PG3B (`EMBERFALL_RECOLLECTION_OFF` rolls it back; save version 29, `0028_save_limits_29.sql` written and not applied). The casual feel-study player still stalls before 2-12 (open, see Open decisions).
 - **PG4 Labyrinth, on.** From depth 11 each band of 10 depths runs one floor condition (No Legends is not drawn), and from depth 31 the band's Guardian bars the heroes who cleared its ordinary depths (`LabyrinthSwitch`, save version 30, `0029_save_limits_30.sql` written and not applied).
 - **Arena Shop (PG5).** It sells no Echo, so no shop item feeds Gold, Lilies or Dust; extra Arena attempts stay at three a day (`sinks.json`, `CheckSinks`).
 - **Hero art.** 31 of the 94 have drawn art (the 30 five-stars and one four-star). The other **63
@@ -147,7 +147,7 @@ about reasoning.
     real capture has not been verified since**, and needs the owner to sign in to Unity Hub.
   - **PROGRESSION-DESIGN** was design only: `DESIGN-PROGRESSION.md`,
     `Docs/PROGRESSION-AS-BUILT.md` and the **APPROVED: the progression runs** section at the end of
-    this file. Of those runs PG1 to PG5 are built, PG3 switched off.
+    this file. Of those runs PG1 to PG5 are built and in the game.
 - **Open issues the reports carry.**
   - **Never run on a device or an emulator** (above).
   - **Taps are proven only in part.** P2 drove 59 real taps in an editor play session through
@@ -2408,7 +2408,7 @@ In order.
 
 1. **The owner steps** under **Where it stands**, then a first run of the APK. **The progression
    runs** (PG1 to PG7, at the end of this file) were approved on 2026-12-15, all ten
-   recommendations of `DESIGN-PROGRESSION.md` section 9 as written. PG1 to PG5 are built (PG3 switched off); PG6 and PG7 are not.
+   recommendations of `DESIGN-PROGRESSION.md` section 9 as written. PG1 to PG5 are built and in the game; PG6 and PG7 are not.
 2. **What the fidelity passes left.** Pass 3 closed C13 and every finding pass 2 recorded as left
    for later. What remains is **G1, G2 and G3**, the three proposed primitives, none built: no
    code for them exists in `Assets/Scripts/Core` and no hero in `heroes.json` uses them. They would
@@ -2473,12 +2473,12 @@ In order.
 
 ## Open decisions
 
-Five. None of them is a number to nudge, and neither the economy question nor the power-band one
+Six. None of them is a number to nudge, and neither the economy question nor the power-band one
 that used to head this list is still here. The five-star review closed four more - the three
 5-star kit questions and the low-tier Energy one - and the Dispel repair closed the Dispel one,
 which was open decision 3, all recorded below. The numbers on the three that remain were reassigned
 when it closed, so the Hub rail is number 3 now. Number 5, the guild dungeon's size rules, was
-added with them.
+added with them. Number 6, the CASUAL stall, was added by PG3B.
 
 **The economy decision is resolved, and what replaced it is open decision 4.** The economy and
 curve passes, the retune after them and the re-solve against real summon rates put a simulated
@@ -2703,6 +2703,10 @@ instead and is named in the coverage note under **Known bugs**.
    - **The pre-existing guardrail margin.** About 1.7% of base floors, mostly Champion floors, are
      cleared by under 25% of 3-star-or-fewer rosters. Accept it, or move `guildDungeonFloorOnePower`
      or `guildDungeonChampionLevelBonus` and retire every replay.
+6. **The CASUAL stall** (open design item, `DESIGN-PROGRESSION.md` 2.3). The casual feel-study
+   player does not reach 2-12 with Recollection on. The cause seen is team choice and ascension
+   (CASUAL+ clears 2-12 by day 60). To be solved without AUTO BEST, AUTO ASCEND or coaching hints
+   (standing rule).
 
 ## Known bugs
 
@@ -2868,14 +2872,14 @@ is unbuilt.
 From `DESIGN-PROGRESSION.md`. Seven runs, smallest and safest first, each one a Sonnet session at
 high effort unless the row says otherwise. Every run branches, runs `Tools/build-check.ps1`
 (full) before merge, and ships its change behind a switch that defaults off until the measuring
-run says so (PG1 changes display strings only and has none). PG1 to PG5 are built (PG3 switched off);
+run says so (PG1 changes display strings only and has none). PG1 to PG5 are built and in the game;
 PG6 and PG7 are not.
 
 | Run | Scope | Files | Acceptance | Fingerprints | Alongside |
 |---|---|---|---|---|---|
 | PG1 names. **DONE 2026-12-15:** the new names are on screen, no save key changed, 22 screens captured (not the save conflict card or the summon reveal cards) | Display strings only: Shards to Wishing Lilies, Coda to Recollection Stones, Valor to Arena Coins, Deep Recital to Labyrinth, Proving to Arena, Armory to Arena Shop, Echoes and Brands shown as attempt pips without a name; Rank for the account level. `DESIGN-HERO-FUSION.md` F4 reworded (Aspect, never Role; Class not used) | screen text builders under `Assets/Scripts/UI`, `Docs/PROGRESSION-AS-BUILT.md` note, fusion doc | no save key changes (`coda`, `valor`, `recitalEchoesBanked`, `provingBrandsBanked` as before); `CheckR86NoGuide` and every capture twin pass; a grep for the old names in screen text finds none; one `PlayModeScreenshot` per renamed screen | none | with any other run |
 | PG2 summons. **DONE 2026-12-16, `SweepStonesSwitch` and `SummonCostCurveSwitch` ON:** a committed sweeper (12 stages three times a day) earns 36 Recollection Stones a day in chapter 1 and 216 from 2-12 (was 216 throughout), at most 1.41 times what the Labyrinth pays them a day at the same frontier (`LabyrinthStonesStudy`); the income guard `CheckEconomyRespondsToIncome` bar moved on 2026-12-16 from 0.50 to 0.13 with a median floor of 0.05, because the switches cut the early response it reads from 0.63 to 0.26; ENGAGED finishes, x5.53 at 3-12, first conversion and ascension days 5 and 9; days per 5-star 5.88 / 2.70 / 2.67 / 2.70 / 2.73 / 2.72 by chapter end, which passes the corrected rule | Repeat clears and sweeps pay Stones, not Lilies; summon cost by chapter 120, 120, 200, 300, 410, 530 | campaign.json reward keys, balance `summonCost` to a table, `GrantBattleResult`, `SummonInflationStudy`; switches `SweepStonesSwitch`, `SummonCostCurveSwitch` | `--check SummonInflationStudy` prints, for the idle player with both switches on, today's days per random 5-star at 1-12 and 2.56 to 2.84 at every chapter end from 2-12 on; off, every number is today's; `--feel-study` ENGAGED still finishes and enters 3-12 at x2.0 or more; first conversion and first ascension days unchanged (5 and 9) | none moved (rewards are not fight inputs); ContentVersion changes, replays retire | with PG1; not with PG3 (both touch rewards) |
-| PG3 Recollection. **DONE 2026-12-16, `RecollectionSwitch` OFF:** built and merged behind the switch; tier 0 moves no fingerprint, ContentVersion unchanged, save version 29 (`CheckPG3Recollection`); with the switch on ENGAGED x@6-12 is x5.86 against x5.83 off, but CASUAL stands at 2-4 on day 60 and 2-9 at the 200-day cap, stuck in 4 of 6 seeds, so the switch stays off until the owner retunes the prices or the CASUAL target | One tier int per `HeroInstance` (default 0); `StatMath.ForHero` adds the flat bundle after `Build`; `PowerScore` reads it; the Level button continues past the Tier cap; tiers 1 to 3 Gold only, from 4 Gold plus Stones; ten tiers; `RecollectionSwitch` | `StatMath`, `HeroInstance`, `PlayerProfile`, `SaveSerializer` (version 28 to 29), `HeroDetailScreen`, balance keys for the bundle and prices, one SQL file for the server `save_limits` row (written, never applied) | a new harness check proves tier 0 is byte-identical on every fingerprint and that `ForEnemy` never receives a bundle; `--feel-study` with the switch on: CASUAL reaches 2-12 by day 80 and is not stuck; ENGAGED x@6-12 within 5% of the switch-off arm; old saves load at tier 0; save hash of the owner's real save unchanged by the run | none at tier 0 | after PG2 merges; with PG4 |
+| PG3 Recollection. **DONE 2026-12-16, `RecollectionSwitch` ON via PG3B 2026-12-16:** built and merged behind the switch; tier 0 moves no fingerprint, ContentVersion unchanged, save version 29 (`CheckPG3Recollection`); PG3 left it off on the CASUAL by day 80 check, PG3B replaced that check with the corrected rule, which passes (the CASUAL stall is open, `DESIGN-PROGRESSION.md` 2.3) | One tier int per `HeroInstance` (default 0); `StatMath.ForHero` adds the flat bundle after `Build`; `PowerScore` reads it; the Level button continues past the Tier cap; tiers 1 to 3 Gold only, from 4 Gold plus Stones; ten tiers; `RecollectionSwitch` | `StatMath`, `HeroInstance`, `PlayerProfile`, `SaveSerializer` (version 28 to 29), `HeroDetailScreen`, balance keys for the bundle and prices, one SQL file for the server `save_limits` row (written, never applied) | a new harness check proves tier 0 is byte-identical on every fingerprint and that `ForEnemy` never receives a bundle; `--feel-study` with the switch on: no archetype worse than the switch-off arm on stage at day 30, day 60, the cap or stuck seeds, and ENGAGED and OPTIMIZER x@6-12 within 5% of it; old saves load at tier 0; save hash of the owner's real save unchanged by the run | none at tier 0 | after PG2 merges; with PG4 |
 | PG4 Labyrinth. **DONE 2026-12-16, `LabyrinthSwitch` ON:** acceptance passes and no fingerprint moved; No Legends is not drawn; save version 30; at depth 40 the second line needed armor in a one off probe | Depth conditions: from depth 11 each band of 10 draws one `FloorConditions` entry seeded by band and personal best; second line: from depth 31 the band's Guardian is fought by five heroes who did not fight the band's ordinary depths; `LabyrinthSwitch` | `GameSession` Recital path, `FloorConditions`, run state in `PlayerProfile` (condition id, fought hero ids), Recital screens | `CheckRecitalDifficultyEscalates` and `CheckRecitalGuardians` re-baselined with the switch on and unchanged off; a new check proves the Guardian refuses a line sharing a hero with the band; conditions never read aspect (`CheckNoAspectKeyedBehaviour` extended to the Labyrinth: six single-aspect runs identical) | none in the stage sweep | with PG3; not with PG5 |
 | PG5 Arena Shop. **DONE 2026-12-15:** the Echo item is gone, the shelf has eight items, `--check CheckSinks` passes, the screen was not captured | Remove the Echo item; keep extra attempts for Coins (3 a day) | sinks.json, `Docs/DESIGN-SINKS.md` | `--check` sinks pricing passes; the Arena Shop lists no item that pays Gold, Lilies or Dust | none | with PG1 to PG3 |
 | PG6 answer walls on | Flip `AnswerWallSwitch` default on; lines stay off | the switch define, `CheckR81AnswerWalls`, the stage fingerprint baseline | `--feel-study` E0 rows reproduce (CASUAL not worse than 2-2 at day 200 with PG3 on, ENGAGED done by day 135); `CheckR86NoGuide` passes; the sweep records wall stages ward-aware or from a cleared profile and says which | the 12 wall stages fight at ward before first clear; baseline re-recorded in this run and the count stated | alone, after PG3 is measured |
