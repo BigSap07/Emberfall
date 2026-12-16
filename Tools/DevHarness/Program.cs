@@ -21308,7 +21308,7 @@ namespace Emberfall.DevHarness
             // the right way, +0.94 on the old content (spread 0.88 to 1.03) and +1.00 on the new
             // (spread 0.93 to 1.06): about twice the bar of 0.50 below, and a spread of a tenth.
             //
-            // THE BAR IS 0.50, a lead decision (R6), and the reasoning is in the readings. All 16 early
+            // THE BAR WAS 0.50, a lead decision (R6), and the reasoning is in the readings. All 16 early
             // readings above (8 players on each content) sit between 0.88 and 1.06, so a bar of 0.10
             // would still pass a response cut to a third. 0.50 sits at about half the working value
             // and well under the lowest reading, so ordinary content tuning cannot trip it and a
@@ -21318,7 +21318,15 @@ namespace Emberfall.DevHarness
             //
             // The late reading is still printed, with its per-player spread, because a late reading
             // that is quiet is information about the caps; it is just not a reading to fail a build on.
-            const float MinimumResponse = 0.50f;
+            //
+            // THE BAR IS 0.13 SINCE 2026-12-16, because PG2's two switches moved the economy this reads.
+            // Sweeps pay Recollection Stones instead of Lilies and a summon costs more by chapter, so the
+            // same 2.5x buys fewer heroes in the window: the early response reads 0.26 with both switches
+            // on (spread -0.04 to 0.57) against 0.63 with both off. The bar is half the new reading, the
+            // way 0.50 was about half of what the old economy read. A wider spread at a lower mean can
+            // let one lucky draw carry the mean, so the median player also has to move more than 0.05.
+            const float MinimumResponse = 0.13f;
+            const float MinimumMedianResponse = 0.05f;
 
             // WHERE THE SCALED STAGES START MOVED IN R16, with the fusion plateau (owner decision 1,
             // tier 2's multiplier x6.175 to x1.5). The window used to open at the campaign's
@@ -21411,6 +21419,7 @@ namespace Emberfall.DevHarness
             poorRatio /= IncomeProbeSeeds; richRatio /= IncomeProbeSeeds;
             float response = Mean(lateResponse);
             float earlyMean = Mean(earlyResponse);
+            float earlyMedian = Median(earlyResponse);
 
             Line("  " + scaled.Count + " stages (from " + db.AllStages[firstScaled].DisplayCode + " on) at " + Fmt(Multiplier)
                  + "x income - gold and shards, reward, first clear and idle rate together, "
@@ -21439,6 +21448,9 @@ namespace Emberfall.DevHarness
                   "the economy model responds to a " + Fmt(Multiplier) + "x change in authored income"
                   + " (early window moved " + Fmt(earlyMean) + " over " + IncomeProbeSeeds + " matched players, needs more than "
                   + Fmt(MinimumResponse) + "; the late reading moved " + Fmt(response) + ", reported only)");
+            Check(earlyMedian > MinimumMedianResponse,
+                  "the median matched player responds too (early window median " + Fmt(earlyMedian) + ", needs more than "
+                  + Fmt(MinimumMedianResponse) + ")");
             Line("");
         }
 
@@ -21538,6 +21550,14 @@ namespace Emberfall.DevHarness
         private static float Mean(float[] v) { float s = 0f; for (int i = 0; i < v.Length; i++) s += v[i]; return v.Length > 0 ? s / v.Length : 0f; }
         private static float Min(float[] v) { float m = float.MaxValue; for (int i = 0; i < v.Length; i++) if (v[i] < m) m = v[i]; return m; }
         private static float Max(float[] v) { float m = float.MinValue; for (int i = 0; i < v.Length; i++) if (v[i] > m) m = v[i]; return m; }
+        private static float Median(float[] v)
+        {
+            if (v.Length == 0) return 0f;
+            float[] sorted = (float[])v.Clone();
+            Array.Sort(sorted);
+            int mid = sorted.Length / 2;
+            return sorted.Length % 2 == 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2f;
+        }
         private static string JoinFloats(float[] v)
         {
             string[] s = new string[v.Length];

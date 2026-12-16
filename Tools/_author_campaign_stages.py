@@ -676,8 +676,10 @@ def render(chapters_out):
             if flags:
                 out.append("          " + ", ".join(flags) + ",")
             out.append('          "proposed": %s,' % json.dumps(s["proposed"]))
-            out.append('          "environment": "%s", "gold": %d, "shards": %d, "accountXp": %d,'
-                       % (s["environment"], s["gold"], s["shards"], s["accountXp"]))
+            # "stones" is what a repeat clear pays instead of Lilies: 1 in chapter 1, where the Labyrinth
+            # pays little, 6 after it (CheckPG2Summons holds these).
+            out.append('          "environment": "%s", "gold": %d, "shards": %d, "stones": %d, "accountXp": %d,'
+                       % (s["environment"], s["gold"], s["shards"], 1 if ch["number"] == 1 else 6, s["accountXp"]))
             out.append('          "firstClearGold": %d, "firstClearShards": %d, "recommendedPower": %d,'
                        % (s["firstClearGold"], s["firstClearShards"], s["recommendedPower"]))
             out.append('          "idleGoldPerHour": %d, "idleShardsPerHour": %d,'

@@ -188,6 +188,10 @@ namespace Emberfall.DevHarness
 
         // ------------------------------------------------------------------ the walk
 
+        /// <summary>Set by a study that wants to read the player as each stage falls (LabyrinthStonesStudy). It may only read.
+        /// Null in every other run, and only set around a serial walk.</summary>
+        private static Action<GameSession, int> _feelStageCleared;
+
         private static FeelRun FeelWalk(ContentDatabase db, FeelArch a, FeelVariant v, int firstSeed)
         {
             FeelRun fr = new FeelRun();
@@ -429,6 +433,7 @@ namespace Emberfall.DevHarness
                 }
                 int dayNow = (int)((run.Now - start) / 86400L);
                 FeelStamp(db, fr, session, stageIdx + 1, Math.Min(dayNow, _feelDays));
+                if (_feelStageCleared != null) _feelStageCleared(session, stageIdx + 1);
             }
             fr.DoneDay = (int)((run.Now - start) / 86400L);
             fr.LastDay = fr.DoneDay;

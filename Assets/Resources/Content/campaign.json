@@ -310,7 +310,7 @@
         {
           "id": "ch1_1", "index": 1, "name": "The Roadside Shrine", "subtitle": "They see smoke rising from a village in the distance.",
           "proposed": "+forest_boar (ch1 intro 1), +grey_wolf (ch1 intro 1), +road_goblin (ch1 intro 1)",
-          "environment": "ashen", "gold": 120, "shards": 6, "stones": 6, "accountXp": 26,
+          "environment": "ashen", "gold": 120, "shards": 6, "stones": 1, "accountXp": 26,
           "firstClearGold": 260, "firstClearShards": 35, "recommendedPower": 2977,
           "idleGoldPerHour": 96, "idleShardsPerHour": 9,
           "waveCount": 3, "battleCount": 12, "floorLevel": 2, "ceilingLevel": 6,
@@ -319,7 +319,7 @@
         {
           "id": "ch1_2", "index": 2, "name": "The Stranger on the Road", "subtitle": "Something weird happens during combat.",
           "proposed": "+highway_thief (ch1 intro 2: bandits), +road_goblin (creatures or bandits), +grey_wolf (creatures or bandits)",
-          "environment": "ashen", "gold": 150, "shards": 8, "stones": 6, "accountXp": 31,
+          "environment": "ashen", "gold": 150, "shards": 8, "stones": 1, "accountXp": 31,
           "firstClearGold": 305, "firstClearShards": 42, "recommendedPower": 3797,
           "idleGoldPerHour": 120, "idleShardsPerHour": 11,
           "waveCount": 3, "battleCount": 12, "floorLevel": 6, "ceilingLevel": 10,
@@ -328,7 +328,7 @@
         {
           "id": "ch1_3", "index": 3, "name": "Alderwick", "subtitle": "But conversations feel... off.",
           "proposed": "+road_goblin (pool), +goblin_slinger (ch1 intro 3), +outlaw_archer (ch1 intro 3)",
-          "environment": "ashen", "gold": 190, "shards": 9, "stones": 6, "accountXp": 38,
+          "environment": "ashen", "gold": 190, "shards": 9, "stones": 1, "accountXp": 38,
           "firstClearGold": 365, "firstClearShards": 51, "recommendedPower": 4733,
           "idleGoldPerHour": 150, "idleShardsPerHour": 13,
           "waveCount": 3, "battleCount": 12, "floorLevel": 11, "ceilingLevel": 13,
@@ -337,7 +337,7 @@
         {
           "id": "ch1_4", "index": 4, "name": "The Cold Forge", "subtitle": "Why he ever cared about making things.",
           "proposed": "+lost_villager (ch1 intro 4: belief loss), +highway_thief (pool), +outlaw_archer (pool)",
-          "environment": "ashen", "gold": 230, "shards": 12, "stones": 6, "accountXp": 44,
+          "environment": "ashen", "gold": 230, "shards": 12, "stones": 1, "accountXp": 44,
           "firstClearGold": 435, "firstClearShards": 62, "recommendedPower": 4897,
           "idleGoldPerHour": 185, "idleShardsPerHour": 15,
           "waveCount": 3, "battleCount": 12, "floorLevel": 13, "ceilingLevel": 16,
@@ -346,7 +346,7 @@
         {
           "id": "ch1_5", "index": 5, "name": "Beyond the Gate", "subtitle": "Tracks lead into the surrounding forest.",
           "proposed": "+forest_spider (ch1 intro 5: the forest), +forest_boar (pool), +grey_wolf (pool), +goblin_slinger (pool)",
-          "environment": "ember", "gold": 280, "shards": 14, "stones": 6, "accountXp": 52,
+          "environment": "ember", "gold": 280, "shards": 14, "stones": 1, "accountXp": 52,
           "firstClearGold": 515, "firstClearShards": 74, "recommendedPower": 5112,
           "idleGoldPerHour": 225, "idleShardsPerHour": 17,
           "waveCount": 6, "battleCount": 12, "floorLevel": 17, "ceilingLevel": 19,
@@ -356,7 +356,7 @@
           "id": "ch1_6", "index": 6, "name": "Those Who Left", "subtitle": "They left voluntarily.",
           "miniboss": true, "answer": "front", "ward": 1.25,
           "proposed": "+the_forsaken (miniboss by filename pattern only), +lost_villager (the villagers who left), +forest_spider (pool), +outlaw_archer (pool)",
-          "environment": "ember", "gold": 335, "shards": 17, "stones": 6, "accountXp": 60,
+          "environment": "ember", "gold": 335, "shards": 17, "stones": 1, "accountXp": 60,
           "firstClearGold": 610, "firstClearShards": 88, "recommendedPower": 6276,
           "idleGoldPerHour": 270, "idleShardsPerHour": 19,
           "waveCount": 6, "battleCount": 12, "floorLevel": 21, "ceilingLevel": 26,
@@ -365,7 +365,7 @@
         {
           "id": "ch1_7", "index": 7, "name": "Another Voice", "subtitle": "You felt that too?",
           "proposed": "+wild_bear (ch1 intro 7), +grey_wolf (pool), +forest_spider (pool), +goblin_slinger (pool)",
-          "environment": "ember", "gold": 400, "shards": 20, "stones": 6, "accountXp": 69,
+          "environment": "ember", "gold": 400, "shards": 20, "stones": 1, "accountXp": 69,
           "firstClearGold": 620, "firstClearShards": 90, "recommendedPower": 6225,
           "idleGoldPerHour": 320, "idleShardsPerHour": 21,
           "waveCount": 6, "battleCount": 12, "floorLevel": 18, "ceilingLevel": 25,
@@ -374,7 +374,7 @@
         {
           "id": "ch1_8", "index": 8, "name": "The Empty Hamlet", "subtitle": "Everyone simply walked away.",
           "proposed": "+wild_bear (pool), +lost_villager (pool), +highway_thief (pool), +outlaw_archer (pool)",
-          "environment": "ember", "gold": 470, "shards": 23, "stones": 6, "accountXp": 79,
+          "environment": "ember", "gold": 470, "shards": 23, "stones": 1, "accountXp": 79,
           "firstClearGold": 630, "firstClearShards": 92, "recommendedPower": 6699,
           "idleGoldPerHour": 375, "idleShardsPerHour": 24,
           "waveCount": 6, "battleCount": 12, "floorLevel": 23, "ceilingLevel": 28,
@@ -383,7 +383,7 @@
         {
           "id": "ch1_9", "index": 9, "name": "Beneath the Hill", "subtitle": "Much older than anything around them.",
           "proposed": "+wild_bear (pool), +forest_boar (pool), +road_goblin (pool), +goblin_slinger (pool), +forest_spider (pool)",
-          "environment": "hollow", "gold": 545, "shards": 27, "stones": 6, "accountXp": 89,
+          "environment": "hollow", "gold": 545, "shards": 27, "stones": 1, "accountXp": 89,
           "firstClearGold": 645, "firstClearShards": 94, "recommendedPower": 7308,
           "idleGoldPerHour": 435, "idleShardsPerHour": 26,
           "waveCount": 6, "battleCount": 12, "floorLevel": 22, "ceilingLevel": 24,
@@ -392,7 +392,7 @@
         {
           "id": "ch1_10", "index": 10, "name": "The Hollowed", "subtitle": "There's almost nothing driving them anymore.",
           "proposed": "+hollowed_guard (ch1 intro 10: the Hollowed), +hollowed_hunter (ch1 intro 10), +hollowed_mage (ch1 intro 10), +lost_villager (pool), +highway_thief (pool)",
-          "environment": "hollow", "gold": 635, "shards": 32, "stones": 6, "accountXp": 100,
+          "environment": "hollow", "gold": 635, "shards": 32, "stones": 1, "accountXp": 100,
           "firstClearGold": 660, "firstClearShards": 96, "recommendedPower": 7982,
           "idleGoldPerHour": 505, "idleShardsPerHour": 29,
           "waveCount": 6, "battleCount": 12, "floorLevel": 22, "ceilingLevel": 25,
@@ -401,7 +401,7 @@
         {
           "id": "ch1_11", "index": 11, "name": "The One Who Takes", "subtitle": "No... something else is occupying the space.",
           "proposed": "+hollowed_guard (pool), +hollowed_hunter (pool), +hollowed_mage (pool), +wild_bear (pool), +lost_villager (pool)",
-          "environment": "hollow", "gold": 730, "shards": 36, "stones": 6, "accountXp": 115,
+          "environment": "hollow", "gold": 730, "shards": 36, "stones": 1, "accountXp": 115,
           "firstClearGold": 675, "firstClearShards": 98, "recommendedPower": 8555,
           "idleGoldPerHour": 585, "idleShardsPerHour": 32,
           "waveCount": 6, "battleCount": 12, "floorLevel": 20, "ceilingLevel": 25,
@@ -411,7 +411,7 @@
           "id": "ch1_12", "index": 12, "name": "The First Echo", "subtitle": "What you believed.",
           "boss": true, "answer": "counter", "ward": 1.14,
           "proposed": "+hollowed_guard (strongest), +wild_bear (strongest), +hollowed_hunter (strongest), +hollowed_mage (strongest)",
-          "environment": "hollow", "gold": 835, "shards": 42, "stones": 6, "accountXp": 125,
+          "environment": "hollow", "gold": 835, "shards": 42, "stones": 1, "accountXp": 125,
           "firstClearGold": 1080, "firstClearShards": 160, "recommendedPower": 9639,
           "idleGoldPerHour": 670, "idleShardsPerHour": 34,
           "waveCount": 6, "battleCount": 12, "floorLevel": 14, "ceilingLevel": 18,

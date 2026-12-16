@@ -54,10 +54,22 @@ namespace Emberfall.DevHarness
 
         private static void CheckPG2Content(ContentDatabase db)
         {
-            int withStones = 0;
-            for (int i = 0; i < db.AllStages.Count; i++) if (db.AllStages[i].RewardStones == 6) withStones++;
-            Check(withStones == db.AllStages.Count && db.AllStages.Count == 72,
-                  "all 72 stages of campaign.json pay 6 Stones a repeat clear (" + withStones + " of " + db.AllStages.Count + ")");
+            // Chapter 1 pays 1 because the Labyrinth is shallow there (30 to 45 Stones a day): a committed
+            // player's sweeps must stay within 1.5 times what it pays at the same frontier. From chapter 2 it
+            // pays 80 a day or more, so 6 a clear stays inside that. LabyrinthStonesStudy measures it.
+            int withStones = 0, chapterOne = 0;
+            for (int i = 0; i < db.AllStages.Count; i++)
+            {
+                StageDef stage = db.AllStages[i];
+                if (stage.ChapterNumber == 1) chapterOne++;
+                if (stage.RewardStones == (stage.ChapterNumber == 1 ? 1 : 6)) withStones++;
+            }
+            Check(withStones == db.AllStages.Count && db.AllStages.Count == 72 && chapterOne == 12,
+                  "a repeat clear pays 1 Stone on the 12 stages of chapter 1 and 6 from chapter 2 (" + withStones + " of " + db.AllStages.Count + ")");
+            long sweeps = 12L * db.Balance.RepeatFullClearsPerDay;
+            long labyrinth = SinkPricing.CodaDay(db.Balance, 0);
+            Check(sweeps <= labyrinth * 3 / 2,
+                  "12 chapter 1 stages swept every day (" + sweeps + " Stones) stay within 1.5 times a depth 0 Labyrinth day (" + labyrinth + ")");
 
             List<int> table = db.Balance.SummonCostByChapter;
             bool same = table != null && table.Count == PG2Costs.Length;

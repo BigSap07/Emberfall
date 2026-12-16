@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Emberfall.Core.Combat;
 using Emberfall.Core.Data;
 using Emberfall.Core.Progression;
 using Emberfall.Core.Session;
@@ -124,6 +125,67 @@ namespace Emberfall.DevHarness
             Line("");
             SweepStonesSwitch.Enabled = stonesWas;
             SummonCostCurveSwitch.Enabled = curveWas;
+        }
+
+        /// <summary>LABYRINTH DEPTH BY CAMPAIGN FRONTIER, a report: at every stage a committed player reaches, what the
+        /// Labyrinth pays them a day against what their sweeps pay. The player is the feel study's ENGAGED one under today's
+        /// rules (variant A). After each cleared stage the team is read, never changed: floor after floor is fought, from
+        /// the last one won, until one is lost as many times as a full bank has attempts. A day of Labyrinth Stones is the
+        /// game's own SinkPricing.CodaDay at that depth. Run it with --check LabyrinthStonesStudy.</summary>
+        private static void LabyrinthStonesStudy(ContentDatabase db)
+        {
+            const int Seeds = 3, FloorCap = 300;
+            _walkStoreDb = db;
+            int modeWas = _walkLoopMode;
+            _walkLoopMode = 2;
+            FeelArch engaged = Array.Find(FeelArchetypes(), a => a.Name == "ENGAGED");
+            FeelVariant today = Array.Find(FeelVariants(), v => v.Key == "A");
+            int tries = SinkPricing.AttemptsPerDay(db.Balance.RecitalEchoesMax, db.Balance.RecitalEchoesRechargeHours);
+            Line("LABYRINTH DEPTH BY FRONTIER (ENGAGED, variant A, " + Seeds + " seeds, " + tries + " tries a floor)");
+            Line("  seed  frontier  depth  labyrinth/day  sweeps/day   ratio");
+            double worst = 0.0;
+            string worstAt = "";
+            int over = 0;
+            try
+            {
+                for (int k = 0; k < Seeds; k++)
+                {
+                    int seed = k, depth = 0;
+                    _feelStageCleared = delegate(GameSession s, int cleared)
+                    {
+                        for (int floor = depth + 1; floor <= FloorCap; floor++)
+                        {
+                            bool won = false;
+                            for (int t = 0; t < tries && !won; t++)
+                                won = CombatSimulation.Run(s.BuildBattleRequest(s.BuildRecitalStage(floor), floor * 31 + t + seed * 1009)).Victory;
+                            if (!won) break;
+                            depth = floor;
+                        }
+                        long day = SinkPricing.CodaDay(db.Balance, depth);
+                        // The sweeper takes the 12 best-paying stages they have cleared.
+                        List<int> paid = new List<int>();
+                        for (int i = 0; i < cleared; i++) paid.Add(db.AllStages[i].RewardStones);
+                        paid.Sort();
+                        paid.Reverse();
+                        long sweeps = 0;
+                        for (int i = 0; i < paid.Count && i < CommittedSweeps; i++)
+                            sweeps += paid[i] * (long)db.Balance.RepeatFullClearsPerDay;
+                        double ratio = sweeps / (double)day;
+                        if (ratio > 1.5) over++;
+                        if (ratio > worst) { worst = ratio; worstAt = db.AllStages[cleared - 1].DisplayCode + " seed " + seed; }
+                        if (cleared <= 24 || cleared % 6 == 0)
+                            Line("  " + seed.ToString().PadLeft(4) + db.AllStages[cleared - 1].DisplayCode.PadLeft(10) + depth.ToString().PadLeft(7)
+                                 + day.ToString().PadLeft(15) + sweeps.ToString().PadLeft(12) + ratio.ToString("0.00").PadLeft(8));
+                    };
+                    FeelWalk(db, engaged, today, WalkSeed(k));
+                }
+            }
+            finally
+            {
+                _feelStageCleared = null;
+                _walkLoopMode = modeWas;
+            }
+            Line("  worst sweeps over Labyrinth " + worst.ToString("0.00") + " at " + worstAt + "; frontiers over 1.5: " + over);
         }
 
         /// <summary>Shards a day from a committed player's repeat clears: the 12 highest stages up to the
