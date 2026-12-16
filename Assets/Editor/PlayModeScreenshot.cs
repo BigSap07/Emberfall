@@ -5972,7 +5972,7 @@ namespace Emberfall.EditorTools
             for (int i = 0; i < 3; i++)
             {
                 ArmorPiece piece = ArmorRoller.Roll(session.Content.Armor, ArmorSlot.Helm, ArmorTemper.Honed,
-                                                    profile.Heroes[0].Def.Aspect, 771000 + i);
+                                                    Aspect.Lumen, 771000 + i);
                 if (piece == null) continue;
                 piece.Uid = profile.AllocateArmorUid();
                 profile.OwnedArmor.Add(piece);
