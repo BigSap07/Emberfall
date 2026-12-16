@@ -84,8 +84,8 @@
   // groundBands (GROUNDING-MAPS): per battle backdrop id, where the walkable ground is in the PAINTING, as fractions of the
   // painting's height from its top. "top" is where the floor, road or field starts, below the horizon and below the bases of the
   // walls and buildings; "bottom" is the lowest line a unit's feet may be drawn at. Measured off each painting, not guessed: the
-  // painted backdrops from the PNGs themselves (Assets/Resources/Backgrounds), the generated ones (proving, deep, tidal and coast
-  // have no PNG; BattleAssets.GeneratedBackdrop puts the horizon at 0.38 from the top) from their own gradient. While the grounding
+  // painted backdrops from the PNGs themselves (Assets/Resources/Backgrounds), proving, deep, tidal and coast included (painted since ART-IMPORT;
+  // BattleAssets.GeneratedBackdrop draws them only if the PNG is missing). ART-IMPORT2 measured the twelve paintings it brought in. While the grounding
   // switch is on, BattleStage.FitBackdrop (through GroundingFit) brings "top" up to the highest feet of the formation; a backdrop with
   // no entry here keeps the centred fit. Not hashed, like the rest of this file.
   "groundBands": {
@@ -93,18 +93,18 @@
     "ember":              { "top": 0.56, "bottom": 0.95 },
     "hollow":             { "top": 0.56, "bottom": 0.95 },
     "crossing":           { "top": 0.64, "bottom": 0.95 },
-    "crossing_boss":      { "top": 0.64, "bottom": 0.95 },
-    "city":               { "top": 0.70, "bottom": 0.95 },
-    "city_boss":          { "top": 0.70, "bottom": 0.95 },
-    "old_kingdom":        { "top": 0.66, "bottom": 0.95 },
-    "old_kingdom_boss":   { "top": 0.64, "bottom": 0.95 },
-    "divided_realm":      { "top": 0.68, "bottom": 0.95 },
+    "crossing_boss":      { "top": 0.57, "bottom": 0.95 },
+    "city":               { "top": 0.63, "bottom": 0.95 },
+    "city_boss":          { "top": 0.66, "bottom": 0.95 },
+    "old_kingdom":        { "top": 0.72, "bottom": 0.95 },
+    "old_kingdom_boss":   { "top": 0.67, "bottom": 0.95 },
+    "divided_realm":      { "top": 0.54, "bottom": 0.95 },
     "divided_realm_boss": { "top": 0.64, "bottom": 0.95 },
     "sanctuary":          { "top": 0.60, "bottom": 0.95 },
-    "sanctuary_boss":     { "top": 0.58, "bottom": 0.95 },
-    "proving":            { "top": 0.44, "bottom": 0.96 },
-    "deep":               { "top": 0.44, "bottom": 0.96 },
-    "tidal":              { "top": 0.44, "bottom": 0.96 },
+    "sanctuary_boss":     { "top": 0.60, "bottom": 0.95 },
+    "proving":            { "top": 0.43, "bottom": 0.96 },
+    "deep":               { "top": 0.66, "bottom": 0.96 },
+    "tidal":              { "top": 0.47, "bottom": 0.96 },
     "coast":              { "top": 0.44, "bottom": 0.96 }
   },
 
