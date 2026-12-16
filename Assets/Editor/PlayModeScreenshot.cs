@@ -1454,6 +1454,21 @@ namespace Emberfall.EditorTools
             // R26: the one non-onboarding target that keeps the gate live (MarketplaceLocked).
             FeatureGates.CaptureForceLocks = target.Contains("MarketplaceLocked");
 
+            // The onboarding targets leave a brand-new player on the scratch identity, and the coach sends such a
+            // player back to the Hub every frame: every later capture was that Hub, under the Recall card. So every
+            // other target starts past the tutorial (SKIP's own call, which also recalls the first hero) and with
+            // every one-time tip seen, so no tip popup lies over the screen being photographed.
+            GameApp booted = GameApp.Instance;
+            if (!target.StartsWith(OnboardPrefix) && EditorScratchIdentity.IsScratch && booted != null && booted.Session != null
+                && !PlayerProfile.HasSeen(booted.Session.Profile, Onboarding.AllTipsSeen))
+            {
+                if (!Onboarding.IsComplete(booted.Session.Profile)) Onboarding.Skip(booted.Session, TimeUtil.NowUnix());
+                Onboarding.MarkComplete(booted.Session.Profile);
+                booted.SaveNow();
+                booted.RefreshHud();
+                Debug.Log("PlayModeScreenshot: put the scratch save past the tutorial and its tips.");
+            }
+
             if (target == "Recital") PumpRecital(frame);
             else if (target == "Proving") PumpProving(frame);
             else if (target == "Screen:MemoryWalk") PumpMemoryWalk(frame);
@@ -1666,12 +1681,16 @@ namespace Emberfall.EditorTools
             if (stage == 1)
             {
                 int armed = SessionState.GetInt(BattleArmKey, 0);
+                // The card sits below the fold: scroll it to the middle, or the shot does not show it.
+                if (frame == armed + 60 && app.Router.Current != null) ScrollToChild(app.Router.Current.Root, "PlayStats");
                 if (frame == armed + 85) Canvas.ForceUpdateCanvases();
                 if (frame == armed + 90)
                 {
                     bool onSettings = app.Router.Current != null && app.Router.Current.Id == ScreenId.Settings;
                     bool cardThere = onSettings && OnboardingCoach.FindDeep(app.Router.Current.Root, "PlayStats") != null;
-                    Debug.Log("PlayModeScreenshot: " + name + " on settings " + onSettings + ", card present " + cardThere + ", stats on " + (stats != null && stats.IsOn));
+                    Debug.Log("PlayModeScreenshot: " + name + " on settings " + onSettings + ", card present " + cardThere + ", stats on " + (stats != null && stats.IsOn)
+                              + ", screen " + (app.Router.Current != null ? app.Router.Current.Id.ToString() : "none")
+                              + ", tutorial step " + app.Session.Profile.TutorialStep);
                     if (stats == null || stats.IsOn != wantOn || !cardThere)
                     {
                         Debug.LogError("PlayModeScreenshot: [FAIL] " + name + ": the card is not on the page in the state asked for. Not shooting.");
@@ -1687,6 +1706,21 @@ namespace Emberfall.EditorTools
                 Debug.Log("PlayModeScreenshot: settings stats capture done.");
                 Stop();
             }
+        }
+
+        /// <summary>Scrolls the screen's list so the named child is in the middle of the viewport.</summary>
+        private static void ScrollToChild(Transform root, string childName)
+        {
+            RectTransform child = OnboardingCoach.FindDeep(root, childName);
+            if (child == null) return;
+            UnityEngine.UI.ScrollRect list = child.GetComponentInParent<UnityEngine.UI.ScrollRect>();
+            if (list == null || list.content == null) return;
+            Canvas.ForceUpdateCanvases();
+            RectTransform view = list.viewport != null ? list.viewport : (RectTransform)list.transform;
+            float hidden = list.content.rect.height - view.rect.height;
+            if (hidden <= 0f) return;
+            float depth = list.content.rect.yMax - list.content.InverseTransformPoint(child.TransformPoint(child.rect.center)).y;
+            list.verticalNormalizedPosition = 1f - Mathf.Clamp01((depth - view.rect.height * 0.5f) / hidden);
         }
 
         /// <summary>Every onboarding target, by the name that follows "Screen:" and is also the
@@ -3644,9 +3678,19 @@ namespace Emberfall.EditorTools
             CampaignFlow.Sweep(app, app.Session.Content.GetStage("ch1_1"));
         }
 
+        /// <summary>Where a capture lands, touching nothing. For a pump that looks for the file on later frames.</summary>
+        private static string ShotPath(string fileName)
+        {
+            return Path.Combine(Application.dataPath, "../Tools/Screenshots/" + fileName);
+        }
+
+        /// <summary>
+        /// The path to write a capture to. It DELETES an old file of that name, so call it only in the frame
+        /// that requests the shot: PumpProving and PumpRecital once called it every frame and lost all four PNGs.
+        /// </summary>
         private static string OutputPath(string fileName)
         {
-            string path = Path.Combine(Application.dataPath, "../Tools/Screenshots/" + fileName);
+            string path = ShotPath(fileName);
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             if (File.Exists(path)) File.Delete(path);
             return path;
@@ -3841,10 +3885,10 @@ namespace Emberfall.EditorTools
 
             if (stage == 1 && frame == 60) Canvas.ForceUpdateCanvases();
 
-            string screenPath = OutputPath("proving_screen.png");
+            string screenPath = ShotPath("proving_screen.png");
             if (stage == 1 && frame == 70)
             {
-                ScreenCapture.CaptureScreenshot(screenPath, 1);
+                ScreenCapture.CaptureScreenshot(OutputPath("proving_screen.png"), 1);
                 Debug.Log("PlayModeScreenshot: requested proving_screen.png");
                 SessionState.SetInt(StageKey, 2);
             }
@@ -3872,10 +3916,10 @@ namespace Emberfall.EditorTools
             // Frame 200, the same late landing PumpRecital had to move to: BuildWorld and
             // RunSimulation do not finish painting a freshly built 3D scene in the frame
             // Show(Battle) is called on, and an earlier capture catches solid black.
-            string battlePath = OutputPath("proving_battle.png");
+            string battlePath = ShotPath("proving_battle.png");
             if (stage == 3 && frame == 200)
             {
-                ScreenCapture.CaptureScreenshot(battlePath, 1);
+                ScreenCapture.CaptureScreenshot(OutputPath("proving_battle.png"), 1);
                 Debug.Log("PlayModeScreenshot: requested proving_battle.png");
                 SessionState.SetInt(StageKey, 4);
             }
@@ -4204,7 +4248,10 @@ namespace Emberfall.EditorTools
                 // player does not have is a screenshot of something no player can reach.
                 if (name == "AbilityCard")
                 {
-                    HeroDef cardDef = app.Session.Content.GetHero(SessionState.GetString(BattleStageKey, ""));
+                    // The menu items and the nightly name no hero: the first owned one stands in, under the same file name.
+                    string askedHero = SessionState.GetString(BattleStageKey, "");
+                    if (askedHero.Length == 0 && app.Session.Profile.Heroes.Count > 0) askedHero = app.Session.Profile.Heroes[0].DefId;
+                    HeroDef cardDef = app.Session.Content.GetHero(askedHero);
                     if (cardDef == null)
                     {
                         Debug.LogWarning("PlayModeScreenshot: no hero '" + SessionState.GetString(BattleStageKey, "")
@@ -4538,7 +4585,7 @@ namespace Emberfall.EditorTools
                 }
 
                 if (frame == armed + BattlePaintDelay - 5) Canvas.ForceUpdateCanvases();
-                if (frame == armed + BattlePaintDelay) Shoot(name, frame, slot);
+                if (frame == armed + BattlePaintDelay) Shoot(skinBattle ? "BattleSkin" : name, frame, slot);
                 return;
             }
 
@@ -7014,10 +7061,10 @@ namespace Emberfall.EditorTools
 
             if (stage == 1 && frame == 60) Canvas.ForceUpdateCanvases();
 
-            string screenPath = OutputPath("recital_screen.png");
+            string screenPath = ShotPath("recital_screen.png");
             if (stage == 1 && frame == 70)
             {
-                ScreenCapture.CaptureScreenshot(screenPath, 1);
+                ScreenCapture.CaptureScreenshot(OutputPath("recital_screen.png"), 1);
                 Debug.Log("PlayModeScreenshot: requested recital_screen.png");
                 SessionState.SetInt(StageKey, 2);
             }
@@ -7051,10 +7098,10 @@ namespace Emberfall.EditorTools
             // launched) and caught a solid black frame, because BuildWorld/RunSimulation and the
             // first real render of a freshly constructed 3D scene do not complete in the same frame
             // Show(Battle) is called on. Pushed much later to give the scene time to actually paint.
-            string battlePath = OutputPath("recital_battle.png");
+            string battlePath = ShotPath("recital_battle.png");
             if (stage == 3 && frame == 200)
             {
-                ScreenCapture.CaptureScreenshot(battlePath, 1);
+                ScreenCapture.CaptureScreenshot(OutputPath("recital_battle.png"), 1);
                 Debug.Log("PlayModeScreenshot: requested recital_battle.png");
                 SessionState.SetInt(StageKey, 4);
             }

@@ -262,16 +262,27 @@ Section 'Save version' {
     if ($m.Success) { Add ('**' + $m.Groups[1].Value + '**, from `SaveSerializer.CurrentVersion` in `Assets/Scripts/Core/Save/SaveSerializer.cs`.') }
     else { Add '**Not found:** no `public const int CurrentVersion = <n>;` in SaveSerializer.cs.' }
 
-    $migration = Join-Path $root 'Server\supabase\migrations\0013_save_and_name_rules.sql'
-    if (Test-Path $migration) {
-        $seed = [regex]::Match([IO.File]::ReadAllText($migration), 'values \(true, (\d+), (\d+)\)')
-        if ($seed.Success) {
-            $note = if ($m.Success -and $m.Groups[1].Value -ne $seed.Groups[1].Value) {
-                ' **They differ:** a project seeded from this file refuses this build''s saves until `save_limits` is raised.'
+    # 0013 seeds the row and later migrations raise it, so the figure is the highest one any of them writes.
+    $migrations = Join-Path $root 'Server\supabase\migrations'
+    if (Test-Path $migrations) {
+        $top = 0
+        $from = ''
+        foreach ($file in Get-ChildItem $migrations -Filter '*.sql' | Sort-Object Name) {
+            $sql = [IO.File]::ReadAllText($file.FullName) -replace '(?m)^\s*--.*$', ''
+            foreach ($pattern in 'values \(true, (\d+), \d+\)', 'greatest\(\s*max_save_version\s*,\s*(\d+)\s*\)',
+                                 'set\s+max_save_version\s*=\s*(\d+)') {
+                foreach ($hit in [regex]::Matches($sql, $pattern)) {
+                    if ([int]$hit.Groups[1].Value -gt $top) { $top = [int]$hit.Groups[1].Value; $from = $file.Name }
+                }
+            }
+        }
+        if ($top -gt 0) {
+            $note = if ($m.Success -and [int]$m.Groups[1].Value -gt $top) {
+                ' **Behind:** a project with these migrations applied refuses this build''s saves until `save_limits` is raised.'
             } else { '' }
             Add ''
-            Add ('0013 seeds `save_limits.max_save_version` = ' + $seed.Groups[1].Value + ' (read from the migration''s ' +
-                 'insert; the live row is not visible from here).' + $note)
+            Add ('The migrations raise `save_limits.max_save_version` to ' + $top + ' (highest, in `' + $from +
+                 '`; which of them are applied and the live row are not visible from here).' + $note)
         }
     }
 }
