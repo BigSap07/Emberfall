@@ -169,7 +169,7 @@ Decisions:
 
 - No player-level gate. Player level gates nothing today, F7 forbids caps by rank, and a level
   gate is a timer the player cannot play against. Brainstorm thread 6 is dropped here.
-- Answer walls (`AnswerWallSwitch`, built, off) go on, lines stay off (owner R86). The feel study
+- Answer walls (`AnswerWallSwitch`, on since PG6) go on, lines stay off (owner R86). The feel study
   reads 30.6 for E0 against 18.4 for the plain walls. They go on only after Recollection ships
   and is measured, because without a growth channel a wear-down wall is a pure wait for CASUAL
   (E0 CASUAL ends at 2-2, A at 2-3).
@@ -297,7 +297,7 @@ without it.
 | Sweeps pay Stones not Lilies | campaign.json reward keys, `GrantBattleResult` | none | none (rewards are not fight inputs); ContentVersion changes, replays retire | `SweepStonesSwitch` |
 | Summon cost by chapter | balance `summonCost` to a table | none | none; ContentVersion changes | `SummonCostCurveSwitch` |
 | Labyrinth conditions and second line | `GameSession` Recital path reads `FloorConditions`; one new line rule | run state gains the band's condition id and the band's fought hero ids | none in the 714 stage sweep; the Recital checks (`CheckRecitalDifficultyEscalates`, `CheckRecitalGuardians`) re-baseline | `LabyrinthSwitch` |
-| Answer walls on | `AnswerWallSwitch` default flips | none (built) | the 12 wall stages fight at ward before first clear; the sweep baseline must be recorded ward-aware or with a cleared profile | the switch itself, lines stay off |
+| Answer walls on | `AnswerWallSwitch` default flips (done, PG6) | none (built) | the 12 wall stages fight at ward before first clear; the sweep baseline must be recorded ward-aware or with a cleared profile | the switch itself, lines stay off |
 | Chapters 7 to 12 | later, solver run | none | new stages only | none |
 
 Ship order and what goes behind a switch first: APPROVED section of `DESIGN-BUILD-ORDER.md`.

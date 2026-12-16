@@ -115,7 +115,7 @@ names out of screen text.
 | Wall squeeze | 2-12 floor 20 ceiling 21; 3-12 22 to 23; 4-12 24 to 25; 5-12 21 to 22; 6-12 23 to 24 | campaign.json |
 | Repeat clears | 3 full clears a day, then capped (no reward, no drop) | balance `repeatFullClearsPerDay`, `repeatRewardFloor` |
 | Daily reset | 04:00 UTC | balance `dailyResetHourUtc` |
-| Answer wall | `AnswerWallSwitch` OFF: ward 1.14 at 1-12 to 7.46 at 6-6, wears down over 6 walled sittings | campaign.json answer and ward keys; `Docs/FEEL-STUDY-R80.md` |
+| Answer wall | `AnswerWallSwitch` ON (PG6): ward 1.14 at 1-12 to 7.46 at 6-6, wears down over 6 walled sittings | campaign.json answer and ward keys; `Docs/FEEL-STUDY-R80.md` |
 | Player level gates | nothing | `GameSession.GrantAccountXp`; `PlayerLevel` only shown in save summaries (`SaveComparison`) |
 | Feature unlocks | friends 1-4, fusion 1-6, talents and armor and forge 1-12, guilds 2-1, Proving and shop doors 2-4, Recital 2-8, relics 3-1, Quartermaster 3-12 | onboarding.json |
 

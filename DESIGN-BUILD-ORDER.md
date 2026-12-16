@@ -35,6 +35,7 @@ about reasoning.
 - **PG2 summons, on.** Repeat clears and sweeps pay Recollection Stones (1 a clear in chapter 1, 6 from chapter 2) and no Lilies, and a summon costs more by chapter (`SweepStonesSwitch`, `SummonCostCurveSwitch`).
 - **PG3 Recollection, on.** At the Level cap the Level button buys ten Recollection tiers (+40 HP, +8 Attack, +4 Defense, +1 Speed each); `RecollectionSwitch` ships ON since PG3B (`EMBERFALL_RECOLLECTION_OFF` rolls it back; save version 29, `0028_save_limits_29.sql` written and not applied). The casual feel-study player still stalls before 2-12 (open, see Open decisions).
 - **PG4 Labyrinth, on.** From depth 11 each band of 10 depths runs one floor condition (No Legends is not drawn), and from depth 31 the band's Guardian bars the heroes who cleared its ordinary depths (`LabyrinthSwitch`, save version 30, `0029_save_limits_30.sql` written and not applied).
+- **PG6 answer walls, on.** The twelve walls fight at their ward before first clear and no screen names the answer (`AnswerWallSwitch` ON, `AnswerWallLinesSwitch` off; `EMBERFALL_ANSWER_WALLS_OFF` rolls it back). Measured headless only, never playtested.
 - **Arena Shop (PG5).** It sells no Echo, so no shop item feeds Gold, Lilies or Dust; extra Arena attempts stay at three a day (`sinks.json`, `CheckSinks`).
 - **Hero art.** 31 of the 94 have drawn art (the 30 five-stars and one four-star). The other **63
   heroes carry `visual.spriteStatus` `pending` and stand as mannequins.** There are 99 idle sidecars
@@ -130,8 +131,8 @@ about reasoning.
     **R84:** the sheet memory bound. **R85:** the duplicate, mannequin and top tier ceremonies
     captured and a kill and reload proven headless, with `DECISIONS-FOR-OWNER.md` for the three dead
     talents.
-  - **R80, R81, R86:** answer walls are built and **off** (`AnswerWallSwitch`), and the owner chose
-    no in-game wall guidance (`AnswerWallLinesSwitch`, off). Save version is 28 with migration
+  - **R80, R81, R86:** answer walls are built (**on** since PG6, `AnswerWallSwitch`), and the owner
+    chose no in-game wall guidance (`AnswerWallLinesSwitch`, off). Save version is 28 with migration
     `0027_save_limits_28.sql`, written and not applied. No playtest has judged the walls.
   - **R88 to R91:** an editor-made cinematic trailer (47.9 s, silent), in `Builds\Trailer` outside
     the repository.
@@ -147,7 +148,7 @@ about reasoning.
     real capture has not been verified since**, and needs the owner to sign in to Unity Hub.
   - **PROGRESSION-DESIGN** was design only: `DESIGN-PROGRESSION.md`,
     `Docs/PROGRESSION-AS-BUILT.md` and the **APPROVED: the progression runs** section at the end of
-    this file. Of those runs PG1 to PG5 are built and in the game.
+    this file. Of those runs PG1 to PG6 are built and in the game.
 - **Open issues the reports carry.**
   - **Never run on a device or an emulator** (above).
   - **Taps are proven only in part.** P2 drove 59 real taps in an editor play session through
@@ -1005,9 +1006,9 @@ not failing) reads further off than before. Numbers and tables:
 **Two costs were measured rather than argued, and both are written into `campaign.json` so the next
 pass does not rediscover them.** They are both open decisions now; see below.
 
-**Answer walls that wear down are built and OFF (R81, the ship-first pick of `Docs/FEEL-STUDY-R80.md`).**
-`AnswerWallSwitch` (define `EMBERFALL_ANSWER_WALLS` to build it on) holds them; off, every fight, save and screen
-is the build before. Each of the 12 walls (stage 6 and stage 12 of every chapter) carries `answer` (`front`: two
+**Answer walls that wear down are built and ON (R81, the ship-first pick of `Docs/FEEL-STUDY-R80.md`; switched on by PG6).**
+`AnswerWallSwitch` (define `EMBERFALL_ANSWER_WALLS_OFF` rolls it back) holds them; off, every fight, save and screen
+is the build before R81. Each of the 12 walls (stage 6 and stage 12 of every chapter) carries `answer` (`front`: two
 Bulwark or Vanguard heroes in the first two slots; `counter`: two heroes whose aspect beats the stage's dominant
 aspect) and `ward` (the study's calibrated factor, 1.14 at `1-12` to 7.46 at `6-6`) in `campaign.json`. The
 rule is `AnswerWalls` in `Core/Progression`: before its first clear, a line without the answer meets the wall's
@@ -1017,7 +1018,8 @@ stage. `GameSession.ResolveLadderBattle` applies it and a wave replay keeps the 
 (`WaveReplay.Ward`). The stage card and the loss screen draw one line from `AnswerWalls.StatusLine`, which is
 empty unless `AnswerWallLinesSwitch` is on too (see the next entry). No purchase,
 reward or random draw is touched. The keys changed `ContentVersion` once (only `campaign.json`) and no stage, sweep
-or talent fingerprint. `CheckR81AnswerWalls` proves the rollback, the rule, the save, the replay and the guard
+or talent fingerprint. PG6 records the stage sweep ward-aware (through `ResolveLadderBattle`, on a profile with nothing
+cleared), which moved 36 of the 216 stage fingerprints: the twelve walls, three seeds each. `CheckR81AnswerWalls` proves the rollback, the rule, the save, the replay and the guard
 that every wall is answerable; the feel study's built variant G reads 30.9 against A's 18.4. Not playtested; the
 factors are one calibration pass.
 
@@ -2408,7 +2410,7 @@ In order.
 
 1. **The owner steps** under **Where it stands**, then a first run of the APK. **The progression
    runs** (PG1 to PG7, at the end of this file) were approved on 2026-12-15, all ten
-   recommendations of `DESIGN-PROGRESSION.md` section 9 as written. PG1 to PG5 are built and in the game; PG6 and PG7 are not.
+   recommendations of `DESIGN-PROGRESSION.md` section 9 as written. PG1 to PG6 are built and in the game; PG7 is not.
 2. **What the fidelity passes left.** Pass 3 closed C13 and every finding pass 2 recorded as left
    for later. What remains is **G1, G2 and G3**, the three proposed primitives, none built: no
    code for them exists in `Assets/Scripts/Core` and no hero in `heroes.json` uses them. They would
@@ -2872,8 +2874,8 @@ is unbuilt.
 From `DESIGN-PROGRESSION.md`. Seven runs, smallest and safest first, each one a Sonnet session at
 high effort unless the row says otherwise. Every run branches, runs `Tools/build-check.ps1`
 (full) before merge, and ships its change behind a switch that defaults off until the measuring
-run says so (PG1 changes display strings only and has none). PG1 to PG5 are built and in the game;
-PG6 and PG7 are not.
+run says so (PG1 changes display strings only and has none). PG1 to PG6 are built and in the game;
+PG7 is not.
 
 | Run | Scope | Files | Acceptance | Fingerprints | Alongside |
 |---|---|---|---|---|---|
@@ -2882,7 +2884,7 @@ PG6 and PG7 are not.
 | PG3 Recollection. **DONE 2026-12-16, `RecollectionSwitch` ON via PG3B 2026-12-16:** built and merged behind the switch; tier 0 moves no fingerprint, ContentVersion unchanged, save version 29 (`CheckPG3Recollection`); PG3 left it off on the CASUAL by day 80 check, PG3B replaced that check with the corrected rule, which passes (the CASUAL stall is open, `DESIGN-PROGRESSION.md` 2.3) | One tier int per `HeroInstance` (default 0); `StatMath.ForHero` adds the flat bundle after `Build`; `PowerScore` reads it; the Level button continues past the Tier cap; tiers 1 to 3 Gold only, from 4 Gold plus Stones; ten tiers; `RecollectionSwitch` | `StatMath`, `HeroInstance`, `PlayerProfile`, `SaveSerializer` (version 28 to 29), `HeroDetailScreen`, balance keys for the bundle and prices, one SQL file for the server `save_limits` row (written, never applied) | a new harness check proves tier 0 is byte-identical on every fingerprint and that `ForEnemy` never receives a bundle; `--feel-study` with the switch on: no archetype worse than the switch-off arm on stage at day 30, day 60, the cap or stuck seeds, and ENGAGED and OPTIMIZER x@6-12 within 5% of it; old saves load at tier 0; save hash of the owner's real save unchanged by the run | none at tier 0 | after PG2 merges; with PG4 |
 | PG4 Labyrinth. **DONE 2026-12-16, `LabyrinthSwitch` ON:** acceptance passes and no fingerprint moved; No Legends is not drawn; save version 30; at depth 40 the second line needed armor in a one off probe | Depth conditions: from depth 11 each band of 10 draws one `FloorConditions` entry seeded by band and personal best; second line: from depth 31 the band's Guardian is fought by five heroes who did not fight the band's ordinary depths; `LabyrinthSwitch` | `GameSession` Recital path, `FloorConditions`, run state in `PlayerProfile` (condition id, fought hero ids), Recital screens | `CheckRecitalDifficultyEscalates` and `CheckRecitalGuardians` re-baselined with the switch on and unchanged off; a new check proves the Guardian refuses a line sharing a hero with the band; conditions never read aspect (`CheckNoAspectKeyedBehaviour` extended to the Labyrinth: six single-aspect runs identical) | none in the stage sweep | with PG3; not with PG5 |
 | PG5 Arena Shop. **DONE 2026-12-15:** the Echo item is gone, the shelf has eight items, `--check CheckSinks` passes, the screen was not captured | Remove the Echo item; keep extra attempts for Coins (3 a day) | sinks.json, `Docs/DESIGN-SINKS.md` | `--check` sinks pricing passes; the Arena Shop lists no item that pays Gold, Lilies or Dust | none | with PG1 to PG3 |
-| PG6 answer walls on | Flip `AnswerWallSwitch` default on; lines stay off | the switch define, `CheckR81AnswerWalls`, the stage fingerprint baseline | `--feel-study` E0 rows reproduce (CASUAL not worse than 2-2 at day 200 with PG3 on, ENGAGED done by day 135); `CheckR86NoGuide` passes; the sweep records wall stages ward-aware or from a cleared profile and says which | the 12 wall stages fight at ward before first clear; baseline re-recorded in this run and the count stated | alone, after PG3 is measured |
+| PG6 answer walls on. **DONE 2026-12-16, `AnswerWallSwitch` ON, lines off:** by day 200 CASUAL reaches 2-11 (E0) and 2-10 (as built, G) and ENGAGED finishes on day 133 and 134; walls cost the as built CASUAL one stage and one more stuck seed than no walls (2-10 and 10 of 12 against 2-11 and 9 of 12); the sweep records walls ward-aware and 36 of 216 stage fingerprints moved | Flip `AnswerWallSwitch` default on; lines stay off | the switch define, `CheckR81AnswerWalls`, the stage fingerprint baseline | `--feel-study` E0 rows reproduce (CASUAL not worse than 2-2 at day 200 with PG3 on, ENGAGED done by day 135); `CheckR86NoGuide` passes; the sweep records wall stages ward-aware or from a cleared profile and says which | the 12 wall stages fight at ward before first clear; baseline re-recorded in this run and the count stated | alone, after PG3 is measured |
 | PG7 amend the records | `DESIGN-WORLD.md` canon amendment per the owner's answer to open question 1; `DESIGN-RECOLLECTION.md` marked superseded by `DESIGN-PROGRESSION.md` 2.3; `Docs/PROGRESSION-AS-BUILT.md` refreshed with the built numbers | docs only, straight to main | doc-lint passes; every number in the as-built doc traces to a file and key | none | any time after PG1 |
 
 Models: PG1, PG5 and PG7 are Sonnet at medium effort (strings, one JSON item, docs). PG2, PG3,

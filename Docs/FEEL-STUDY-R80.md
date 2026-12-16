@@ -426,7 +426,7 @@ player is first walled; a save without it loads as "never walled", so nothing is
 **Before it ships, tune one number.** The factor curve is the study's calibration, not a design. The cheapest
 path is to put the 12 factors from section 1 in `campaign.json` and let the playtest move them.
 
-**As built (R81).** E0 is in Core behind `AnswerWallSwitch`, default off; `DESIGN-BUILD-ORDER.md` has the entry.
+**As built (R81).** E0 is in Core behind `AnswerWallSwitch`, default off then and on since PG6 (2026-12-16); `DESIGN-BUILD-ORDER.md` has the entry.
 Three things differ from the cost table above. The ward is applied in `GameSession.ResolveLadderBattle`, after
 `CampaignWaveGenerator.BuildBattle`, so the generator and every fingerprint stay as they were. The save holds one
 wall record (`AnswerWallState`), not a map, because only the first uncleared stage can be fought for a first
