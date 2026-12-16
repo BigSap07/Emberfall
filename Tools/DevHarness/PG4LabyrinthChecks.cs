@@ -481,6 +481,8 @@ namespace Emberfall.DevHarness
                   "RecitalScreen.cs shows which heroes are barred at a second-line Guardian");
             Check(screen.IndexOf("LabyrinthBlocker(", StringComparison.Ordinal) >= 0,
                   "RecitalScreen.cs says why the current line is refused");
+            Check(screen.IndexOf("LINE NOT ALLOWED", StringComparison.Ordinal) >= 0,
+                  "RecitalScreen.cs does not offer Fight while the line is refused");
             string battle = File.ReadAllText(Path.Combine(scripts, Path.Combine("UI", Path.Combine("Screens", "BattleScreen.cs"))));
             Check(battle.IndexOf("TryStartRecitalAttempt(TimeUtil.NowUnix(), _recitalFloor)", StringComparison.Ordinal) >= 0
                   && battle.IndexOf("LabyrinthBlocker(", StringComparison.Ordinal) >= 0,

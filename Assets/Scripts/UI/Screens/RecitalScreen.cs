@@ -122,46 +122,53 @@ namespace Emberfall.UI.Screens
         /// </summary>
         private void BuildBandPanel(float top, float height)
         {
+            // The doors in the top right hang lower than the currency strip, so the panel starts under them
+            // and ends level with the banner.
+            float panelTop = Mathf.Max(top, CurrencyStrip.DefaultTop + HubStyle.TouchMin + UITheme.Space8);
+            height -= panelTop - top;
             _bandPanel = UIBuilder.Node("Band", Root);
-            UIBuilder.Box(_bandPanel, (BannerWidth + BandWidth) * 0.5f + UITheme.Space24, -top, BandWidth, height,
+            UIBuilder.Box(_bandPanel, (BannerWidth + BandWidth) * 0.5f + UITheme.Space24, -panelTop, BandWidth, height,
                           new Vector2(0.5f, 1f));
             EmberforgeUI.PanelOn(_bandPanel, true);
 
             float inner = BandWidth - UITheme.Space48;
-            float y = UITheme.Space24;
+            float y = UITheme.Space16;
 
             _bandDepths = EmberforgeUI.Title("Depths", _bandPanel, "", UITheme.FontSmall,
                                              Emberforge.TextQuiet, TextAnchor.MiddleCenter);
-            UIBuilder.Box(_bandDepths.rectTransform, 0f, -y, inner, 32f, new Vector2(0.5f, 1f));
-            y += 32f + UITheme.Space4;
+            UIBuilder.Box(_bandDepths.rectTransform, 0f, -y, inner, 30f, new Vector2(0.5f, 1f));
+            y += 30f + UITheme.Space4;
 
             _bandName = EmberforgeUI.Title("Condition", _bandPanel, "", UITheme.FontHeading,
                                            Emberforge.TextGold, TextAnchor.MiddleCenter);
-            UIBuilder.Box(_bandName.rectTransform, 0f, -y, inner, 44f, new Vector2(0.5f, 1f));
-            y += 44f + UITheme.Space8;
+            UIBuilder.Box(_bandName.rectTransform, 0f, -y, inner, 42f, new Vector2(0.5f, 1f));
+            y += 42f + UITheme.Space4;
 
             _bandText = EmberforgeUI.Body("ConditionText", _bandPanel, "", UITheme.FontSmall,
                                           Emberforge.TextBody, TextAnchor.UpperCenter);
-            UIBuilder.Box(_bandText.rectTransform, 0f, -y, inner, 96f, new Vector2(0.5f, 1f));
-            y += 96f + UITheme.Space8;
+            UIBuilder.BestFit(_bandText, UITheme.FontSmall - 6, UITheme.FontSmall);
+            UIBuilder.Box(_bandText.rectTransform, 0f, -y, inner, 92f, new Vector2(0.5f, 1f));
+            y += 92f + UITheme.Space4;
 
             _bandRule = EmberforgeUI.Body("SecondLine", _bandPanel, "", UITheme.FontTiny,
                                           Emberforge.TextQuiet, TextAnchor.UpperCenter);
-            UIBuilder.Box(_bandRule.rectTransform, 0f, -y, inner, 72f, new Vector2(0.5f, 1f));
-            y += 72f + UITheme.Space8;
+            UIBuilder.BestFit(_bandRule, UITheme.FontTiny - 6, UITheme.FontTiny);
+            UIBuilder.Box(_bandRule.rectTransform, 0f, -y, inner, 58f, new Vector2(0.5f, 1f));
+            y += 58f + UITheme.Space4;
 
             _bandBarred = EmberforgeUI.Body("Barred", _bandPanel, "", UITheme.FontTiny,
                                             Emberforge.TextBody, TextAnchor.UpperCenter);
-            UIBuilder.Box(_bandBarred.rectTransform, 0f, -y, inner, 92f, new Vector2(0.5f, 1f));
-            y += 92f + UITheme.Space4;
+            UIBuilder.BestFit(_bandBarred, UITheme.FontTiny - 6, UITheme.FontTiny);
+            UIBuilder.Box(_bandBarred.rectTransform, 0f, -y, inner, 80f, new Vector2(0.5f, 1f));
+            y += 80f + UITheme.Space4;
 
             // What is left of the panel is the refusal's, shrinking to fit rather than cutting off a name.
             _bandRefused = EmberforgeUI.Body("Refused", _bandPanel, "", UITheme.FontTiny,
                                              UITheme.Danger, TextAnchor.LowerCenter);
             UIBuilder.BestFit(_bandRefused, UITheme.FontTiny - 6, UITheme.FontTiny);
-            _bandRefused.color = UITheme.Danger;
-            UIBuilder.Box(_bandRefused.rectTransform, 0f, UITheme.Space24, inner,
-                          Mathf.Max(48f, height - y - UITheme.Space24), new Vector2(0.5f, 0f));
+            _bandRefused.color = UITheme.Mix(UITheme.Danger, Color.black, 0.35f);   // Danger alone is faint on cream
+            UIBuilder.Box(_bandRefused.rectTransform, 0f, UITheme.Space16, inner,
+                          Mathf.Max(48f, height - y - UITheme.Space16), new Vector2(0.5f, 0f));
         }
 
         private void RefreshBandPanel(int floor)
@@ -431,9 +438,10 @@ namespace Emberfall.UI.Screens
             RefreshEchoMeter(echoes);
             _echoCountdown.text = echoes.SecondsToNext > 0 ? "+1 IN " + FormatDuration(echoes.SecondsToNext) : "FULL";
 
-            bool canFight = echoes.Banked > 0;
+            bool refused = App.Session.LabyrinthBlocker(floor).Length > 0;   // always false with the switch off
+            bool canFight = echoes.Banked > 0 && !refused;
             _fightButton.Interactable = canFight;
-            _fightButton.SetText(canFight ? "FIGHT" : "NO ATTEMPTS LEFT");
+            _fightButton.SetText(canFight ? "FIGHT" : (refused ? "LINE NOT ALLOWED" : "NO ATTEMPTS LEFT"));
             _fightCost.text = canFight ? "1 ATTEMPT" : "";
 
             RefreshCycleRow(floor);
