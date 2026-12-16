@@ -337,7 +337,7 @@ namespace Emberfall.DevHarness
             HeroInstance hero = s.Profile.TeamHeroes()[0];
             hero.Recollection = 7;
             string with = SaveSerializer.Serialize(s.Profile);
-            Check(SaveSerializer.VersionOfJson(with) == 29 && SaveSerializer.CurrentVersion == 29,
+            Check(SaveSerializer.VersionOfJson(with) == 29 && SaveSerializer.CurrentVersion >= 29,
                   "a save holding a tier is stamped version 29");
             PlayerProfile back = SaveSerializer.Deserialize(with, db, out error);
             HeroInstance again = back == null ? null : back.FindHeroByUid(hero.Uid);

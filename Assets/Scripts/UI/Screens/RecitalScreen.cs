@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using Emberfall.Core.Data;
@@ -85,6 +86,18 @@ namespace Emberfall.UI.Screens
         private Text _fightCost;
         private RectTransform _cycleRow;
 
+        /// <summary>Width of the band panel beside the banner. The narrowest canvas (about 1821 wide) leaves 630 a
+        /// side.</summary>
+        private const float BandWidth = 520f;
+
+        private RectTransform _bandPanel;
+        private Text _bandDepths;
+        private Text _bandName;
+        private Text _bandText;
+        private Text _bandRule;
+        private Text _bandBarred;
+        private Text _bandRefused;
+
         private float _tick;
 
         protected override void Build()
@@ -99,6 +112,94 @@ namespace Emberfall.UI.Screens
             float bannerHeight = ShortestCanvasHeight - top - UITheme.Space24 - CycleBlock;
             BuildBanner(top, bannerHeight);
             BuildCycleRow();
+            if (LabyrinthSwitch.Enabled) BuildBandPanel(top, bannerHeight);
+        }
+
+        /// <summary>
+        /// PG4 (DESIGN-PROGRESSION 2.9): what this band of floors is fought under, beside the banner, and at a Guardian
+        /// from depth 31 who is barred. It states the rules and never suggests a line. Only with the switch on; hidden
+        /// on floors 1 to 10, which have neither rule.
+        /// </summary>
+        private void BuildBandPanel(float top, float height)
+        {
+            _bandPanel = UIBuilder.Node("Band", Root);
+            UIBuilder.Box(_bandPanel, (BannerWidth + BandWidth) * 0.5f + UITheme.Space24, -top, BandWidth, height,
+                          new Vector2(0.5f, 1f));
+            EmberforgeUI.PanelOn(_bandPanel, true);
+
+            float inner = BandWidth - UITheme.Space48;
+            float y = UITheme.Space24;
+
+            _bandDepths = EmberforgeUI.Title("Depths", _bandPanel, "", UITheme.FontSmall,
+                                             Emberforge.TextQuiet, TextAnchor.MiddleCenter);
+            UIBuilder.Box(_bandDepths.rectTransform, 0f, -y, inner, 32f, new Vector2(0.5f, 1f));
+            y += 32f + UITheme.Space4;
+
+            _bandName = EmberforgeUI.Title("Condition", _bandPanel, "", UITheme.FontHeading,
+                                           Emberforge.TextGold, TextAnchor.MiddleCenter);
+            UIBuilder.Box(_bandName.rectTransform, 0f, -y, inner, 44f, new Vector2(0.5f, 1f));
+            y += 44f + UITheme.Space8;
+
+            _bandText = EmberforgeUI.Body("ConditionText", _bandPanel, "", UITheme.FontSmall,
+                                          Emberforge.TextBody, TextAnchor.UpperCenter);
+            UIBuilder.Box(_bandText.rectTransform, 0f, -y, inner, 96f, new Vector2(0.5f, 1f));
+            y += 96f + UITheme.Space8;
+
+            _bandRule = EmberforgeUI.Body("SecondLine", _bandPanel, "", UITheme.FontTiny,
+                                          Emberforge.TextQuiet, TextAnchor.UpperCenter);
+            UIBuilder.Box(_bandRule.rectTransform, 0f, -y, inner, 72f, new Vector2(0.5f, 1f));
+            y += 72f + UITheme.Space8;
+
+            _bandBarred = EmberforgeUI.Body("Barred", _bandPanel, "", UITheme.FontTiny,
+                                            Emberforge.TextBody, TextAnchor.UpperCenter);
+            UIBuilder.Box(_bandBarred.rectTransform, 0f, -y, inner, 92f, new Vector2(0.5f, 1f));
+            y += 92f + UITheme.Space4;
+
+            // What is left of the panel is the refusal's, shrinking to fit rather than cutting off a name.
+            _bandRefused = EmberforgeUI.Body("Refused", _bandPanel, "", UITheme.FontTiny,
+                                             UITheme.Danger, TextAnchor.LowerCenter);
+            UIBuilder.BestFit(_bandRefused, UITheme.FontTiny - 6, UITheme.FontTiny);
+            _bandRefused.color = UITheme.Danger;
+            UIBuilder.Box(_bandRefused.rectTransform, 0f, UITheme.Space24, inner,
+                          Mathf.Max(48f, height - y - UITheme.Space24), new Vector2(0.5f, 0f));
+        }
+
+        private void RefreshBandPanel(int floor)
+        {
+            if (_bandPanel == null) return;
+            FloorConditionDef condition = App.Session.LabyrinthConditionFor(floor);
+            _bandPanel.gameObject.SetActive(condition != null);
+            if (condition == null) return;
+
+            BalanceConfig cfg = App.Session.Balance;
+            int band = LabyrinthRules.BandOf(cfg, floor);
+            int first = LabyrinthRules.BandFirstFloor(cfg, band);
+            int last = LabyrinthRules.BandFirstFloor(cfg, band + 1) - 1;
+            _bandDepths.text = "DEPTHS " + first + " TO " + last;
+            _bandName.text = condition.Name.ToUpperInvariant();
+            _bandText.text = condition.Text;
+
+            bool secondLine = LabyrinthRules.HasSecondLine(cfg, band);
+            _bandRule.text = secondLine
+                ? "Heroes who fight depths " + first + " to " + (last - 1) + " may not fight the Guardian at depth "
+                  + last + "."
+                : "";
+
+            string barred = "";
+            if (secondLine && RecitalGenerator.IsGuardian(cfg, floor))
+            {
+                List<string> ids = App.Session.LabyrinthBarred(floor);
+                List<string> names = new List<string>();
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    HeroDef def = App.Session.Content.GetHero(ids[i]);
+                    if (def != null) names.Add(def.Name);
+                }
+                barred = names.Count > 0 ? "Barred from this Guardian:\n" + string.Join(", ", names.ToArray())
+                                         : "Nobody is barred from this Guardian.";
+            }
+            _bandBarred.text = barred;
+            _bandRefused.text = App.Session.LabyrinthBlocker(floor);
         }
 
         /// <summary>
@@ -336,6 +437,7 @@ namespace Emberfall.UI.Screens
             _fightCost.text = canFight ? "1 ATTEMPT" : "";
 
             RefreshCycleRow(floor);
+            RefreshBandPanel(floor);
         }
 
         /// <summary>
@@ -458,8 +560,15 @@ namespace Emberfall.UI.Screens
                 Refresh();
                 return;
             }
-            App.Audio.Tap();
             int floor = App.Session.Profile.RecitalCurrentFloor;
+            string refused = App.Session.LabyrinthBlocker(floor);
+            if (refused.Length > 0)
+            {
+                App.Notify(refused);
+                Refresh();
+                return;
+            }
+            App.Audio.Tap();
             Router.Battle.SetRecitalFloor(floor);
             Router.Show(ScreenId.Battle);
         }

@@ -1363,6 +1363,13 @@ namespace Emberfall.Core.Session
             // into pieces - an armor uid resolves against the save, not against content, which is
             // the one thing Content on this request cannot do.
             request.Profile = Profile;
+            // PG4: a Labyrinth floor is fought under its band's condition. Null everywhere else.
+            int labyrinthFloor = LabyrinthSwitch.Enabled ? RecitalGenerator.FloorOf(stage) : 0;
+            if (labyrinthFloor > 0)
+            {
+                FloorConditionDef condition = LabyrinthConditionFor(labyrinthFloor);
+                if (condition != null) request.Rules = condition.Fight;
+            }
             return request;
         }
 
@@ -2377,6 +2384,74 @@ namespace Emberfall.Core.Session
             return RecitalGenerator.BuildFloor(Content, floor);
         }
 
+        /// <summary>PG4: the condition a Labyrinth floor is fought under, or null below depth 11 and with the switch
+        /// off. The band's stored id once it has been attempted; before that, the draw for this player's best depth
+        /// on reaching the band, which climbing further cannot change.</summary>
+        public FloorConditionDef LabyrinthConditionFor(int floor)
+        {
+            if (!LabyrinthSwitch.Enabled || floor < LabyrinthRules.ConditionFromFloor) return null;
+            int band = LabyrinthRules.BandOf(Balance, floor);
+            if (Profile.LabyrinthBand == band)
+            {
+                FloorConditionDef stored = Content.GetFloorCondition(Profile.LabyrinthConditionId);
+                if (stored != null) return stored;
+            }
+            int best = Math.Min(Profile.RecitalHighestFloor, LabyrinthRules.BandFirstFloor(Balance, band) - 1);
+            return LabyrinthRules.ConditionFor(Content, band, best);
+        }
+
+        /// <summary>PG4: the heroes (def ids) who may not fight this floor because they fought its band's ordinary
+        /// floors. Empty except at a Guardian from depth 31.</summary>
+        public List<string> LabyrinthBarred(int floor)
+        {
+            if (!LabyrinthSwitch.Enabled || !RecitalGenerator.IsGuardian(Balance, floor)) return new List<string>();
+            int band = LabyrinthRules.BandOf(Balance, floor);
+            if (Profile.LabyrinthBand != band || !LabyrinthRules.HasSecondLine(Balance, band)) return new List<string>();
+            return LabyrinthRules.Barred(Content, LabyrinthConditionFor(floor), Profile.Heroes, Profile.LabyrinthFought);
+        }
+
+        /// <summary>PG4: why the fielded line may not fight this floor, as a sentence for the screen, or "".</summary>
+        public string LabyrinthBlocker(int floor)
+        {
+            if (!LabyrinthSwitch.Enabled) return "";
+            List<HeroInstance> team = Profile.TeamHeroes();
+            FloorConditionDef condition = LabyrinthConditionFor(floor);
+            string reason;
+            if (condition != null && !GuildDungeon.LineLegal(Content, condition,
+                    GuildDungeon.LineOf(Content, team, "Labyrinth"), out reason))
+                return reason;
+
+            List<string> barred = LabyrinthBarred(floor);
+            List<string> names = new List<string>();
+            for (int i = 0; i < team.Count; i++)
+                if (barred.Contains(team[i].DefId)) names.Add(team[i].Def.Name);
+            if (names.Count == 0) return "";
+            int first = LabyrinthRules.BandFirstFloor(Balance, LabyrinthRules.BandOf(Balance, floor));
+            return string.Join(", ", names.ToArray()) + " fought depths " + first + " to " + (floor - 1)
+                   + (names.Count == 1 ? " and is barred" : " and are barred") + " from this Guardian";
+        }
+
+        /// <summary>PG4: the band's run state, written when an Echo is spent. Only the band the climb is in: a rematch
+        /// of a passed floor leaves the record alone. From depth 31 the line on an ordinary floor is recorded as
+        /// having fought the band, win or lose.</summary>
+        private void RecordLabyrinthAttempt(int floor)
+        {
+            if (!LabyrinthSwitch.Enabled || floor < LabyrinthRules.ConditionFromFloor) return;
+            int band = LabyrinthRules.BandOf(Balance, floor);
+            if (band != LabyrinthRules.BandOf(Balance, Profile.RecitalCurrentFloor)) return;
+            if (Profile.LabyrinthBand != band || Profile.LabyrinthConditionId.Length == 0)
+            {
+                FloorConditionDef condition = LabyrinthConditionFor(floor);
+                if (Profile.LabyrinthBand != band) Profile.LabyrinthFought.Clear();
+                Profile.LabyrinthBand = band;
+                Profile.LabyrinthConditionId = condition != null ? condition.Id : "";
+            }
+            if (!LabyrinthRules.HasSecondLine(Balance, band) || RecitalGenerator.IsGuardian(Balance, floor)) return;
+            List<HeroInstance> team = Profile.TeamHeroes();
+            for (int i = 0; i < team.Count; i++)
+                if (!Profile.LabyrinthFought.Contains(team[i].DefId)) Profile.LabyrinthFought.Add(team[i].DefId);
+        }
+
         /// <summary>
         /// Echoes available right now, without spending anything or mutating the profile - Peek,
         /// not Settle, same split IdleReport/PeekIdle already uses for idle income. Backwards-clock
@@ -2441,11 +2516,15 @@ namespace Emberfall.Core.Session
         /// start at all; GrantRecitalResult below never checks Echoes, because by the time it runs
         /// one has already been spent here, whether the fight that follows is a win or a loss.
         /// </summary>
-        public bool TryStartRecitalAttempt(long nowUnix)
+        public bool TryStartRecitalAttempt(long nowUnix, int floor = 0)
         {
+            int at = floor > 0 ? floor : Profile.RecitalCurrentFloor;
             SettleRecitalEchoes(nowUnix);
+            // PG4: a line the floor refuses spends nothing.
+            if (LabyrinthBlocker(at).Length > 0) return false;
             if (Profile.RecitalEchoesBanked <= 0) return false;
             Profile.RecitalEchoesBanked--;
+            RecordLabyrinthAttempt(at);
             return true;
         }
 

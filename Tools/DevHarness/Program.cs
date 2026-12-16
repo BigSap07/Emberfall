@@ -137,6 +137,7 @@ namespace Emberfall.DevHarness
                 if (args[i] == "--feel-only" && i + 1 < args.Length) { _feelOnly = args[++i]; continue; }
                 if (args[i] == "--pg2") { SweepStonesSwitch.Enabled = true; SummonCostCurveSwitch.Enabled = true; continue; }   // PG2's acceptance arm
                 if (args[i] == "--pg3") { RecollectionSwitch.Enabled = true; continue; }   // PG3's acceptance arm (Recollection)
+                if (args[i] == "--pg4") { LabyrinthSwitch.Enabled = true; continue; }       // PG4's acceptance arm (Labyrinth)
                 if (args[i] == "--feel-ward" && i + 1 < args.Length) { FeelCurveTarget = float.Parse(args[++i], CultureInfo.InvariantCulture); continue; }
                 if (args[i] == "--daily-loop-fuse") { _loopCurveFuse = true; continue; }
                 if (args[i] == "--daily-loop-no-bench") { _loopCurveNoBench = true; continue; }
@@ -473,6 +474,7 @@ namespace Emberfall.DevHarness
             CheckPG1Names(contentDir);
             CheckPG2Summons(content, contentDir);
             CheckPG3Recollection(content, contentDir);
+            CheckPG4Labyrinth(content, contentDir);
             // R83: a new player's first fifteen minutes walked headless, and the first run polish switch (R83FirstRunChecks.cs).
             CheckR83FirstRunWalk(content);
             CheckR83Polish(content, contentDir);
@@ -7374,6 +7376,9 @@ namespace Emberfall.DevHarness
                   + (diverged.Count == 0 ? "no divergence" : string.Join(", ", diverged.ToArray()) + " differ from "
                      + all[0]) + ") - nothing in the simulation is keyed on a unit's aspect");
 
+            // ---- Part 2b: the Labyrinth's conditions and second line (PG4), six single-aspect runs ----
+            CheckPG4AspectGuard(db);
+
             // ---- Part 3: the engine's own text ----
             // THE COMPLETE INVENTORY of what the engine is allowed to do with an aspect. Every
             // line is the damage chart or the plumbing that carries its one number from the lookup
@@ -13836,8 +13841,19 @@ namespace Emberfall.DevHarness
             CheckRecitalContent(db);
             CheckRecitalDrawsNoScriptedLoss(db);
             CheckRecitalAspectCycling(db);
-            CheckRecitalDifficultyEscalates(db);
-            CheckRecitalGuardians(db);
+            // PG4 re-baseline: both run with LabyrinthSwitch off (unchanged) and on.
+            bool labyrinthWas = LabyrinthSwitch.Enabled;
+            try
+            {
+                for (int arm = 0; arm < 2; arm++)
+                {
+                    LabyrinthSwitch.Enabled = arm == 1;
+                    Line("  LabyrinthSwitch " + (LabyrinthSwitch.Enabled ? "ON" : "OFF"));
+                    CheckRecitalDifficultyEscalates(db);
+                    CheckRecitalGuardians(db);
+                }
+            }
+            finally { LabyrinthSwitch.Enabled = labyrinthWas; }
             CheckRecitalCoda(db);
             CheckRecitalEchoesSpendOnLossAndWin(db);
             CheckRecitalEchoesEmptyBlocksAttempt(db);

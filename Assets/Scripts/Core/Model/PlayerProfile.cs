@@ -657,6 +657,9 @@ namespace Emberfall.Core.Model
         /// future mechanic ever breaks that invariant; NormaliseRecital re-derives it from
         /// RecitalHighestFloor if the two are ever found out of step (a hand-edited or migrated save).
         /// </summary>
+        public int LabyrinthBand;
+        public string LabyrinthConditionId = "";
+        public List<string> LabyrinthFought = new List<string>();
         public int RecitalCurrentFloor = 1;
 
         /// <summary>The permanent record: the highest floor ever completed. 0 means no floor has

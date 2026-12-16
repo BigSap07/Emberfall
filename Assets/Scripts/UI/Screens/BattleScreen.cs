@@ -968,9 +968,11 @@ namespace Emberfall.UI.Screens
                 // every Rematch (which calls OnShow again with no gate of its own otherwise). If
                 // Echoes ran out between then and now, bail back to the Recital screen instead of
                 // fighting a floor that was not paid for.
-                if (!App.Session.TryStartRecitalAttempt(TimeUtil.NowUnix()))
+                if (!App.Session.TryStartRecitalAttempt(TimeUtil.NowUnix(), _recitalFloor))
                 {
-                    App.Notify("No Labyrinth attempts left.");
+                    // PG4: a line this floor refuses is turned back too, with nothing spent.
+                    string refused = App.Session.LabyrinthBlocker(_recitalFloor);
+                    App.Notify(refused.Length > 0 ? refused : "No Labyrinth attempts left.");
                     Router.Show(ScreenId.Recital, false);
                     return;
                 }

@@ -122,6 +122,7 @@ namespace Emberfall.EditorTools
         private const string R82ForceKey = "PlayModeScreenshot.R82Force";
         private const string FirstRunForceKey = "PlayModeScreenshot.FirstRunForce";
         private const string MemoryForceKey = "PlayModeScreenshot.MemoryForce";
+        private const string LabyrinthForceKey = "PlayModeScreenshot.LabyrinthForce";
         private const string PassPageKey = "PlayModeScreenshot.PassPage";
         private const string KitForceKey ="PlayModeScreenshot.UiKitForce";
         private const string KitWasKey = "PlayModeScreenshot.UiKitWas";
@@ -199,6 +200,7 @@ namespace Emberfall.EditorTools
             ApplyR82Force();
             ApplyFirstRunForce();
             ApplyMemoryForce();
+            ApplyLabyrinthForce();
             EditorApplication.update += Pump;
             EditorApplication.update += PollTriggerFile;
             EditorApplication.update += WatchdogTick;
@@ -376,6 +378,58 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(MemoryForceKey, 0);
             if (force != 0) MemoryTrimSwitch.Enabled = force == 1;
+        }
+
+        // PG4: the Labyrinth's two states. Both targets force LabyrinthSwitch ON for their run.
+        private static bool IsLabyrinthTarget(string target)
+        {
+            return target == "Screen:RecitalBand" || target == "Screen:RecitalSecondLine";
+        }
+
+        private static void ApplyLabyrinthForce()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            if (SessionState.GetInt(LabyrinthForceKey, 0) != 0) LabyrinthSwitch.Enabled = true;
+        }
+
+        /// <summary>
+        /// Ten heroes on the scratch identity. RecitalBand stands on depth 14 (a band with its drawn condition);
+        /// RecitalSecondLine stands on the depth 40 Guardian with the fielded five recorded as having fought the
+        /// band, so the page shows who is barred and why the line is refused.
+        /// </summary>
+        private static void SeedLabyrinth(GameApp app, string name)
+        {
+            if (!EditorScratchIdentity.IsScratch)
+            {
+                Debug.LogError("PlayModeScreenshot: refusing to seed the Labyrinth on a real identity.");
+                return;
+            }
+            GameSession session = app.Session;
+            PlayerProfile profile = session.Profile;
+            string[] second = { "celen_the_open_hand", "vanno_the_detour_king", "rhys_the_fence_walker",
+                                "mika_the_salvage_pilot", "halwen_the_reserve_keeper" };
+            string[] first = { "branik_the_siege_mason", "demos_the_debt_collector", "kest_the_bridgebreaker",
+                               "tavia_the_signal_huntress", "aster_the_glassblower" };
+            FieldLine(session, second);
+            FieldLine(session, first);
+
+            bool guardian = name == "RecitalSecondLine";
+            int floor = guardian ? 40 : 14;
+            profile.RecitalHighestFloor = floor - 1;
+            profile.RecitalCurrentFloor = floor;
+            profile.RecitalEchoesBanked = session.Content.Balance.RecitalEchoesMax;
+            profile.RecitalEchoesClockUnix = TimeUtil.NowUnix();
+            profile.LabyrinthBand = 0;
+            profile.LabyrinthConditionId = "";
+            profile.LabyrinthFought.Clear();
+            if (guardian)
+            {
+                FloorConditionDef drawn = session.LabyrinthConditionFor(floor);
+                profile.LabyrinthBand = 3;
+                profile.LabyrinthConditionId = drawn == null ? "" : drawn.Id;
+                profile.LabyrinthFought.AddRange(first);
+            }
+            app.RefreshHud();
         }
 
         private static void PollTriggerFile()
@@ -764,6 +818,12 @@ namespace Emberfall.EditorTools
         [MenuItem("Emberfall/Capture/Recital screen", false, 66)]
         public static void CaptureRecitalScreen() { Begin("Screen:Recital"); }
 
+        [MenuItem("Emberfall/Capture/Labyrinth/A band with its condition", false, 66)]
+        public static void CaptureRecitalBand() { Begin("Screen:RecitalBand"); }
+
+        [MenuItem("Emberfall/Capture/Labyrinth/A second line Guardian", false, 66)]
+        public static void CaptureRecitalSecondLine() { Begin("Screen:RecitalSecondLine"); }
+
         [MenuItem("Emberfall/Capture/Battle (live combat)", false, 67)]
         public static void CaptureBattleScreen() { Begin("Screen:Battle"); }
 
@@ -1076,6 +1136,8 @@ namespace Emberfall.EditorTools
             SessionState.SetInt(FirstRunForceKey, firstRunForce);
             ApplyFirstRunForce();
             SessionState.SetInt(MemoryForceKey, memoryForce);
+            SessionState.SetInt(LabyrinthForceKey, IsLabyrinthTarget(target) ? 1 : 0);
+            ApplyLabyrinthForce();
             ApplyMemoryForce();
             SessionState.SetInt(PassPageKey, passPage);
             SessionState.SetBool(VerifiedKey, false);
@@ -1944,6 +2006,11 @@ namespace Emberfall.EditorTools
             {
                 MemoryTrimSwitch.Enabled = MemoryTrimSwitch.ShippedDefault;
                 SessionState.SetInt(MemoryForceKey, 0);
+            }
+            if (SessionState.GetInt(LabyrinthForceKey, 0) != 0)
+            {
+                LabyrinthSwitch.Enabled = LabyrinthSwitch.ShippedDefault;
+                SessionState.SetInt(LabyrinthForceKey, 0);
             }
             SessionState.SetInt(PassPageKey, 0);
             R46Restore();
@@ -4032,6 +4099,8 @@ namespace Emberfall.EditorTools
                     case "ProvingSinksOff": id = ScreenId.Proving; break;
                     case "RecitalSinksOn":
                     case "RecitalSinksOff": id = ScreenId.Recital; break;
+                    case "RecitalBand":
+                    case "RecitalSecondLine": id = ScreenId.Recital; break;
                     case "StorePass":
                     case "StorePassPremium":
                     case "StorePacks":
@@ -4248,6 +4317,7 @@ namespace Emberfall.EditorTools
                 // the switch is on or the page exists, since a shot of the wrong build is not evidence.
                 if (IsLoopScreen(name)) SeedLoop(app, name);
                 if (IsSinksScreen(name)) SeedSinks(app, name);
+                if (name == "RecitalBand" || name == "RecitalSecondLine") SeedLabyrinth(app, name);
                 if (IsR17SinkScreen(name)) SeedR17Sinks(app, name);
                 if (IsStoreScreen(name)) SeedStore(app, name);
                 if (IsLiveEventScreen(name)) SeedLiveEvents(app, name);

@@ -515,7 +515,19 @@ namespace Emberfall.Core.Save
         /// while RecollectionSwitch is off, so until a tier is bought every save is byte for byte the document version 28
         /// wrote. The server's save_limits row must be raised to 29 before a cloud player holds any of it
         /// (Server/supabase/migrations/0028_save_limits_29.sql, never applied).
-        public const int CurrentVersion = 29;
+        ///
+        /// 30: the Labyrinth's band record (PG4, DESIGN-PROGRESSION 2.9), stamped ONLY on a document that holds data a
+        /// version 29 build would drop (HoldsVersion30Data): `labyrinthBand`, `labyrinthCondition` and
+        /// `labyrinthFought`. A build that drops it would lift the second line's bar on the heroes who fought the
+        /// band. Upgrade needs NO migration step: the keys' absence is "no band attempted". Nothing writes it while
+        /// LabyrinthSwitch is off, so until a floor from depth 11 is attempted every save is byte for byte the
+        /// document version 29 wrote. The server's save_limits row must be raised to 30 before a cloud player holds
+        /// any of it (Server/supabase/migrations/0029_save_limits_30.sql, never applied).
+        public const int CurrentVersion = 30;
+
+        /// <summary>The version of Recollection (PG3), which a save says when a hero holds a tier and there is no
+        /// Labyrinth band record.</summary>
+        public const int RecollectionVersion = 29;
 
         /// <summary>The version of answer walls that wear down (R81), which a save says when it holds an answer wall
         /// block and none of the version 29 data.</summary>
@@ -550,13 +562,22 @@ namespace Emberfall.Core.Save
         /// existed. A document claims a version only when it holds data from it.</summary>
         public static int VersionOf(PlayerProfile profile)
         {
-            if (HoldsVersion29Data(profile)) return CurrentVersion;
+            if (HoldsVersion30Data(profile)) return CurrentVersion;
+            if (HoldsVersion29Data(profile)) return RecollectionVersion;
             if (HoldsVersion28Data(profile)) return AnswerWallVersion;
             if (HoldsVersion27Data(profile)) return AdsVersion;
             if (HoldsVersion26Data(profile)) return R24Version;
             if (HoldsVersion25Data(profile)) return StoreVersion;
             if (HoldsVersion24Data(profile)) return CoreGapsVersion;
             return profile != null && profile.Sinks != null && !profile.Sinks.IsEmpty ? SinksVersion : BaseVersion;
+        }
+
+        /// <summary>True when the profile holds anything a version 29 build would drop. THE ONE PLACE that decides a
+        /// save is a version 30 save: the Labyrinth's band record (PG4).</summary>
+        public static bool HoldsVersion30Data(PlayerProfile profile)
+        {
+            if (profile == null) return false;
+            return profile.LabyrinthBand > 0;
         }
 
         /// <summary>True when the profile holds anything a version 28 build would drop. THE ONE PLACE that decides a
@@ -1033,6 +1054,15 @@ namespace Emberfall.Core.Save
             root.Set("recitalHighestFloor", profile.RecitalHighestFloor);
             root.Set("recitalEchoesBanked", profile.RecitalEchoesBanked);
             root.Set("recitalEchoesClockUnix", profile.RecitalEchoesClockUnix);
+            // Version 30: the Labyrinth's band record (PG4). Absent is no band attempted.
+            if (HoldsVersion30Data(profile))
+            {
+                root.Set("labyrinthBand", profile.LabyrinthBand);
+                root.Set("labyrinthCondition", profile.LabyrinthConditionId);
+                JsonValue fought = JsonValue.NewArray();
+                for (int i = 0; i < profile.LabyrinthFought.Count; i++) fought.Add(profile.LabyrinthFought[i]);
+                root.Set("labyrinthFought", fought);
+            }
             root.Set("coda", profile.Coda);
             root.Set("valor", profile.Valor);
             root.Set("provingBrandsBanked", profile.ProvingBrandsBanked);
@@ -1308,6 +1338,14 @@ namespace Emberfall.Core.Save
             int echoCap = content != null && content.Balance != null ? Math.Max(0, content.Balance.RecitalEchoesMax) : int.MaxValue;
             profile.RecitalEchoesBanked = Math.Min(echoCap, Math.Max(0, root.GetInt("recitalEchoesBanked", defaultEchoes)));
             profile.RecitalEchoesClockUnix = root.GetLong("recitalEchoesClockUnix", 0);
+            profile.LabyrinthBand = Math.Max(0, root.GetInt("labyrinthBand", 0));
+            profile.LabyrinthConditionId = root.GetString("labyrinthCondition", "") ?? "";
+            List<JsonValue> fought = root.GetList("labyrinthFought");
+            for (int i = 0; i < fought.Count; i++)
+            {
+                string defId = fought[i].AsString("");
+                if (!string.IsNullOrEmpty(defId) && !profile.LabyrinthFought.Contains(defId)) profile.LabyrinthFought.Add(defId);
+            }
             profile.Coda = Math.Max(0, root.GetLong("coda", 0));
 
             // The version 7 Echo exception, repeated for Brands: an upgrading player starts able to

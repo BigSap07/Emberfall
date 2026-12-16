@@ -89,6 +89,16 @@ namespace Emberfall.Core.Progression
         /// campaign stage fields (see ScriptedLossEnemies), so an Aspect is covered by what the
         /// campaign fields, not by what enemies.json holds.
         /// </summary>
+        private const string StageIdPrefix = "recital_floor_";
+
+        /// <summary>The floor a stage built by BuildFloor is, or 0 for any other stage.</summary>
+        public static int FloorOf(StageDef stage)
+        {
+            if (stage == null || stage.Id == null || !stage.Id.StartsWith(StageIdPrefix, System.StringComparison.Ordinal)) return 0;
+            int floor;
+            return int.TryParse(stage.Id.Substring(StageIdPrefix.Length), out floor) ? floor : 0;
+        }
+
         public static StageDef BuildFloor(ContentDatabase content, int floor)
         {
             BalanceConfig cfg = content.Balance;
@@ -108,7 +118,7 @@ namespace Emberfall.Core.Progression
                     pool.Add(fielded[i]);
 
             StageDef stage = new StageDef();
-            stage.Id = "recital_floor_" + f;
+            stage.Id = StageIdPrefix + f;
             stage.Name = guardian ? "Floor " + f + " (Guardian)" : "Floor " + f;
             stage.Subtitle = aspect + " memories";
             stage.Environment = EnvironmentForAspect(aspect);
