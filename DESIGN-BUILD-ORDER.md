@@ -2186,11 +2186,11 @@ copy, and `--wall-modes` picks which players `--wall-study` walks. Neither is pa
 `Tools/solve-recommended-power.ps1` must not be re-run until its bands are retuned to the economy
 proposal.
 
-**The nightly run needs a desktop, and its task now says so.** The 03:30 task was
+**The nightly run needs a desktop, and its task now says so.** The 02:30 task was
 registered with an S4U logon, which has no interactive desktop, so since 2026-10-13 the GUI editor
 never wrote its log and every night produced 0 of 43 captures. `Tools/register-nightly.ps1` now
 registers an Interactive logon, which runs only while its user is logged on: with nobody logged on
-at 03:30 there is no report that night, and `StartWhenAvailable` may fire it at the next logon.
+at 02:30 there is no report that night, and `StartWhenAvailable` may fire it at the next logon.
 `Tools/nightly.ps1` checks `Test-InteractiveDesktop` and, with no desktop, skips the capture sweep
 with a note and launches nothing. If the editor has written no log within `LogStartMinutes` (5) of
 launch, it stops that Unity by PID instead of waiting out the ceiling.
@@ -2223,7 +2223,7 @@ Unity (stopped 15 seconds after the license line), a replay of the 2026-11-30 ca
 "CAPTURES FAILED 9/202"), `-SkipCaptures` ("CAPTURES FAILED 202/202") and a run stopped by PID during
 build-check. Real captures need the owner to sign in to Unity Hub; the Hub must then be opened at
 least every 30 days. The task registered on this machine runs at 02:30; `Tools/register-nightly.ps1`
-defaults to 03:30.
+defaults to 02:30.
 
 **Captures run in batches, and a stuck play entry recovers by itself.** `Tools/capture-batch.ps1`
 takes a list of targets and runs all of them in one editor session through `ScratchCaptures.Run`,

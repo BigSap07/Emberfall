@@ -25,6 +25,22 @@ the relabel's mechanical consequence, and it is the unmitigated version §3 orig
 Stage 1-12 now blocks on a geared line. That is not a reason to relabel him back; it is the retune
 that DESIGN-BUILD-ORDER's Now / Next records as owed and deliberately not done in the same change.
 
+## Amendment: the rewind, 2026-12-15
+
+The owner approved this as question 1 of `DESIGN-PROGRESSION.md` section 9. The v7 trailer already
+shows it. It folds the Keeper into the rewind story and changes nothing else in this document.
+
+- **The rewind is canon.** The world ended, and time turned back.
+- **The heroes do not remember the player. The player remembers them.**
+- **The Keeper is the office of the one who remembers.** That office is what the player holds.
+- **The Cinder is what the rewind left behind.** What it is like is unchanged: it takes no side among
+  the six, it cannot create, and it remembers people.
+- **Summoning is still the Cinder recalling a pattern.**
+
+Struck through lines below are superseded by this section. The rest stands. What the rewind cost, who
+caused it and who else remembers are not decided here; they are listed with the other open points in
+section 4.
+
 ## The name
 
 Ember is an old word for a remaining spark, not for flame. The Emberfall is the event in which one
@@ -146,18 +162,22 @@ bug in the content, and it should still be fixed.
 
 ## The Cinder and the Keeper
 
-The player is the **Keeper of the Cinder**. An office, not a prophecy. Somebody held it before and
-somebody will hold it after, and nothing about the player is unique or foretold.
+The player is the **Keeper of the Cinder**. An office, not a prophecy. ~~Somebody held it before and
+somebody will hold it after, and nothing about the player is unique or foretold.~~ *(Superseded
+2026-12-15 by the rewind amendment above: the Keeper is the office of the one who remembers, and the
+player is the one who remembers.)*
 
 The **Cinder** is a fragment of the First Light that never became an aspect. It kept no belief about
 how existence should be, which is precisely why it is still useful: it takes no side among the six.
 It cannot create. What it can do is remember people whose pattern imprinted on the First Light while
 the First Light still held.
 
-Summoning calls those patterns back into form. This is why the roster needs no shared history, and
+Summoning calls those patterns back into form. ~~This is why the roster needs no shared history, and
 the absence is deliberate rather than unwritten: Orrin held a gate, Nyx ended a contract, Wren grew
 a garden in a crater, and there is no reason any of them met. They are not a party. They are six
-recollections that happen to be standing in the same place because one office recalled them.
+recollections that happen to be standing in the same place because one office recalled them.~~
+*(Superseded 2026-12-15 by the rewind amendment above: the player remembers these people from before
+the rewind, and they do not remember the player.)*
 
 Two consequences follow, and both are load-bearing.
 
@@ -306,6 +326,9 @@ pattern is the person is not answered, and the heroes themselves need not agree 
 
 **Who else holds or held the office.** The Keeper is a role, so there were others. How many, whether
 any are alive, and whether any is hostile is unwritten.
+
+**The rest of the rewind.** What it cost, who caused it, whether anyone besides the player remembers,
+and how much a hero can get back are not decided by the amendment above.
 
 **What relics are fragments of.** Named as a clue, deliberately unanswered.
 

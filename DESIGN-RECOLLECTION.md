@@ -1,5 +1,10 @@
 # Emberfall - recollection
 
+**SUPERSEDED, 2026-12-15, by `DESIGN-PROGRESSION.md` section 2.3.** Recollection as built follows that
+section: ten tiers, a fixed stat bundle per tier, paid in Gold and, from the fourth tier, Stones. The
+system is behind `RecollectionSwitch`. Read what follows only as the record of the earlier design; its
+numbers, currencies and premises are not the game's.
+
 Heroes have no per-hero progression beyond level and rarity. Gold has no sink once a roster hits
 its level cap. A cleared stage has no reason to be fought again. This document specifies
 recollection, the system that answers all three at once. It is the equipment layer: a per-hero,

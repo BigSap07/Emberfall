@@ -14,6 +14,21 @@ Proving = Arena, Armory = Arena Shop, Echoes and Brands = attempts (no name), ac
 Save keys, content keys and symbols are unchanged. `CheckPG1Names` in `Tools/DevHarness` keeps the old
 names out of screen text.
 
+**Refreshed after PG1 to PG6 (2026-12-16).** The progression switches, all in
+`Assets/Scripts/Core/Session`, and what each one ships as:
+
+| Switch | Ships | Rolls back with | Run |
+|---|---|---|---|
+| `SweepStonesSwitch` | ON | `EMBERFALL_SWEEP_STONES_OFF` | PG2 |
+| `SummonCostCurveSwitch` | ON | `EMBERFALL_SUMMON_COST_CURVE_OFF` | PG2 |
+| `RecollectionSwitch` | ON | `EMBERFALL_RECOLLECTION_OFF` | PG3, PG3B |
+| `LabyrinthSwitch` | ON | `EMBERFALL_LABYRINTH_OFF` | PG4 |
+| `AnswerWallSwitch` | ON | `EMBERFALL_ANSWER_WALLS_OFF` | PG6 |
+| `AnswerWallLinesSwitch` | OFF | built on with `EMBERFALL_ANSWER_WALL_LINES` | PG6 |
+
+PG1 (names) and PG5 (Arena Shop, section 17) have no switch. Save version is 30
+(`SaveSerializer.CurrentVersion`).
+
 ## 1. Team and combat frame
 
 | Fact | Value | Source |
@@ -35,6 +50,23 @@ names out of screen text.
 | Tier stride | tier 0 steps 1 Level, tier 1 steps about 2.035, tier 2 steps 1.5 | balance `ascensionCurveMultipliers`; `StatMath.Stride` |
 | Levels covered | tier 0 Levels 1 to 9, tier 1 Levels 10 to 45, tier 2 Levels 46 to 103 | `StatMath.LevelAt`, `StatMath.CapLevel` |
 | Cap depends on | stars and ascension tier only, never account level | `StatMath.HeroLevelCap`; fusion rule F7 |
+| Past the cap (ON) | Recollection tiers, section 2a | `RecollectionSwitch`, `GameSession.RecollectionOpen` |
+
+## 2a. Recollection (PG3)
+
+| Fact | Value | Source |
+|---|---|---|
+| What | at the Level cap the Level button buys a tier instead of a Level | `GameSession.RecollectionOpen`, `Recollect` |
+| Tiers | 10, one number per hero, saved | `BalanceConfig.RecollectionTiers` (balance key `recollectionTiers`, not authored, so the code default), `HeroInstance.Recollection` |
+| Bundle per tier | +40 HP, +8 Attack, +4 Defense, +1 Speed, flat, added after `StatMath.Build`, about 31 PowerScore | `BalanceConfig.RecollectionHp`, `RecollectionAttack`, `RecollectionDefense`, `RecollectionSpeed`; `StatMath.ApplyRecollection` |
+| Gold price of tier n | n x 2 hours of frontier idle Gold, rounded up to 10 | `BalanceConfig.RecollectionGoldHours`, `RecollectionGoldRound`; `GameSession.RecollectionGoldCost` |
+| Stones price of tier n | tiers 1 to 3 none; from tier 4, n x 0.05 Stone days, rounded up, at least 1 | `BalanceConfig.RecollectionStonesFromTier`, `RecollectionStoneDays`; `GameSession.RecollectionStoneCost`, `SinkPricing.CodaDay` |
+| Never touches | combat rules, enemies, ghost opponents | `StatMath.ApplyRecollection` |
+| Opens | with the first hero at its cap; no feature gate | `GameSession.RecollectionOpen` |
+
+Measured (6 seeds, 200-day cap, `DevHarness.exe --feel-study`, `DESIGN-PROGRESSION.md` 2.3): SPAMMER
+ends 3-2 against 2-9 without it, CASUAL 2-9 against 2-3 (stuck seeds 4 against 6), ENGAGED x@6-12
+x5.86 against x5.83. The CASUAL stall short of 2-12 is open there.
 
 ## 3. Stars
 
@@ -114,13 +146,16 @@ names out of screen text.
 | Walls | stages 6 and 12 of every chapter, set by enemy level floor and ceiling | campaign.json `floor`, `ceiling`; `Docs/WALLS-OPTIONS.md` |
 | Wall squeeze | 2-12 floor 20 ceiling 21; 3-12 22 to 23; 4-12 24 to 25; 5-12 21 to 22; 6-12 23 to 24 | campaign.json |
 | Repeat clears | 3 full clears a day, then capped (no reward, no drop) | balance `repeatFullClearsPerDay`, `repeatRewardFloor` |
+| Repeat clear pay (ON) | Recollection Stones instead of the stage's Lilies, section 12 | `SweepStonesSwitch`, campaign.json `stones` |
 | Daily reset | 04:00 UTC | balance `dailyResetHourUtc` |
-| Answer wall | `AnswerWallSwitch` ON (PG6): ward 1.14 at 1-12 to 7.46 at 6-6, wears down over 6 walled sittings | campaign.json answer and ward keys; `Docs/FEEL-STUDY-R80.md` |
+| Answer wall | `AnswerWallSwitch` ON (PG6): the 12 wall stages ask one answer; a line without it meets a ward, 1.14 to 7.46, that wears off over 6 walled sittings and is gone after the first clear | campaign.json `answer`, `ward`; `AnswerWalls.WearSittings`; `Docs/FEEL-STUDY-R80.md` |
+| Answer wall lines | OFF: no screen names or hints at the answer | `AnswerWallLinesSwitch` |
 | Player level gates | nothing | `GameSession.GrantAccountXp`; `PlayerLevel` only shown in save summaries (`SaveComparison`) |
 | Feature unlocks | friends 1-4, fusion 1-6, talents and armor and forge 1-12, guilds 2-1, Proving and shop doors 2-4, Recital 2-8, relics 3-1, Quartermaster 3-12 | onboarding.json |
 
 Measured arrival days, reference walk (60 walks, two 40-battle sittings a day,
-`DevHarness.exe --daily-loop-curve`, `Docs/DAILY-LOOP-CURVE.md`):
+`DevHarness.exe --daily-loop-curve`, `Docs/DAILY-LOOP-CURVE.md`; measured before PG2, PG3 and PG6
+and not re-measured since):
 
 | Stage | 1-6 | 1-12 | 2-1 | 2-6 | 2-12 | 3-12 | 4-12 | 5-12 | 6-12 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -142,22 +177,23 @@ Non-spender power growth from chapter 2 on: 0.06% to 0.5% a day (`Docs/WALLS-OPT
 |---|---|---|
 | Floor | 140 Gold/h, 7 Shards/h; cap 10 h | balance `idleGoldPerHourFloor`, `idleShardsPerHourFloor`, `idleCapHours` |
 | Per stage | 1-1 96 g/h 9 s/h; 1-12 670 / 34; 2-12 2,960 / 74; 3-12 7,580 / 125; 4-12 15,400 / 185; 5-12 27,600 / 250; 6-12 45,100 / 325 | campaign.json `idleGoldPerHour`, `idleShardsPerHour` |
-| Idle Shards vs summons | summon supply x9.6 idle alone, x51 with sweeps, chapter 1 to 6 | `DESIGN-BUILD-ORDER.md` Later (SummonInflationStudy) |
+| Idle Lilies vs summons (ON, PG2) | idle player: today's days per random 5-star at 1-12, then 2.56 to 2.84 at every chapter end from 2-12; sweeps add no Lilies | `DevHarness.exe --check SummonInflationStudy` |
+| Days per 5-star, committed player | 5.88 / 2.70 / 2.67 / 2.70 / 2.73 / 2.72 by chapter end | `DESIGN-BUILD-ORDER.md` PG2 row; same check |
 
 ## 12. Summoning
 
 | Fact | Value | Source |
 |---|---|---|
-| Cost | 120 Shards | balance `summonCost` |
+| Cost (ON) | 120, 120, 200, 300, 410, 530 Lilies at the chapter of the furthest cleared stage; 120 flat with the switch off | `SummonCostCurveSwitch`, balance `summonCostByChapter` and `summonCost`, `GameSession.SummonCost` |
 | Weights by star | 20 / 30 / 30 / 17 / 3 (5-star 3%) | balance `summonWeight1` to `summonWeight5` |
 | Pity | first 3 pulls are uniform over unowned heroes (27 of the 91 unowned are 5-star) | `GameSession.PityGuaranteedSummons`, `RollUnownedHero` |
 | Start purse | 400 Gold, 120 Shards | balance `startingGold`, `startingShards` |
-| Measured | 11,244 summons over a 135-day reference walk | `Docs/DAILY-LOOP-CURVE.md` |
+| Measured | 11,244 summons over a 135-day reference walk (before PG2) | `Docs/DAILY-LOOP-CURVE.md` |
 | Paid summons | none; no premium currency exists | store.json |
-| Cost by chapter (ON) | 120, 120, 200, 300, 410, 530 Lilies at the chapter of the furthest cleared stage | `SummonCostCurveSwitch`, balance `summonCostByChapter`, `GameSession.SummonCost` |
 | Repeat clear pay (ON) | 1 Recollection Stone in chapter 1 and 6 from chapter 2, instead of the stage's Lilies, under the same daily repeat cap | `SweepStonesSwitch`, campaign.json `stones` |
+| Stones a day from sweeps | 36 in chapter 1, 216 from 2-12 (12 stages three times), at most 1.41 times the Labyrinth's Stones a day at the same frontier | `DevHarness.exe --check LabyrinthStonesStudy`; `DESIGN-BUILD-ORDER.md` PG2 row |
 
-## 13. Deep Recital (endless)
+## 13. Deep Recital (endless; on screen the Labyrinth)
 
 | Fact | Value | Source |
 |---|---|---|
@@ -166,7 +202,8 @@ Non-spender power growth from chapter 2 on: 0.06% to 0.5% a day (`Docs/WALLS-OPT
 | Pay per floor | 200 + 20 x floor Gold; 10 + floor Shards; 5 + floor Coda (Guardian 25 + 3 x floor) | balance `recitalReward*`, `recitalCoda*` |
 | Milestones | every 10 floors 150 Dust x tier; every 50 floors a relic or 1,000 Dust | balance `recitalMilestone*`, `recitalDeepMilestone*` |
 | Run | no HP reset between floors; personal best, no leaderboard | `DESIGN-DEEP-RECITAL.md` |
-| Floor conditions | authored in floor-conditions.json, not used by the Recital | floor-conditions.json |
+| Depth conditions (ON, PG4) | from depth 11 each band of 10 draws one floor condition, the same for the same band and personal best; conditions admitting only heroes under 5 stars are not drawn | `LabyrinthSwitch`; `LabyrinthRules.ConditionFromFloor`, `ConditionFor`; floor-conditions.json |
+| Second line (ON, PG4) | from depth 31 the heroes who cleared a band's ordinary depths may not fight its Guardian; nobody is barred if that would shrink the line the roster can field | `LabyrinthRules.SecondLineFromFloor`, `Barred` |
 | Opens | 2-8 | onboarding.json |
 
 ## 14. Proving (arena)
@@ -214,19 +251,19 @@ reference (`Docs/STORE-PRICE-PROPOSAL.md`, `Docs/WALLS-OPTIONS.md`).
 | Price unit | days of purse income; Valor day = 5 x (30 + 2 x best standing); Coda day = 5 x (6 + best floor); rounded to 5 | `SinkPricing` |
 | Armory (Valor) | 6 Honed presets 6 d each (3 a month shared); Brand 0.25 d (3 a day); 4-star copy 12 d (1 a month, 14 ids) | sinks.json |
 | Archive (Coda) | 4-star copy 12 d (1 a month, 12 ids) | sinks.json |
-| Note | no Echo is sold (removed by PG5), so no item turns Valor into Gold, Shards or Dust | `Docs/DESIGN-SINKS.md` |
+| Note | eight items; no Echo is sold (removed by PG5), so no item turns Valor into Gold, Shards or Dust | sinks.json; `Docs/DESIGN-SINKS.md` |
 | Wall chests | wall 1 h + 12 Slag x chapter; finale 3 h + 30 Slag x chapter | wall-chests.json |
 
 ## 18. Every currency
 
 | Currency | Sources | Sinks | Hashed into fights |
 |---|---|---|---|
-| Gold | idle, stage clear, full clear, Recital floors, duplicates, orders, hourglasses | hero levels, Quartermaster, forge | no |
-| Shards | idle, stage clear, full clear, sweeps, Recital floors, duplicates, orders | summons (120) | no |
+| Gold | idle, stage clear, full clear, Recital floors, duplicates, orders, hourglasses | hero levels, Recollection, Quartermaster, forge | no |
+| Shards | idle, stage clear, full clear, Recital floors, duplicates, orders (no repeat clears or sweeps) | summons (120 to 530 by chapter) | no |
 | Slag | salvage, wall chests, Road, events | reroll, combine | no |
 | Relic Dust | repeat clears, Recital milestones, Road, store | relic shop | no |
 | Valor | Proving wins and losses | Armory, Road tiers | no |
-| Coda | Recital floors and Guardians | Archive, Road tiers | no |
+| Coda | Recital floors and Guardians, repeat clears and sweeps | Recollection from tier 4, Archive, Road tiers | no |
 | Waymarks | Guild Path | guild tech rungs | no |
 | Echoes | time (4 h) | Recital entry | no |
 | Brands | time (3 h) and Armory | Proving entry | no |

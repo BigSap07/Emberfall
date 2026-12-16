@@ -64,7 +64,7 @@ campaign progression, summoning, idle income, local saving. Landscape, touch-fir
 
 ## Nightly run
 
-A scheduled task runs `Tools/nightly.ps1` at 03:30 so the owner gets a health report without
+A scheduled task runs `Tools/nightly.ps1` at 02:30 so the owner gets a health report without
 starting an agent. It runs build-check, the hero validator and a capture sweep of every
 `PlayModeScreenshot` target at 1920x1080, and diffs the result against the previous night.
 
