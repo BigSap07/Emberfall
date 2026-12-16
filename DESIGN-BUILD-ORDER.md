@@ -10,7 +10,7 @@ Checked against the repository on 2026-12-15, in the December docs refresh. **Wh
 **In progress**, **Next**, **Blocked**, the Android lines and the enemy art lines were checked that
 day against the sprite sidecars, `heroes.json`, `enemies.json`, `git` and the run reports from R77
 to the December catch-up runs; the validator was re-run. The A2 screen table was last checked in the
-P3 refresh (2026-10-26). The combat, content and hero sections were last checked in run R39, and the
+N1 Campaign and Summon run (2026-12-16). The combat, content and hero sections were last checked in run R39, and the
 build-check figures in **The instruments** are the full checks of R66 and R76.
 Where this file and the archive disagree, this file is right about status and the archive is right
 about reasoning.
@@ -52,11 +52,11 @@ about reasoning.
 - **Grounding.** Units stand on the painted ground, with contact shadows, on all 17 battle backdrops
   (GROUNDING-MAPS, `GroundingSwitch`, on by default; see **Units stand on the painted ground**
   below). It was captured at 1920x1080 only.
-- **Screens.** 39 `*Screen.cs` presenters in `Assets/Scripts/UI/Screens`. Nine screens are drawn in
+- **Screens.** 39 `*Screen.cs` presenters in `Assets/Scripts/UI/Screens`. Eleven screens are drawn in
   the A2 screen language (`A2Kit`, cream plates, one Primary, Lilita One and Nunito, rules in
   `Docs/DESIGN-SCREEN-LANGUAGE.md`). Each is the A2 half of a partial class with the old `Build`
   kept beside it, each is on by default, and each has a switch that gives the old screen back
-  exactly, a `Legacy` capture twin and a `Rnn...Checks.cs` in `Tools/DevHarness`:
+  exactly, a `Legacy` capture twin and a `Rnn...Checks.cs` (or `N1...Checks.cs`) in `Tools/DevHarness`:
 
   | Screen | Switch (define turns it off) | Pure rules |
   |---|---|---|
@@ -69,6 +69,14 @@ about reasoning.
   | Talents | `TalentsA2Switch` (`EMBERFALL_TALENTS_A2_OFF`) | `TalentsPick` |
   | Bag (Inventory) | `BagA2Switch` (`EMBERFALL_BAG_A2_OFF`) | `BagPick` |
   | Friends and Guild, offline | `SocialSwitch.A2Enabled` (`EMBERFALL_SOCIAL_A2_OFF`) | `SocialOfflineFace` |
+  | Campaign | `CampaignA2Switch` (`EMBERFALL_CAMPAIGN_A2_OFF`) | `CampaignPick` |
+  | Summon (the Rift) | `SummonA2Switch` (`EMBERFALL_SUMMON_A2_OFF`) | `SummonPick` |
+
+  The A2 Campaign stands on its chapter's painting (`CampaignPick.ChapterPainting`), with the stage
+  path and the team over it; the A2 Rift draws the summon sequence's painted portal turning at rest
+  (`RiftPortal`, shared with `SummonSequence`) where the old idle screen drew two flat rings. The
+  Arena Shop's coin counter and price pills draw the painted valor coin (`IconsPick.ArenaCoinKey`,
+  off with `EMBERFALL_ICONS_NEWMARKS_OFF`; `SinkShopScreen.PurseKey`, so the Archive is unchanged).
 
   Around them: `SkinA2Switch` (`EMBERFALL_SKIN_A2_OFF`) puts the A2 look on the shared widgets in
   `EmberforgeUI` through `A2Skin`; `IconsPaintedSwitch` (`EMBERFALL_ICONS_PAINTED_OFF`, and
@@ -2452,13 +2460,12 @@ In order.
    effect carries (Caldus's Defined Duty is the shipped shape). The file holds 25 capabilities and
    36 clauses. **Groups 20 and 22 stay marked as different in kind rather than as debt**, because an
    information layer and a movement system are games this one is not.
-3. **The A2 screen language, what is left.** Nine screens are drawn in it (see **Where it stands**).
-   Not yet: the Hub, Campaign, Battle, Summon, Forge, Armory, Quartermaster, Archive, the Guild
+3. **The A2 screen language, what is left.** Eleven screens are drawn in it (see **Where it stands**).
+   Not yet: the Hub, Battle, Forge, Armory, Quartermaster, Archive, the Guild
    pages, Account, Settings, Profile and the Wayfarers Road page. Left on purpose from the layout
    pass: Settings, Account and Profile are scroll pages; the Coda cell stays out of
    `CurrencyStrip`; the GuildLadder ATTEMPT button keeps the 108 touch minimum and so overflows its
-   row. Art still owed: the Summon idle screen draws two flat rings (the rift portal exists only on
-   the summon sequence), the Slag, `check` and `echo_pip` marks are the weakest drawings, five road
+   row. Art still owed: the Slag, `check` and `echo_pip` marks are the weakest drawings, five road
    icons (gold, energy, summon, chest, relic) are mapped in `UiKitMap` and no reward kind uses them,
    and the hub rank bar has no `xp_gem`.
 4. **The dormancy tripwires that will now stay dormant.** Eleven are guarded as dormant because
