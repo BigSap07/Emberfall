@@ -1344,7 +1344,7 @@ namespace Emberfall.Core.Save
             for (int i = 0; i < fought.Count; i++)
             {
                 string defId = fought[i].AsString("");
-                if (!string.IsNullOrEmpty(defId) && !profile.LabyrinthFought.Contains(defId)) profile.LabyrinthFought.Add(defId);
+                if (!string.IsNullOrEmpty(defId)) profile.LabyrinthFought.Add(defId);   // repeats count depths
             }
             profile.Coda = Math.Max(0, root.GetLong("coda", 0));
 

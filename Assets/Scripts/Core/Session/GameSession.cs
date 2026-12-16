@@ -2400,7 +2400,7 @@ namespace Emberfall.Core.Session
             return LabyrinthRules.ConditionFor(Content, band, best);
         }
 
-        /// <summary>PG4: the heroes (def ids) who may not fight this floor because they fought its band's ordinary
+        /// <summary>PG4: the heroes (def ids) who may not fight this floor because they cleared its band's ordinary
         /// floors. Empty except at a Guardian from depth 31.</summary>
         public List<string> LabyrinthBarred(int floor)
         {
@@ -2427,13 +2427,12 @@ namespace Emberfall.Core.Session
                 if (barred.Contains(team[i].DefId)) names.Add(team[i].Def.Name);
             if (names.Count == 0) return "";
             int first = LabyrinthRules.BandFirstFloor(Balance, LabyrinthRules.BandOf(Balance, floor));
-            return string.Join(", ", names.ToArray()) + " fought depths " + first + " to " + (floor - 1)
+            return string.Join(", ", names.ToArray()) + " won depths " + first + " to " + (floor - 1)
                    + (names.Count == 1 ? " and is barred" : " and are barred") + " from this Guardian";
         }
 
         /// <summary>PG4: the band's run state, written when an Echo is spent. Only the band the climb is in: a rematch
-        /// of a passed floor leaves the record alone. From depth 31 the line on an ordinary floor is recorded as
-        /// having fought the band, win or lose.</summary>
+        /// of a passed floor leaves the record alone.</summary>
         private void RecordLabyrinthAttempt(int floor)
         {
             if (!LabyrinthSwitch.Enabled || floor < LabyrinthRules.ConditionFromFloor) return;
@@ -2446,10 +2445,18 @@ namespace Emberfall.Core.Session
                 Profile.LabyrinthBand = band;
                 Profile.LabyrinthConditionId = condition != null ? condition.Id : "";
             }
-            if (!LabyrinthRules.HasSecondLine(Balance, band) || RecitalGenerator.IsGuardian(Balance, floor)) return;
+        }
+
+        /// <summary>PG4: from depth 31, the line that clears an ordinary floor for the first time is recorded as
+        /// having fought the band. A loss records nothing, so a line thrown away on purpose cannot use up the bar.</summary>
+        private void RecordLabyrinthClear(int floor)
+        {
+            if (!LabyrinthSwitch.Enabled) return;
+            int band = LabyrinthRules.BandOf(Balance, floor);
+            if (Profile.LabyrinthBand != band || !LabyrinthRules.HasSecondLine(Balance, band)
+                || RecitalGenerator.IsGuardian(Balance, floor)) return;
             List<HeroInstance> team = Profile.TeamHeroes();
-            for (int i = 0; i < team.Count; i++)
-                if (!Profile.LabyrinthFought.Contains(team[i].DefId)) Profile.LabyrinthFought.Add(team[i].DefId);
+            for (int i = 0; i < team.Count; i++) Profile.LabyrinthFought.Add(team[i].DefId);
         }
 
         /// <summary>
@@ -2794,6 +2801,7 @@ namespace Emberfall.Core.Session
 
             if (floor >= Profile.RecitalCurrentFloor)
             {
+                RecordLabyrinthClear(floor);
                 rewards.AdvancedFloor = true;
                 if (floor > Profile.RecitalHighestFloor) Profile.RecitalHighestFloor = floor;
                 Profile.RecitalCurrentFloor = Profile.RecitalHighestFloor + 1;

@@ -188,7 +188,7 @@ namespace Emberfall.UI.Screens
 
             bool secondLine = LabyrinthRules.HasSecondLine(cfg, band);
             _bandRule.text = secondLine
-                ? "Heroes who fight depths " + first + " to " + (last - 1) + " may not fight the Guardian at depth "
+                ? "Heroes who win depths " + first + " to " + (last - 1) + " may not fight the Guardian at depth "
                   + last + "."
                 : "";
 

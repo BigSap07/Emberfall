@@ -50,6 +50,7 @@ namespace Emberfall.DevHarness
                 CheckPG4Save(db);
                 CheckPG4Off(db);
                 CheckPG4Winnable(db);
+                CheckPG4NoWall(db);
                 CheckPG4Screens(contentDir);
             }
             finally
@@ -110,6 +111,15 @@ namespace Emberfall.DevHarness
             return s.TryStartRecitalAttempt(PG4Base, floor);
         }
 
+        /// <summary>Climbs to this floor, fights it and wins it.</summary>
+        private static bool PG4Clear(GameSession s, int floor)
+        {
+            PG4Stand(s, floor);
+            if (!PG4Attempt(s, floor)) return false;
+            s.GrantRecitalResult(floor, true, PG4Base);
+            return true;
+        }
+
         /// <summary>Puts the profile into band 3 (floors 31 to 40) with a named condition and an empty record.</summary>
         private static void PG4Band(GameSession s, int band, string conditionId)
         {
@@ -153,8 +163,8 @@ namespace Emberfall.DevHarness
                 if (c != LabyrinthRules.ConditionFor(db, band, band * 10)) deterministic = false;
                 if (c != LabyrinthRules.ConditionFor(db, band, band * 10 + 1)) byBest = true;
             }
-            Check(seen.Count == db.FloorConditions.Count && db.FloorConditions.Count == 6,
-                  "all six conditions of floor-conditions.json are drawn (" + seen.Count + " of " + db.FloorConditions.Count + ")");
+            Check(seen.Count == 5 && db.FloorConditions.Count == 6 && !seen.Contains("no_legends"),
+                  "every condition of floor-conditions.json but No Legends is drawn (" + seen.Count + " of " + db.FloorConditions.Count + ")");
             Check(deterministic, "the draw is the same every time for the same band and personal best");
             Check(byBest, "the draw is seeded by personal best as well as the band");
 
@@ -240,8 +250,10 @@ namespace Emberfall.DevHarness
             PG4Stand(s, 39);
             PG4Band(s, 3, "dead_air");
             bool went = PG4Attempt(s, 39);
-            Check(went && s.Profile.LabyrinthFought.Count == 5 && s.Profile.LabyrinthFought[0] == PG4LineA[0],
-                  "an attempt on an ordinary floor records the line's heroes as having fought the band");
+            s.GrantRecitalResult(39, false, PG4Base);
+            Check(went && s.Profile.LabyrinthFought.Count == 0, "a lost fight on an ordinary floor bars nobody");
+            Check(PG4Clear(s, 39) && s.Profile.LabyrinthFought.Count == 5 && s.Profile.LabyrinthFought[0] == PG4LineA[0],
+                  "clearing an ordinary floor records the line's heroes as having fought the band");
 
             PG4Stand(s, 40);
             string why = s.LabyrinthBlocker(40);
@@ -259,18 +271,45 @@ namespace Emberfall.DevHarness
             Check(s.LabyrinthBlocker(39) == "" && s.LabyrinthBarred(39).Count == 0, "ordinary floors bar nobody");
 
             PG4Field(s, PG4LineB);
-            Check(PG4Attempt(s, 39), "a second five may fight an ordinary floor too");
+            Check(PG4Clear(s, 39), "a second five may fight an ordinary floor too");
             Check(PG4Set(s.LabyrinthBarred(40)) == PG4Set(PG4LineA) && s.LabyrinthBlocker(40) == "",
                   "rotating every hero through the band does not lift the bar on the first five, and locks nobody");
 
+            // One throwaway loss with a bench line must not use up the bar and leave the best five free.
+            GameSession bench = PG4Session(db, 60, PG4Ten());
+            PG4Stand(bench, 31);
+            PG4Band(bench, 3, "dead_air");
+            PG4Field(bench, PG4LineB);
+            PG4Attempt(bench, 31);
+            bench.GrantRecitalResult(31, false, PG4Base);
+            PG4Field(bench, PG4LineA);
+            for (int floor = 31; floor <= 39; floor++) PG4Clear(bench, floor);
+            Check(PG4Set(bench.LabyrinthBarred(40)) == PG4Set(PG4LineA),
+                  "a deliberate loss with a bench line does not shield the five who clear the band");
+
+            // Nor does one cleared floor: the five who cleared the most are barred first.
+            GameSession once = PG4Session(db, 60, PG4Ten());
+            PG4Stand(once, 31);
+            PG4Band(once, 3, "dead_air");
+            PG4Field(once, PG4LineB);
+            PG4Clear(once, 31);
+            PG4Field(once, PG4LineA);
+            for (int floor = 32; floor <= 39; floor++) PG4Clear(once, floor);
+            Check(PG4Set(once.LabyrinthBarred(40)) == PG4Set(PG4LineA),
+                  "the five who cleared the most depths are barred, not whoever cleared first");
+            PG4Stand(once, 40);
+            PG4Field(once, PG4LineA);
+            PG4Clear(once, 33);
+            Check(PG4Set(once.LabyrinthBarred(40)) == PG4Set(PG4LineA), "a rematch of a cleared depth adds nothing to the record");
+
             // The record resets with the band; a rematch of an older band leaves it alone.
-            PG4Stand(s, 41);
             PG4Field(s, PG4LineB);
-            PG4Attempt(s, 41);
+            PG4Clear(s, 41);
             Check(s.Profile.LabyrinthBand == 4 && PG4Set(s.Profile.LabyrinthFought) == PG4Set(PG4LineB),
                   "a new band starts a new record");
             PG4Field(s, PG4LineA);
             PG4Attempt(s, 33);
+            s.GrantRecitalResult(33, true, PG4Base);
             Check(s.Profile.LabyrinthBand == 4 && PG4Set(s.Profile.LabyrinthFought) == PG4Set(PG4LineB),
                   "a rematch in a passed band does not touch the record");
 
@@ -288,7 +327,7 @@ namespace Emberfall.DevHarness
             GameSession few = PG4Session(db, 60, seven.ToArray());
             PG4Stand(few, 39);
             PG4Band(few, 3, "dead_air");
-            PG4Attempt(few, 39);
+            PG4Clear(few, 39);
             PG4Stand(few, 40);
             Check(PG4Set(few.LabyrinthBarred(40)) == PG4Set(PG4LineA[0], PG4LineA[1]),
                   "owning seven, the first two who fought stay barred");
@@ -300,7 +339,7 @@ namespace Emberfall.DevHarness
             GameSession five = PG4Session(db, 60, PG4LineA);
             PG4Stand(five, 39);
             PG4Band(five, 3, "dead_air");
-            PG4Attempt(five, 39);
+            PG4Clear(five, 39);
             PG4Stand(five, 40);
             Check(five.LabyrinthBlocker(40) == "" && five.LabyrinthBarred(40).Count == 0,
                   "a player who owns five heroes is never locked out of a Guardian");
@@ -353,15 +392,16 @@ namespace Emberfall.DevHarness
             Check(old != null && old.LabyrinthBand == 0 && old.LabyrinthConditionId == "" && old.LabyrinthFought.Count == 0
                   && SaveSerializer.Serialize(old) == plain, "an older save loads with no record and writes back byte for byte");
 
-            PG4Stand(s, 39);
-            PG4Attempt(s, 39);
+            PG4Clear(s, 38);
+            PG4Clear(s, 39);
             string with = SaveSerializer.Serialize(s.Profile);
             Check(SaveSerializer.VersionOfJson(with) == 30 && SaveSerializer.CurrentVersion == 30,
                   "a save holding a band record is stamped version 30");
             PlayerProfile back = SaveSerializer.Deserialize(with, db, out error);
             Check(back != null && back.LabyrinthBand == 3 && back.LabyrinthConditionId == s.Profile.LabyrinthConditionId
                   && PG4Set(back.LabyrinthFought) == PG4Set(s.Profile.LabyrinthFought)
-                  && SaveSerializer.Serialize(back) == with, "the record round-trips byte for byte");
+                  && back.LabyrinthFought.Count == 10 && SaveSerializer.Serialize(back) == with,
+                  "the record round-trips byte for byte, one entry per hero per cleared depth");
         }
 
         /// <summary>The rollback: the switch off is the Labyrinth as it was, even on a save that holds a record.</summary>
@@ -389,6 +429,59 @@ namespace Emberfall.DevHarness
         /// No condition makes the first second-line Guardian unwinnable for a second line: at some power it falls. The
         /// level is raw and far above what a save keeps for these heroes, so this is a mechanical check, not balance.
         /// </summary>
+        private static readonly string[][] PG4MaxedLines =
+        {
+            new[] { "kael_the_unyielding", "aeron_the_unbroken_stride", "kiva_the_forsaken_oath",
+                    "isara_the_second_chance", "hale_the_relentless_hunter" },
+            new[] { "kael_the_unyielding", "aeron_the_unbroken_stride", "kiva_the_forsaken_oath",
+                    "merek_the_sequence_thief", "hale_the_relentless_hunter" },
+            PG4LineA,
+            PG4LineB
+        };
+
+        /// <summary>True when one of the lines, every hero at the highest Level and tier a save can hold, is legal
+        /// at this depth and wins it on one of three seeds. No gear or relics, the same in both arms.</summary>
+        private static bool PG4MaxedClears(ContentDatabase db, int floor)
+        {
+            for (int l = 0; l < PG4MaxedLines.Length; l++)
+            {
+                GameSession s = PG4Session(db, 1, PG4MaxedLines[l]);
+                for (int i = 0; i < s.Profile.Heroes.Count; i++)
+                {
+                    HeroInstance h = s.Profile.Heroes[i];
+                    h.Ascension = h.Def.Stars >= 5 ? 2 : 0;
+                    h.Level = StatMath.HeroLevelCap(db.Balance, h.Def.Stars, h.Ascension);
+                }
+                PG4Stand(s, floor);
+                if (s.LabyrinthBlocker(floor) != "") continue;
+                for (int seed = 0; seed < 3; seed++)
+                    if (CombatSimulation.Run(s.BuildBattleRequest(s.BuildRecitalStage(floor), 7000 + seed)).Victory) return true;
+            }
+            return false;
+        }
+
+        /// <summary>A condition may make a depth ask for other heroes; it may never make it unbeatable. A save at
+        /// personal best floor - 1 draws what a player climbing forward draws.</summary>
+        private static void CheckPG4NoWall(ContentDatabase db)
+        {
+            List<string> walls = new List<string>();
+            for (int floor = 11; floor <= 71; floor += 10)
+            {
+                LabyrinthSwitch.Enabled = false;
+                bool plain = PG4MaxedClears(db, floor);
+                LabyrinthSwitch.Enabled = true;
+                GameSession probe = PG4Session(db, 1, PG4Ten());
+                PG4Stand(probe, floor);
+                FloorConditionDef drawn = probe.LabyrinthConditionFor(floor);
+                bool under = PG4MaxedClears(db, floor);
+                Line("  depth " + floor + " maxed roster: no condition " + (plain ? "clears" : "loses") + ", under "
+                     + drawn.Id + " " + (under ? "clears" : "loses"));
+                if (plain && !under) walls.Add(floor + ":" + drawn.Id);
+            }
+            Check(walls.Count == 0, "no drawn condition walls a depth a maxed roster clears without it ("
+                  + (walls.Count == 0 ? "none" : string.Join(" ", walls.ToArray())) + ")");
+        }
+
         private static void CheckPG4Winnable(ContentDatabase db)
         {
             LabyrinthSwitch.Enabled = true;

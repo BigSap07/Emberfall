@@ -657,10 +657,13 @@ namespace Emberfall.Core.Model
         /// future mechanic ever breaks that invariant; NormaliseRecital re-derives it from
         /// RecitalHighestFloor if the two are ever found out of step (a hand-edited or migrated save).
         /// </summary>
+        public int RecitalCurrentFloor = 1;
+
+        /// <summary>PG4: the Labyrinth band being climbed (0 is none attempted), its condition id, and the heroes who
+        /// cleared its ordinary depths from depth 31: one def id per hero per depth, so repeats are meant.</summary>
         public int LabyrinthBand;
         public string LabyrinthConditionId = "";
         public List<string> LabyrinthFought = new List<string>();
-        public int RecitalCurrentFloor = 1;
 
         /// <summary>The permanent record: the highest floor ever completed. 0 means no floor has
         /// been cleared yet. This is the number that never goes down.</summary>
