@@ -136,7 +136,7 @@ namespace Emberfall.DevHarness
                 if (args[i] == "--feel-days" && i + 1 < args.Length) { _feelDays = int.Parse(args[++i], CultureInfo.InvariantCulture); continue; }
                 if (args[i] == "--feel-only" && i + 1 < args.Length) { _feelOnly = args[++i]; continue; }
                 if (args[i] == "--pg2") { SweepStonesSwitch.Enabled = true; SummonCostCurveSwitch.Enabled = true; continue; }   // PG2's acceptance arm
-                if (args[i] == "--pg3") { RecollectionSwitch.Enabled = true; continue; }   // PG3's acceptance arm (Recollection)
+                if (args[i] == "--pg3") { RecollectionSwitch.Enabled = true; continue; }   // PG3's acceptance arm; on as shipped since PG3B
                 if (args[i] == "--pg4") { LabyrinthSwitch.Enabled = true; continue; }       // PG4's acceptance arm (Labyrinth)
                 if (args[i] == "--feel-ward" && i + 1 < args.Length) { FeelCurveTarget = float.Parse(args[++i], CultureInfo.InvariantCulture); continue; }
                 if (args[i] == "--daily-loop-fuse") { _loopCurveFuse = true; continue; }
@@ -518,12 +518,22 @@ namespace Emberfall.DevHarness
             CheckUnderlevelledLoses(content);
             CheckFusionEconomyDerivation(content);
             CheckFusionRules(content);
-            EconomyRun economy = RunCampaignBalancePass(content);
-            ReportPowerSources(content, economy);
-            ReportQuartermasterGold(content, economy);
-            // The band is graded on the REFERENCE player's walk, the one recommendedPower is derived
-            // from: see CheckFusionNeverGates. The fusing walk above is what every other table reads.
-            CheckCampaignPowerCurve(content, SimulateEconomyUnder(content, 1, false, false));
+            // PG3B: recommendedPower, the power band and the Quartermaster's sizing were authored against walks that buy
+            // no Recollection, so these two walks are read with the switch off. What a walk that does buy it reads is an
+            // open item in DESIGN-PROGRESSION 2.3. The walks below run as shipped.
+            EconomyRun economy;
+            bool recollectionWas = RecollectionSwitch.Enabled;
+            RecollectionSwitch.Enabled = false;
+            try
+            {
+                economy = RunCampaignBalancePass(content);
+                ReportPowerSources(content, economy);
+                ReportQuartermasterGold(content, economy);
+                // The band is graded on the REFERENCE player's walk, the one recommendedPower is derived
+                // from: see CheckFusionNeverGates. The fusing walk above is what every other table reads.
+                CheckCampaignPowerCurve(content, SimulateEconomyUnder(content, 1, false, false));
+            }
+            finally { RecollectionSwitch.Enabled = recollectionWas; }
             ReportPaceTargets(economy);
             ReportFusionWalk(content, economy);
             ReportResolvesPerFirstClear(content, economy);
@@ -20812,6 +20822,7 @@ namespace Emberfall.DevHarness
         private static int RunRecommendedPowerSolver(string contentDir)
         {
             Console.OutputEncoding = Encoding.UTF8;
+            RecollectionSwitch.Enabled = false;   // PG3B: derived on the same walk the power band guard reads; the solver exits after
             Line("EMBERFALL RECOMMENDED POWER SOLVER");
             Line("content: " + contentDir);
             Line("");

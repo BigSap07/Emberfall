@@ -108,7 +108,10 @@ namespace Emberfall.DevHarness
         /// <summary>The sizing alone, for a pass iterating on prices: --check QuartermasterSizing.</summary>
         private static void QuartermasterSizing(ContentDatabase db)
         {
-            ReportQuartermasterGold(db, SimulateEconomy(db, true));
+            bool recollectionWas = RecollectionSwitch.Enabled;
+            RecollectionSwitch.Enabled = false;   // PG3B: sized on a walk that buys no Recollection, as the full run reads it
+            try { ReportQuartermasterGold(db, SimulateEconomy(db, true)); }
+            finally { RecollectionSwitch.Enabled = recollectionWas; }
         }
 
         /// <summary>The Gold the reference walk holds when each chapter ends, and what a chapter's

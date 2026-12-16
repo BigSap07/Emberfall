@@ -30,8 +30,7 @@ namespace Emberfall.DevHarness
             bool was = RecollectionSwitch.Enabled;
             try
             {
-                Line("  RecollectionSwitch ships " + (RecollectionSwitch.ShippedDefault ? "ON" : "OFF")
-                     + "; EMBERFALL_RECOLLECTION_OFF rolls it back");
+                Check(RecollectionSwitch.ShippedDefault, "RecollectionSwitch ships ON; EMBERFALL_RECOLLECTION_OFF rolls it back");
                 CheckPG3Content(db);
                 CheckPG3TierZeroIdentical(db);
                 CheckPG3EnemyNeverBundled(db);

@@ -9,16 +9,15 @@ namespace Emberfall.Core.Session
     /// Off, no tier is bought and every tier a save holds reads as 0 (StatMath.RecollectionTierOf), so the build is
     /// the one before PG3 exactly. The tiers stay in the save either way.
     ///
-    /// OFF in the shipped build until PG3's acceptance numbers pass. Define EMBERFALL_RECOLLECTION to build it on;
-    /// EMBERFALL_RECOLLECTION_OFF rolls it back whatever else is defined. The field is writable so the harness can
-    /// force it; whatever sets it puts it back.
+    /// Ships on since PG3B (the corrected acceptance rule in DESIGN-PROGRESSION 2.3); EMBERFALL_RECOLLECTION_OFF rolls
+    /// it back. The field is writable so the harness can force it; whatever sets it puts it back.
     /// </summary>
     public static class RecollectionSwitch
     {
-#if EMBERFALL_RECOLLECTION && !EMBERFALL_RECOLLECTION_OFF
-        public static readonly bool ShippedDefault = true;
-#else
+#if EMBERFALL_RECOLLECTION_OFF
         public static readonly bool ShippedDefault = false;
+#else
+        public static readonly bool ShippedDefault = true;
 #endif
         public static bool Enabled = ShippedDefault;
     }
