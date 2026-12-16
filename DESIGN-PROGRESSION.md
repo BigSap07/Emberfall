@@ -168,6 +168,10 @@ renamed Recollection Stones and keeps its field. Added:
 | Second line | from depth 31, the band's Guardian is fought by five heroes who did not fight that band's ordinary depths | the one rule that makes ten heroes worth having |
 | Stones | unchanged pay (5 + depth, Guardian 25 + 3 x depth); now also the price of Recollection tiers | the Labyrinth becomes the source of growth, not only of a shop |
 
+As built (PG4, 2026-12-16): No Legends is not drawn in the Labyrinth, because it allows only
+heroes under five stars and their Level cap walls depth 21 (`LabyrinthRules.Drawable`). The second
+line records the heroes of each first clear and bars those with the most cleared depths first.
+
 Not added: Gems (not allowed), aspect conditions that change rules (guard), branching paths
 (later), the seasonal leaderboard (needs the server, `Docs/DESIGN-LEADERBOARDS.md`). Fiction:
 campaign is what happened, Recollection is who they were, the Labyrinth is what the world forgot.
