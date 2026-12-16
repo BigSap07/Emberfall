@@ -37,6 +37,7 @@ about reasoning.
 - **PG4 Labyrinth, on.** From depth 11 each band of 10 depths runs one floor condition (No Legends is not drawn), and from depth 31 the band's Guardian bars the heroes who cleared its ordinary depths (`LabyrinthSwitch`, save version 30, `0029_save_limits_30.sql` written and not applied).
 - **PG6 answer walls, on.** The twelve walls fight at their ward before first clear and no screen names the answer (`AnswerWallSwitch` ON, `AnswerWallLinesSwitch` off; `EMBERFALL_ANSWER_WALLS_OFF` rolls it back). Measured headless only, never playtested.
 - **Arena Shop (PG5).** It sells no Echo, so no shop item feeds Gold, Lilies or Dust; extra Arena attempts stay at three a day (`sinks.json`, `CheckSinks`).
+- **Records (PG7).** The rewind is canon (`DESIGN-WORLD.md`), `DESIGN-RECOLLECTION.md` is superseded, `Docs/PROGRESSION-AS-BUILT.md` carries the built progression numbers and switches, and the nightly run at 02:30 keeps 7 nights and skips a night on which `origin/main` has not moved.
 - **Hero art.** 31 of the 94 have drawn art (the 30 five-stars and one four-star). The other **63
   heroes carry `visual.spriteStatus` `pending` and stand as mannequins.** There are 99 idle sidecars
   in `Assets/Resources/Sprites/Units`: 31 heroes and 68 enemies.
@@ -2410,7 +2411,7 @@ In order.
 
 1. **The owner steps** under **Where it stands**, then a first run of the APK. **The progression
    runs** (PG1 to PG7, at the end of this file) were approved on 2026-12-15, all ten
-   recommendations of `DESIGN-PROGRESSION.md` section 9 as written. PG1 to PG6 are built and in the game; PG7 is not.
+   recommendations of `DESIGN-PROGRESSION.md` section 9 as written. All seven are done.
 2. **What the fidelity passes left.** Pass 3 closed C13 and every finding pass 2 recorded as left
    for later. What remains is **G1, G2 and G3**, the three proposed primitives, none built: no
    code for them exists in `Assets/Scripts/Core` and no hero in `heroes.json` uses them. They would
@@ -2874,8 +2875,7 @@ is unbuilt.
 From `DESIGN-PROGRESSION.md`. Seven runs, smallest and safest first, each one a Sonnet session at
 high effort unless the row says otherwise. Every run branches, runs `Tools/build-check.ps1`
 (full) before merge, and ships its change behind a switch that defaults off until the measuring
-run says so (PG1 changes display strings only and has none). PG1 to PG6 are built and in the game;
-PG7 is not.
+run says so (PG1 changes display strings only and has none). All seven are done.
 
 | Run | Scope | Files | Acceptance | Fingerprints | Alongside |
 |---|---|---|---|---|---|
@@ -2885,7 +2885,7 @@ PG7 is not.
 | PG4 Labyrinth. **DONE 2026-12-16, `LabyrinthSwitch` ON:** acceptance passes and no fingerprint moved; No Legends is not drawn; save version 30; at depth 40 the second line needed armor in a one off probe | Depth conditions: from depth 11 each band of 10 draws one `FloorConditions` entry seeded by band and personal best; second line: from depth 31 the band's Guardian is fought by five heroes who did not fight the band's ordinary depths; `LabyrinthSwitch` | `GameSession` Recital path, `FloorConditions`, run state in `PlayerProfile` (condition id, fought hero ids), Recital screens | `CheckRecitalDifficultyEscalates` and `CheckRecitalGuardians` re-baselined with the switch on and unchanged off; a new check proves the Guardian refuses a line sharing a hero with the band; conditions never read aspect (`CheckNoAspectKeyedBehaviour` extended to the Labyrinth: six single-aspect runs identical) | none in the stage sweep | with PG3; not with PG5 |
 | PG5 Arena Shop. **DONE 2026-12-15:** the Echo item is gone, the shelf has eight items, `--check CheckSinks` passes, the screen was not captured | Remove the Echo item; keep extra attempts for Coins (3 a day) | sinks.json, `Docs/DESIGN-SINKS.md` | `--check` sinks pricing passes; the Arena Shop lists no item that pays Gold, Lilies or Dust | none | with PG1 to PG3 |
 | PG6 answer walls on. **DONE 2026-12-16, `AnswerWallSwitch` ON, lines off:** by day 200 CASUAL reaches 2-11 (E0) and 2-10 (as built, G) and ENGAGED finishes on day 133 and 134; walls cost the as built CASUAL one stage and one more stuck seed than no walls (2-10 and 10 of 12 against 2-11 and 9 of 12); the sweep records walls ward-aware and 36 of 216 stage fingerprints moved | Flip `AnswerWallSwitch` default on; lines stay off | the switch define, `CheckR81AnswerWalls`, the stage fingerprint baseline | `--feel-study` E0 rows reproduce (CASUAL not worse than 2-2 at day 200 with PG3 on, ENGAGED done by day 135); `CheckR86NoGuide` passes; the sweep records wall stages ward-aware or from a cleared profile and says which | the 12 wall stages fight at ward before first clear; baseline re-recorded in this run and the count stated | alone, after PG3 is measured |
-| PG7 amend the records | `DESIGN-WORLD.md` canon amendment per the owner's answer to open question 1; `DESIGN-RECOLLECTION.md` marked superseded by `DESIGN-PROGRESSION.md` 2.3; `Docs/PROGRESSION-AS-BUILT.md` refreshed with the built numbers | docs only, straight to main | doc-lint passes; every number in the as-built doc traces to a file and key | none | any time after PG1 |
+| PG7 amend the records. **DONE 2026-12-16:** the rewind is canon, the Recollection record is marked superseded and the as-built numbers are refreshed; the nightly now keeps 7 nights, skips a night on which `origin/main` has not moved, and the nine captures that failed on 2026-12-16 are produced | `DESIGN-WORLD.md` canon amendment per the owner's answer to open question 1; `DESIGN-RECOLLECTION.md` marked superseded by `DESIGN-PROGRESSION.md` 2.3; `Docs/PROGRESSION-AS-BUILT.md` refreshed with the built numbers | docs only, straight to main | doc-lint passes; every number in the as-built doc traces to a file and key | none | any time after PG1 |
 
 Models: PG1, PG5 and PG7 are Sonnet at medium effort (strings, one JSON item, docs). PG2, PG3,
 PG4 and PG6 are Sonnet at high effort; PG3 is the one to give Opus if it stalls on the
