@@ -53,11 +53,22 @@ namespace Emberfall.Core.Session
         public const string OfferSkin = "offer_skin";
         public const string OfferStarter = "offer_starter";
         public const string RoleMarksman = "role_marksman";
+        public const string Valor = "valor";
 
         /// <summary>R76: the mark on an empty Formation seat in place of the code drawn plus, or null with the new marks off.</summary>
         public static string SeatKey()
         {
             return IconsPaintedSwitch.NewMarks ? PlusSeat : null;
+        }
+
+        /// <summary>
+        /// N1: the Arena Coins mark on the Arena Shop (ArmoryScreen), its purse counter and its price pills: the painted valor
+        /// coin the Arena Coins purse already wears elsewhere (ShopDoors), in place of the flat square sigil. With the new
+        /// marks off it answers null and the old sigil comes back, exactly.
+        /// </summary>
+        public static string ArenaCoinKey()
+        {
+            return IconsPaintedSwitch.NewMarks ? Valor : null;
         }
 
         /// <summary>The Orders row mark by order kind. Spend gold (and anything unnamed) is the gold stack.</summary>
@@ -123,7 +134,7 @@ namespace Emberfall.Core.Session
                 Gold, Shards, Chest, Check, Lock, "nav_campaign", "crown", "xp_gem", "nav_summon", "nav_heroes",
                 "hourglass", "nav_pass", "nav_relics",
                 "items/plate", "items/helm", "items/weapon", "nav_forge", "items/boots", "items/accessory", "energy",
-                PlusSeat, OfferSkin, OfferStarter, RoleMarksman
+                PlusSeat, OfferSkin, OfferStarter, RoleMarksman, Valor
             };
         }
     }

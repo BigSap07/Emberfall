@@ -147,8 +147,8 @@ namespace Emberfall.UI.Summon
             _lightOuter = Decor("LightOuter", _stage, TextureLab.Glow(256, 1.4f), LightSize * 1.6f);
             // R44: the kit's portal sits behind the light, growing and turning with it. The shockwave rings
             // stay (they expand to several times the stage, which a portal disc should not). No sprite, no portal.
-            Sprite portal = UiKit.Icon("rift_portal");
-            if (portal != null) _portal = Decor("Portal", _stage, portal, LightSize * 0.62f);
+            Sprite portal = RiftPortal.Sprite();
+            if (portal != null) _portal = Decor("Portal", _stage, portal, LightSize * RiftPortal.SequenceSizeFactor);
             _ringOne = Decor("RingOne", _stage, TextureLab.Ring(256, 6), LightSize * 0.5f);
             _ringTwo = Decor("RingTwo", _stage, TextureLab.Ring(256, 10), LightSize * 0.5f);
 
@@ -840,7 +840,7 @@ namespace Emberfall.UI.Summon
             if (_portal != null)
             {
                 SetImage(_portal, Color.white, 0.9f * appear * (1f - charge), scale);
-                _portal.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -t * 18f);
+                _portal.rectTransform.localRotation = RiftPortal.Spin(t);
             }
             SetImage(_lightCore, body, 0.95f * appear, scale);
             SetImage(_lightHot, centre, appear, scale * (1f + 0.06f * Mathf.Sin(t * 30f)));

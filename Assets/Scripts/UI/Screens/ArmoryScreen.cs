@@ -1,5 +1,6 @@
 using UnityEngine;
 using Emberfall.Core.Data;
+using Emberfall.Core.Session;
 
 namespace Emberfall.UI.Screens
 {
@@ -16,6 +17,8 @@ namespace Emberfall.UI.Screens
         protected override string PurseLabel { get { return "ARENA COINS"; } }
         protected override Sprite PurseIcon { get { return TextureLab.Sigil(0, 64); } }
         protected override Color PurseTint { get { return UITheme.Gold; } }
+        // N1: the painted valor coin on the counter and the price pills (IconsPick.ArenaCoinKey); the sigil above is the fallback.
+        protected override string PurseKey { get { return IconsPick.ArenaCoinKey(); } }
         protected override string EarnedFrom { get { return "EARNED IN THE ARENA"; } }
     }
 }

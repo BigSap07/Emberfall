@@ -438,6 +438,11 @@ namespace Emberfall.DevHarness
 
             // R64: the A2 Bag screen (R64BagChecks.cs).
             CheckR64Bag(contentDir);
+            // N1: the A2 Campaign screen (N1CampaignChecks.cs).
+            CheckN1Campaign(contentDir);
+
+            // N1: the A2 Rift (Summon) screen, the Arena Shop valor mark (N1SummonChecks.cs).
+            CheckN1Summon(contentDir);
 
             // R67: the painted icons on the A2 screens (R67IconsChecks.cs).
             CheckR67Icons(contentDir);
