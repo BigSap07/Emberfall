@@ -101,6 +101,13 @@ namespace Emberfall.Core.Combat
         public bool SkillOnly;
 
         /// <summary>
+        /// G3 (ENGINE-GAPS group 23). On a DamageTakenUp entry: answers CRITICAL hits only, stamped
+        /// from EffectDef.DamageTakenCritOnly the way SkillOnly is. False on every entry in
+        /// shipped content outside the kits that author it.
+        /// </summary>
+        public bool CritOnly;
+
+        /// <summary>
         /// On a Burn or Regen entry: the fraction of the HOLDER'S OWN HP this ticks for, read
         /// fresh every tick. Zero on every entry in shipped content, where the tick is
         /// Magnitude - a multiple of the applier's Attack resolved once, at apply time.
@@ -728,15 +735,31 @@ namespace Emberfall.Core.Combat
         /// </summary>
         public float DamageTakenUpAgainst(bool isSkill)
         {
+            return DamageTakenUpAgainst(isSkill, true);
+        }
+
+        /// <summary>The same sum, also asked whether the blow is critical: an entry stamped
+        /// CritOnly contributes nothing to a blow that is not. Every entry without the stamp
+        /// answers exactly as before.</summary>
+        public float DamageTakenUpAgainst(bool isSkill, bool isCrit)
+        {
             float total = 0f;
             for (int i = 0; i < Statuses.Count; i++)
             {
                 StatusInstance d = Statuses[i];
-                if (d.Kind != StatusKind.DamageTakenUp) continue;
-                if (d.SkillOnly && !isSkill) continue;
+                if (!DamageTakenUpAnswers(d, isSkill, isCrit)) continue;
                 total += d.Magnitude;
             }
             return total;
+        }
+
+        /// <summary>Whether a DamageTakenUp entry answers a blow of this shape.</summary>
+        public static bool DamageTakenUpAnswers(StatusInstance d, bool isSkill, bool isCrit)
+        {
+            if (d.Kind != StatusKind.DamageTakenUp) return false;
+            if (d.SkillOnly && !isSkill) return false;
+            if (d.CritOnly && !isCrit) return false;
+            return true;
         }
 
         public readonly List<StatusInstance> Statuses = new List<StatusInstance>();
