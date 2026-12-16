@@ -1821,6 +1821,14 @@ path derived guid. The sheet marks a merged row `imported`.
   the new keys and their files, and proves every one answers null with the kit off. The `ForgeCombined`
   capture target combines three pieces through the real buttons.
 
+**ART-IMPORT2: the second import (ART-REFRESH backdrops and marks).** Same tool, no code.
+- **Battle backdrops replaced:** `crossing`, `crossing_boss`, `city`, `city_boss`, `old_kingdom`,
+  `old_kingdom_boss`, `divided_realm`, `sanctuary_boss`, and new paintings of the four from the first
+  import (`proving`, `deep`, `tidal`, `coast`). Each band in `groundBands` was measured again on its new
+  painting, and every backdrop capture was checked against the owner rule that no unit stands on or inside a
+  building, wall, stair or ruin.
+- **Marks replaced:** the `slag` purse icon, `check` and `echo_pip`.
+
 **Capture targets.** Any `Screen:<Name>` target takes `+kit` (switch forced on for the capture only) or `+plain` (forced
 off; the before shot and the rollback proof), before any `=param` and `@WxH`, for example
 `Screen:MainMenu+kit@2400x1080`. The menu `Emberfall/Capture/R20 kit/` lists Hub, Hub with the Store door, Battle, Battle
