@@ -4060,7 +4060,8 @@ namespace Emberfall.EditorTools
                     case "FusionConvert": id = ScreenId.Fusion; break;
                     case "Formation": id = ScreenId.Formation; break;
                     case "Summon": id = ScreenId.Summon; break;
-                    case "Forge": id = ScreenId.Forge; break;
+                    case "Forge":
+                    case "ForgeCombined": id = ScreenId.Forge; break;
                     case "Inventory":
                     case "BagDefault":
                     case "BagRelic":
@@ -4356,7 +4357,7 @@ namespace Emberfall.EditorTools
                 // and the shop call, exactly as PopulateEvents drives real Summon and BuyRelic
                 // calls rather than poking the profile: a screenshot of state no code path
                 // produces is evidence of nothing.
-                if (name == "Inventory" || name == "Forge" || IsR64Target(name)) PopulateItems(app);
+                if (name == "Inventory" || name == "Forge" || name == "ForgeCombined" || IsR64Target(name)) PopulateItems(app);
                 if (name == "MarketplaceLocked") SeedMarketplaceLocks(app);
 
                 // THE DAILY LOOP'S STATES are seeded through DailyLoop's own calls, on the same
@@ -4469,6 +4470,7 @@ namespace Emberfall.EditorTools
                 if (name == "WayfarersRoadPicker") OpenRoadPicker(app);
                 if ((name == "WayfarersRoadPage2" || name == "WayfarersRoadPage2Claimed") && app.Router.WayfarersRoad != null)
                     app.Router.WayfarersRoad.PageForCapture(1);
+                if (name == "ForgeCombined") CombineForCapture(app);
                 if (name == "ItemTiers" && app.Router.Inventory != null)
                     ItemTileGallery.Build(app.Router.Inventory.Root, app.Session.Content.Relics);
                 if (IsStoreScreen(name)) OpenStoreView(app, name);
@@ -5951,6 +5953,53 @@ namespace Emberfall.EditorTools
         /// borders and four different pip counts side by side, which is the whole of the item
         /// card's rarity read.
         /// </summary>
+        /// <summary>
+        /// Screen:ForgeCombined: the Forge after a Combine, made with the screen's own buttons. Three unworn Honed
+        /// helms are rolled, one is tapped in the tray, COMBINE is pressed, and the forged Gilded helm is tapped so
+        /// it sits on the anvil. Scratch identity only, nothing is saved.
+        /// </summary>
+        private static void CombineForCapture(GameApp app)
+        {
+            if (!EditorScratchIdentity.IsScratch)
+            {
+                Debug.LogError("PlayModeScreenshot: ForgeCombined seeds a profile, so it only runs on the scratch identity.");
+                return;
+            }
+            GameSession session = app.Session;
+            PlayerProfile profile = session.Profile;
+            profile.Slag = 100000;
+            string first = "";
+            for (int i = 0; i < 3; i++)
+            {
+                ArmorPiece piece = ArmorRoller.Roll(session.Content.Armor, ArmorSlot.Helm, ArmorTemper.Honed,
+                                                    profile.Heroes[0].Def.Aspect, 771000 + i);
+                if (piece == null) continue;
+                piece.Uid = profile.AllocateArmorUid();
+                profile.OwnedArmor.Add(piece);
+                if (first.Length == 0) first = piece.Uid;
+            }
+            app.Router.Show(ScreenId.Forge);
+            bool picked = PressForCapture(app, "Tray_" + first);
+            bool combined = PressForCapture(app, "Combine");
+            ArmorPiece forged = profile.OwnedArmor[profile.OwnedArmor.Count - 1];
+            bool shown = PressForCapture(app, "Tray_" + forged.Uid);
+            Debug.Log("PlayModeScreenshot: FORGE combine picked " + picked + " pressed " + combined + " shown " + shown
+                      + ", forged " + forged.Temper + " " + forged.Slot);
+        }
+
+        /// <summary>Presses the newest button of this name on the Forge. A rebuild destroys the old one only at
+        /// the end of the frame, so the last match is the live one.</summary>
+        private static bool PressForCapture(GameApp app, string name)
+        {
+            UnityEngine.UI.Button[] buttons = app.Router.Current.Root.GetComponentsInChildren<UnityEngine.UI.Button>(true);
+            UnityEngine.UI.Button last = null;
+            for (int i = 0; i < buttons.Length; i++)
+                if (buttons[i].name == name) last = buttons[i];
+            if (last == null || !last.interactable) return false;
+            last.onClick.Invoke();
+            return true;
+        }
+
         internal static void PopulateItems(GameApp app)
         {
             GameSession session = app.Session;
