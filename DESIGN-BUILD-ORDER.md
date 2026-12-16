@@ -305,6 +305,20 @@ returned before the other side's Taunt, Provoke and concealment**, which had bee
 aimed at an ally to the enemy Taunt holder. `attackCap` joined the fields `TalentMath.TryApplyDelta`
 changes. The harness sections ENGINE GAPS PASS 2 - FIDELITY and ENGINE GAPS PASS 3 prove all of it.
 
+**The G1, G2 and G3 pass added three opt-in fields on `EffectDef` and per-hit charges.**
+`PerBodyChanged` (G1) scales an effect by how many bodies the previous effect in the same ability
+changed, `EnergyGain` included, and 0 bodies pays 0. `RecordsRemoval` (G2) makes a move or an
+inversion record the bodies it took an entry off for `SubjectLostStatusThisFiring` and the G1
+count, without `FireRemoval`. A `DamageTakenUp` or `CritDamageUp` landed with `charges` is spent by
+the blow that reads it (`SpendHitCharges`), and `DamageTakenCritOnly` (G3) narrows a
+`DamageTakenUp` to critical hits. Quin (Return to Sender, Delivered), Siofra (Prediction Cost),
+Oswin (Useful Scar), Linnet (Open Circuit), Aster (Fracture) and Hale (Fresh Trail, the charge
+only) say their sentences with them. It repaired one rule: **a counter the per-target budget
+refuses no longer spends the Resolve its effect carries** (Caldus's Defined Duty), which moved no
+fingerprint. The harness proves it with `CheckG123Primitives`, `CheckG123Kits` and
+`CheckCaldusBudgetSpend`, each primitive with its rollback; `Docs/ENGINE-GAPS.md` has the
+measurements.
+
 **Defect pass 3 added, appended so no ordinal moved:** `TargetMode.RedirectDestination`, the body a
 redirected share lands on, which Nysera's False Target aims at instead of Nysera; and
 `EffectDef.RefreshStacks`, which makes a new stack refresh every stack its caster already holds on
@@ -2430,6 +2444,11 @@ A branch is named here when it holds work worth naming, and only while it is unm
 
 - **`trailer/capture`**: the capture code behind trailer v5 to v7. It is pushed and kept off `main`
   on purpose; do not merge it without being asked.
+- **`run/n2-kael-g1`**: Kael's Take Down the Wall on G1 (`perBodyChanged` on its `GainResolve`), with
+  the 5 hero sweep, 15 talent sweep and 18 stage fingerprint lines it moves re-recorded, and the
+  Mireth III check summed over six seeds. Pushed and held for the owner's balance call (Next item
+  2); its quick check fails the CEIL bands and the matrix coverage of Kael's and Rovan's rooms, so
+  merging it means a campaign re-solve first.
 
 Other unmerged local branches (older agent, feature, run and scratch ones) exist and were not
 reviewed in this refresh.
@@ -2441,25 +2460,18 @@ In order.
 1. **The owner steps** under **Where it stands**, then a first run of the APK. **The progression
    runs** (PG1 to PG7, at the end of this file) were approved on 2026-12-15, all ten
    recommendations of `DESIGN-PROGRESSION.md` section 9 as written. All seven are done.
-2. **What the fidelity passes left.** Pass 3 closed C13 and every finding pass 2 recorded as left
-   for later. What remains is **G1, G2 and G3**, the three proposed primitives, none built: no
-   code for them exists in `Assets/Scripts/Core` and no hero in `heroes.json` uses them. They would
-   close groups 25, 30 and 23, and seven heroes ship an approximation in their place, measured as
-   follows. **G1 (a count of bodies the previous effect changed):** Kael's Take Down the Wall pays
-   one Rubble per cast where the text says per effect removed (10 Rubble from 10 casts that removed
-   nothing), and Quin's Return to Sender pays a flat 12 Energy where the text says per target.
-   **G2 (an inversion or a move recorded as a removal):** Siofra's Prediction Cost drained after 9
-   basics of 11 that inverted nothing, Oswin's Useful Scar gives every ally Guard Up, and Linnet's
-   Open Circuit pays its Energy without a reroute having moved anything. **G3 (a per-hit charge and
-   a crit-only scope):** Aster's Fracture and Quin's Delivered are wider than the hit their text
-   names, and Hale's Fresh Trail granted 19 Critical Damage turns against 14 new Quarry bodies.
-   The kits are therefore degraded in what they fire on, and **no output figure exists for any of
-   them**: the engine cannot yet record the thing the sentence counts, so the loss cannot be
-   measured until the primitive does. Kael and Siofra are the likeliest to matter. One more
-   unmeasured suspicion: a counter the per-target budget refuses still spends the Resolve its
-   effect carries (Caldus's Defined Duty is the shipped shape). The file holds 25 capabilities and
-   36 clauses. **Groups 20 and 22 stay marked as different in kind rather than as debt**, because an
-   information layer and a movement system are games this one is not.
+2. **What the fidelity passes left: one balance call and one gate.** G1, G2 and G3 are built (see
+   **Combat**) and six of the seven approximated kits are on them. Two pieces remain. **Kael's Take
+   Down the Wall** is the owner's call: G1 says "one Rubble for each effect removed" exactly, and the
+   wiring is held on a branch (see **In progress**) because it takes his sweep output from 121118 to
+   101926 (-15.8%), moves 18 stage fingerprints and drops 2-12, 3-1 and 3-12 under their CEIL bands
+   (54.4%, 75.9%, 47.6%); taking it means a campaign re-solve. **Hale's Fresh Trail** now lasts one
+   attack, but nothing records a new Quarry body, so it is still granted every turn start
+   (`Docs/ENGINE-GAPS.md` group 23). Flagged for a look, not retuned: Linnet's Open Circuit now pays
+   only for a move that happened and her output fell 26.5% (25781 to 18946); Aster's Fracture is
+   rarely spent (-4.4%). `Docs/ENGINE-GAPS.md` holds 24 capabilities and 30 clauses. **Groups 20
+   and 22 stay marked as different in kind rather than as debt**, because an information layer and
+   a movement system are games this one is not.
 3. **The A2 screen language, what is left.** Eleven screens are drawn in it (see **Where it stands**).
    Not yet: the Hub, Battle, Forge, Armory, Quartermaster, Archive, the Guild
    pages, Account, Settings, Profile and the Wayfarers Road page. Left on purpose from the layout

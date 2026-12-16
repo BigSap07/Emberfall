@@ -22,6 +22,9 @@ it** carried those instructions out, built G4 and G5, and closed groups 34, 36 a
 landed, what it rejected and what it found is the last part of that section. **Pass 3**, the
 last section of this file, said the nine clauses that content pass confirmed and left, turned
 `buffsOnly` on (C13), and corrected two of pass 2's readings that the record had wrong.
+**The G1, G2 and G3 pass**, after it, built the three proposed primitives, restored six kits, closed
+group 30 and repaired the Caldus budget suspicion; group 23 narrowed to Hale's new-Quarry gate and
+group 25 to Kael, whose wiring is built and held back for a balance call.
 
 **Rows are grouped by the capability that is missing**, not by hero, because that is the only
 arrangement in which a repeat is visible. That arrangement did its job: eleven of the original
@@ -224,19 +227,18 @@ its own side. There is no placement, no ordering and nothing that forbids either
 
 ---
 
-## 23. A damage modifier scoped to one kind of hit, or spent by one hit
+## 23. Telling a new Quarry target from an old one
 
-`Vulnerable`, `Blunted` and `DamageTakenUp` are the three entries that change what a blow is worth,
-and all three answer every blow for as long as they last. `DamageTakenUp` can narrow itself to
-skill damage, which is the only scope any of them has. Nothing narrows one to a CRITICAL hit, and
-nothing spends one on a single blow: `charges` is stamped on a status as it lands and is read by
-`Guard` and by the `Covered` redirect, not by the damage modifiers.
+This group was the damage modifier scoped to one kind of hit or spent by one hit, and the G1, G2
+and G3 pass built that: `charges` on `DamageTakenUp` and `CritDamageUp` is spent by the blow that
+reads the entry, and `EffectDef.DamageTakenCritOnly` lets a `DamageTakenUp` answer critical hits
+only. Aster's Fracture and Quin's Delivered are restored to their sentences. Hale's row survived the
+closure narrowed, because what is left of it is a different absence: nothing records that the
+Quarry has moved to a body it was not on before, so "a new Quarry target" has nothing to ask.
 
 | hero | clause as Pinoy wrote it | what the engine lacks | how it is approximated now | size |
 |---|---|---|---|---|
-| Aster | "Fracture causes the **next critical hit** to deal 15% more damage" | a crit-scoped damage modifier, and a per-hit charge on one | Fracture is a `DamageTakenUp` of 15% that answers every blow for its 2 rounds | small |
-| Quin | "Delivered targets take 8% more damage from the **next** active skill" | a per-hit charge on a damage modifier; the skill scope itself is authorable | Delivered carries the skill-scoped 8% for its 2 rounds rather than for one cast | small |
-| Hale | "The **first attack against a new Quarry target** has 20% additional Critical Damage" | the same per-hit charge, on `CritDamageUp` rather than on a damage-taken entry | Fresh Trail is a `TurnStart` passive that gives Hale `CritDamageUp` for every attack of every turn. Pass 2 measured it at 19 grants against 14 new Quarry bodies across the five sweep seeds, and each grant covers the whole turn | small |
+| Hale | "The **first attack against a new Quarry target** has 20% additional Critical Damage" | a record that the Quarry moved to a new body, as a gate on the grant | Fresh Trail is a `TurnStart` passive whose `CritDamageUp` carries one charge, so it covers his first attack and no more (18 grants spent by the blow that read them, 0 blows landed while one was still held). It is still granted at every turn start: 9 of 20 grants came with no new Quarry since the last one | small |
 
 ---
 
@@ -261,8 +263,12 @@ and is a boolean, not a count.
 
 | hero | clause as Pinoy wrote it | what the engine lacks | how it is approximated now | size |
 |---|---|---|---|---|
-| Quin | "removes Delivered to give Quin **12 Energy per target**" | an amount multiplied by the number of bodies an effect resolved onto | a flat 12 Energy for the cast, whatever it reached | small |
-| Kael | "Remove one Fragile defensive effect from each enemy, then **gain one Rubble for each effect removed**, up to 4" | the same count, taken from the bodies an effect actually CHANGED rather than the bodies it was aimed at | Take Down the Wall grants one Rubble a cast whatever its Dispel took. Pass 2 measured 10 Rubble from 10 casts that removed nothing, and every Rubble feeds What Breaks Forward | small |
+| Kael | "Remove one Fragile defensive effect from each enemy, then **gain one Rubble for each effect removed**, up to 4" | nothing any more: G1 says it. The kit is held back, because saying it is a balance move | Take Down the Wall grants one Rubble a cast whatever its Dispel took: 11 Rubble from 11 casts that removed nothing in the fidelity arena. Wired to G1 on a copy, 6 casts stripped 6 bodies and paid 6 Rubble, and 6 casts that stripped nothing paid 0. Shipped, the wiring takes his sweep output from 121118 to 101926 (-15.8%), moves 18 stage fingerprints and drops 2-12, 3-1 and 3-12 under their CEIL bands, so it waits on the owner | small, **built** |
+
+**The G1, G2 and G3 pass built the count** as `EffectDef.PerBodyChanged`: an amount scaled by how
+many bodies the previous effect in the same ability actually changed, honoured by `EnergyGain`
+(on its flat amount and its Power) and by every effect that reads `Hits`, with 0 bodies paying 0.
+Quin's Return to Sender is restored with it, 12 Energy a body Delivered came off.
 
 `EffectDef.PerTarget` looks like it answers this and does not. It multiplies `Hits` by how many
 bodies the previous effect was aimed at, its own comment says it counts only the bodies that passed
@@ -319,24 +325,6 @@ CARRIER, so a hero watching the enemy line for an incoming debuff has nothing to
 | hero | clause as Pinoy wrote it | what the engine lacks | how it is approximated now | size |
 |---|---|---|---|---|
 | Linnet | "Crossed Line: the target's **first debuff each round** goes to a random enemy" | a window for a harmful status arriving on an enemy, the mirror of `OnEnemyBuffGained` | Open Circuit reroutes one debuff already on the Crossed Line body at round start instead of catching one as it lands | small |
-
----
-
-## 30. A moved status is not recorded as a removal
-
-`NoteRemovedFrom` is what `SubjectLostStatusThisFiring` reads and what `FireRemoval` raises
-`OnStatusRemoved` on, and exactly three effects call it: `Cleanse`, `Dispel` and `RemoveStatus`.
-`MoveDebuffs`, `MoveBuffs` and `TransferStatus` take an entry off a body without either, so a
-clause that pays the bodies a move took something from cannot tell which ones they were.
-`InvertStatus` is the same absence from a fourth site: it takes a beneficial entry off and writes a
-harmful one back, and records neither half as a removal, so "whenever Siofra changes a buff into a
-debuff" has nothing to ask.
-
-| hero | clause as Pinoy wrote it | what the engine lacks | how it is approximated now | size |
-|---|---|---|---|---|
-| Oswin | "**Allies who lose a debuff to Oswin** gain 8% Defense for 2 rounds" | a move recorded as a removal, so the gate has something to read | every ally gains the 8% after Reposition the Hurt, whether or not a debuff left them | small |
-| Linnet | "**When Crossed Line redirects a debuff**, Linnet gains 10 Energy" | the same record, read as a gate on the payout rather than on a rider | the 10 Energy pays at round start whether or not the reroute found anything to move | small |
-| Siofra | "**Whenever Siofra changes a buff into a debuff**, that target loses 8 Energy once per round" | an inversion recorded as a removal, read the same way | Prediction Cost takes 10 Energy after every basic, and a second passive takes it off every enemy after every active. Pass 2 measured 9 of 11 basic-attack drains following a basic that inverted nothing | small |
 
 ---
 
@@ -399,7 +387,10 @@ blow rolls its own critical and its own variance, where a modifier would ride th
 
 ## Where the counts stand
 
-Twenty-five capabilities, thirty-six clauses, across thirty-two heroes. **The authoring
+Twenty-four capabilities, thirty clauses, across twenty-seven heroes, since the G1, G2 and G3 pass
+closed group 30 and restored six clauses (Aster and Quin in 23, Quin in 25, Oswin, Linnet and
+Siofra in 30). Before it the file held twenty-five capabilities, thirty-six clauses, across
+thirty-two heroes. **The authoring
 question is closed and the fidelity one added five rows**: every one of the 94 heroes has a shipped
 kit, so no authoring batch can add a row, but pass 2 read every shipped clause against what the
 engine does with it and found five that were approximations nobody had recorded. It began at
@@ -411,7 +402,8 @@ in 30, Elyra, Oris). The content pass after it closed groups 34, 36 and 37 and r
 and Oris, which is the three groups and three clauses that separate twenty-eight and thirty-nine
 from the figures above.
 
-Nine groups have more than one occupant, where before the 3-star tier there was one:
+Six groups have more than one occupant, where before the 3-star tier there was one; groups 23, 25
+and 30 left this table in the G1, G2 and G3 pass:
 
 | group | capability | clauses |
 |---|---|---|
@@ -421,9 +413,6 @@ Nine groups have more than one occupant, where before the 3-star tier there was 
 | 15 | chance on anything but a status landing | 2 |
 | 18 | telling which kind of status a removal took | 2 |
 | 22 | position, and anything that would hold a unit in one | 2 |
-| 23 | a damage modifier scoped to one kind of hit, or spent by one hit | 3 |
-| 25 | an amount that counts the bodies an effect reached | 2 |
-| 30 | a moved status is not recorded as a removal | 3 |
 
 **The shape of the repeats is the finding.** Three of the eight pair a 3-star with a 4-star or a
 5-star that asked for the same thing first - Lydia beside Celen, Avera beside Finn, Clara beside
@@ -443,11 +432,11 @@ thing. Group 23 wants an existing damage modifier narrowed to one hit; group 35 
 to take a condition. Three clauses across three heroes sit between them, and a single conditioned,
 chargeable damage modifier would answer all three.
 
-**Group 23 is the one with a repeat that arrived in a single batch**, which is what this file's
-grouping exists to make visible: Aster's Fracture and Quin's Delivered are the same sentence
-written twice, and one per-hit charge on the damage modifiers would close both. Pass 2 added Hale's
-Fresh Trail, the same charge on `CritDamageUp`, so a charge that any stat entry can carry would close
-all three.
+**Group 23 was the one with a repeat that arrived in a single batch**, which is what this file's
+grouping exists to make visible: Aster's Fracture and Quin's Delivered were the same sentence
+written twice, and Pass 2 added Hale's Fresh Trail, the same charge on `CritDamageUp`. The G1, G2
+and G3 pass built that charge and restored Aster and Quin; Hale's row is narrowed to a different
+absence.
 
 **What the pass built**, in the order the groups were taken:
 
@@ -465,13 +454,15 @@ all three.
 | 8 | `EnemyThatLastDamagedAlly` and `SubjectDamagedMySideSinceMyTurn` |
 | 1 | `SubjectTookHitAboveMaxHpFraction`, and `HpTransfer` reading the `ScaleBy` family |
 
-Pass 2 and the content pass after it closed three more, each with its kit restored in the same pass:
+Pass 2 and the content pass after it closed three more, each with its kit restored in the same pass
+(the G1, G2 and G3 pass is at the end of this table):
 
 | group | what closed it |
 |---|---|
 | 34 | `PassiveDef.ChargeOnLanding`, built by pass 2 and set on Nara's Carry On with `oncePerBattle` |
 | 36 | `EffectCondition.SubjectHadStatusWhenStruck` (G4): the body the ability's first blow struck, as that blow found it |
 | 37 | `EffectCondition.StatusStacksBelow` (G5): the mirror of `StatusStacksAtLeast`, on a status count or a generalized counter |
+| 30 | `EffectDef.RecordsRemoval` (G2): a move or an inversion that carries it records each body it took an entry off for `SubjectLostStatusThisFiring` and for the G1 count, without raising `OnStatusRemoved`. Siofra, Oswin and Linnet restored |
 
 **Two rows survived their group's closure and are still here**, because each turned out to be about
 something else. Demos's is a balance finding rather than a capability - group 12 records the
@@ -549,13 +540,13 @@ three seeds a stage, with the balance line's five at a level that climbs with th
 | 4 | Nereia, Change of Course | subject wrong | 25 lethal saves -> 8; 17 were allies Relief Circuit never covered | -6.8% (the shipped clause is the stronger one) | content C2, **landed**, gated on HER Covered; it moved the geared CEIL and forced the solver |
 | 5 | Velis, No Second Breath | trigger fires more | 110 Energy from heals on enemies at or above half HP -> 0 | -5.9% | content C3, **landed on the two Energy lines only**: the Remnant has no HP in its sentence |
 | 6 | Aminah, the emergency release | trigger fires more; scalar stale | 5 releases on allies without Priority, each paying the last release anybody made as damage -> 0 | -4.0% | content C4, **landed reordered**: as written, the strike's gate read a Ledger the line before it removed |
-| 7 | Kael, Take Down the Wall | scalar | 10 Rubble from 10 casts that removed nothing; the text pays one per effect removed | not measurable until the count exists; the Rubble feeds What Breaks Forward | primitive G1 (group 25) |
-| 8 | Siofra, Prediction Cost | trigger fires more | 9 of 11 basic-attack drains follow a basic that inverted nothing | not measurable until an inversion is recorded | primitive G2 (group 30) |
+| 7 | Kael, Take Down the Wall | scalar | 10 Rubble from 10 casts that removed nothing; the text pays one per effect removed | G1 on a copy: 6 Rubble from 6 casts that stripped 6 bodies, 0 from casts that stripped nothing; output -15.8% (121118 to 101926) | primitive G1, **built**; Kael's wiring **held back** for the owner's balance call (group 25) |
+| 8 | Siofra, Prediction Cost | trigger fires more | 9 of 11 basic-attack drains follow a basic that inverted nothing | 0 of 2 drains in the sweep follow an empty basic (30 drains, 0 empty, against buffed enemies); sweep output unchanged, 53668 | primitive G2, **built and landed** (group 30 closed) |
 | 9 | Caldus, No Uncertain Ground | subject wrong | 5 of 5 blows aimed at Caldus's own last attacker, a different body from the enemy that struck the ally | -0.03% in the sweep arena: the blow is small | **repaired in the engine** |
 | 10 | Nereia, Reversed Flow (III) | trigger fires more; scalar stale | 39 blows against 27 Change of Course saves: 12 read a redirect Change of Course did not make | -0.1% | content C5, **landed**; the blow is gated on Covered too, since Change of Course is |
 | 11 | Elyra, Slow Growth | trigger fires more | 5 of 26 Patience against a target her own basic had just slowed | **-6.7%** once measurable: 184540 to 172177, 26 Patience to 19 | primitive G4 (group 36), **built and landed** |
 | 12 | Oris, No Fixed Refrain | adds rather than replaces | 4 of 4 altered attacks also threw the ordinary blow | **-3.3%** against the kit as it shipped (99830 to 96575); -7.3% against the same sequence with the ordinary gate off | primitive G5 (group 37), **built and landed** |
-| 13 | Hale, Fresh Trail (I) | trigger fires more | 19 Critical Damage grants, each for a whole turn, against 14 new Quarry bodies | not measurable until a per-hit charge exists | primitive G3 (group 23) |
+| 13 | Hale, Fresh Trail (I) | trigger fires more | 19 Critical Damage grants, each for a whole turn, against 14 new Quarry bodies | each grant now lasts one attack: 18 spent by the blow that read them; output unchanged, 71764 with the talent | primitive G3, **built and landed** for the charge; the new-Quarry gate is still open (group 23) |
 | 14 | Darian, Unseen Guard | subject wrong | beside Brenna, 6 Veil Charges -> 4; the other 2 came from a Shield Darian did not give | -0.2% | content C7, **landed** |
 | 15 | Mireth, The Missing Page | clause dropped; a counter nominal | 0 statuses stripped -> 1; Absence has nothing to count without it | +0.4% | content C9, **half landed**: the Absence gate. The Dispel was not written, see the content pass |
 | 16 | Brenna, What Held Once (III) | trigger fires more | 5 charges banked against 0 Survival saves -> 0 against 0 | none | content C6, **landed** |
@@ -606,15 +597,16 @@ Broken Links off the Forsaken her own basic lays.
 
 | group | primitive | clauses it serves | enum members | fields | checks | size |
 |---|---|---|---|---|---|---|
-| G1 | an amount scaled by how many bodies the PREVIOUS effect changed - removed something from, or landed on - and honoured by `EnergyGain` as well as `GainResolve` | Quin's 12 Energy per target (25), Kael's Rubble per removal (25) | 0 | 1 on `EffectDef`, 1 counter on the simulation set at the four removal and landing sites | 1 synthetic arena; the clone check covers the field | small |
-| G2 | an inversion and a move recorded as a removal for `SubjectLostStatusThisFiring` - `NoteRemovedFrom` only, not `FireRemoval`, so `OnStatusRemoved` listeners do not start hearing moves | Oswin (30), Linnet (30), Siofra (30) | 0 | 0 | 1 arena; four call sites (`MoveStatus` for both move kinds, `TransferStatus`, `InvertStatus`) | small |
-| G3 | a per-hit charge on any stat entry, spent by the blow that reads it, and a crit-only scope | Aster (23), Quin (23), Hale (23) | 0 | `StatusInstance.Charges` exists; 1 crit-scope field on `EffectDef` | 3 read-and-spend sites in the damage funnel, 1 arena | large - it touches the funnel, though a no-op wherever nothing sets a charge |
+| G1 | an amount scaled by how many bodies the PREVIOUS effect changed - removed something from, or landed on - and honoured by `EnergyGain` as well as `GainResolve` | Quin's 12 Energy per target (25), Kael's Rubble per removal (25) | 0 | 1 on `EffectDef`, 1 counter on the simulation set at the four removal and landing sites | 1 synthetic arena; the clone check covers the field | small, **built**: `EffectDef.PerBodyChanged` |
+| G2 | an inversion and a move recorded as a removal for `SubjectLostStatusThisFiring` - `NoteRemovedFrom` only, not `FireRemoval`, so `OnStatusRemoved` listeners do not start hearing moves | Oswin (30), Linnet (30), Siofra (30) | 0 | 0 | 1 arena; four call sites (`MoveStatus` for both move kinds, `TransferStatus`, `InvertStatus`) | small, **built**: `EffectDef.RecordsRemoval` |
+| G3 | a per-hit charge on any stat entry, spent by the blow that reads it, and a crit-only scope | Aster (23), Quin (23), Hale (23) | 0 | `StatusInstance.Charges` exists; 1 crit-scope field on `EffectDef` | 3 read-and-spend sites in the damage funnel, 1 arena | large - it touches the funnel, though a no-op wherever nothing sets a charge; **built**: `charges` spent per landed blow on `DamageTakenUp` and `CritDamageUp`, `EffectDef.DamageTakenCritOnly` |
 | G4 | a condition asked of the struck body as it stood when the ability began | Elyra (36) | 1 `EffectCondition` member | 1 snapshot of the first struck body's status kinds, taken at the ability's first Damage | 1 arena, validator parity | small, **built**: `SubjectHadStatusWhenStruck` |
 | G5 | the negation of `StatusStacksAtLeast` | Oris (37) | 1 `EffectCondition` member | 0 | 1 arena, validator parity | small, **built**: `StatusStacksBelow` |
 
 G1 and G2 are the cheap pair and each closes a group this file already carried: G1 answers group 25
 whole, G2 answers group 30 whole. G3 is the one group 23 has always wanted, now with a third
-occupant.
+occupant. **All three are built since the G1, G2 and G3 pass**, each opt-in on the effect that wants
+it; see the end of this file.
 
 ### Content instructions for the next pass
 
@@ -869,7 +861,8 @@ record; and Mireth II left, because Pages fill now.
 - **Suspected, not measured**: a counter the per-target budget refuses still pays a
   `consumesResolve` its effect carries, because the condition that passed is what `ResolveAbility`
   reads, and the budget turns the body away after. Caldus's Defined Duty is the shipped effect with
-  that shape, and it spends a Resolve that way whenever he holds one.
+  that shape, and it spends a Resolve that way whenever he holds one. **Confirmed and repaired in
+  the G1, G2 and G3 pass**: 12 refused firings had spent a Resolve; now 0.
 
 ---
 
@@ -1003,11 +996,95 @@ None left.
 
 ### Not done, and why
 
-- **G1, G2 and G3** are still proposals: this pass was the nine clauses and C13.
+- **G1, G2 and G3** were still proposals after this pass: it was the nine clauses and C13. The
+  pass after it built them, below.
 - **A counter refused by the per-target budget still spends the Resolve its effect carries** (the
-  suspected Caldus entry): unmeasured, unchanged.
+  suspected Caldus entry): unmeasured by this pass; confirmed and repaired by the next.
 - **Cyrra, Darian and Edrin read x1.37, x1.48 and x1.53 of their medians.** Inside the ceiling the
   new check sets; named here and in `DESIGN-BUILD-ORDER.md` as the nearest to it.
 - **Vanno's x0.86** of an ungraded role, above.
 - **Velis III's design question** in `Docs/PINOY-LIST.md` section 2e stands: Final Denial's Heal
   Suppression also stops the heal Hollowed would convert.
+
+---
+
+## The G1, G2 and G3 pass
+
+This pass built the three primitives pass 2 proposed, put seven kits on them, and answered the one
+suspicion left open. Each primitive is an opt-in field in `heroes.json`, so an effect without it
+resolves exactly as before; the harness section that proves all of it is `CheckEngineG123` in
+`Tools/DevHarness/Program.cs` (`CheckG123Primitives`, `CheckG123Kits`, `CheckCaldusBudgetSpend`),
+and each primitive has a rollback check that runs the same arena with the field off.
+
+### What was built in the engine
+
+- **G1, `EffectDef.PerBodyChanged`** (`perBodyChanged`). `ResolveAbility` counts the bodies the
+  previous effect in the same ability changed: an entry removed, moved off, inverted, or a status
+  landed. An effect that carries the field is scaled by that count: `EnergyGain` multiplies its
+  flat amount and its Power, every other kind multiplies `Hits`. A count of 0 pays 0. Proven on a
+  Dispel that stripped 3 bodies (3 Resolve, 36 Energy at 12 a body) and on one that stripped none
+  (0 and 0).
+- **G2, `EffectDef.RecordsRemoval`** (`recordsRemoval`). `MoveDebuffs`, `MoveBuffs`, `TransferStatus`
+  and `InvertStatus`, when the effect carries the field, record each body they took an entry off
+  through `NoteTakenOff`, which feeds `SubjectLostStatusThisFiring` and the G1 count. They never
+  call `FireRemoval`, so no `OnStatusRemoved` listener starts hearing moves. Proven on 3 inverted
+  buffs (3 bodies drained by a gate that asks) and on nothing to invert (0 drained).
+- **G3, per-hit charges and a crit-only scope.** A `DamageTakenUp` or `CritDamageUp` that lands with
+  `charges` is spent by the blow that reads it (`SpendHitCharges` in the damage funnel): a
+  `CritDamageUp` on the attacker by every landed blow, a `DamageTakenUp` on the target only by a
+  blow it answered, and the entry expires at 0. `EffectDef.DamageTakenCritOnly`
+  (`damageTakenCritOnly`, stamped on the entry as `StatusInstance.CritOnly`) makes a
+  `DamageTakenUp` answer critical hits only, through `CombatUnit.DamageTakenUpAgainst`. Proven: two
+  critical blows read 201 then 134; two ordinary blows read 134 and 134 and leave the entry; a
+  charged skill-only entry is spent by the active and not by the basics before it.
+- **The Caldus repair.** Suspected in pass 2 and confirmed: a counter the per-target budget refused
+  still spent the Resolve its effect carries, because `ResolveAbility` marked the effect as passed
+  before the budget turned the body away. The mark now comes after the budget admits the body.
+  Against a Declared Target that strikes twice a turn: before, 72 firings, 12 counterattacks and
+  12 refused firings that spent a Resolve; after, 9 Resolve spent and 0 refused firings spending
+  one. It moved no sweep or stage fingerprint.
+
+### The seven kits
+
+The output figure is the sweep output `FidRun` reads, before and after, with talents unpicked
+unless named. It is a weak instrument for the Energy kits: Quin, Siofra and Oswin read identical
+outputs while their fingerprints moved, because a drained or paid Energy rarely changes which cast
+lands in five short fights. The clause counts are the measurement that matters for those.
+
+| hero | clause | how it is said now | clause measurement | output before -> after |
+|---|---|---|---|---|
+| Kael | Take Down the Wall, one Rubble per effect removed | **held back**: G1 on `GainResolve` after the Dispel, wired and proven on a copy, not shipped | as shipped, 11 Rubble from 11 casts that removed nothing; wired, 6 casts stripped 6 bodies and paid 6, 6 that stripped nothing paid 0 | 121118 -> 121118 shipped; 101926 wired (-15.8%) |
+| Quin | Return to Sender, 12 Energy per target | G1 on `EnergyGain`, after the two `RemoveStatus` effects that take Delivered and the Mark | 6 casts took Delivered off 6 bodies and paid 72 Energy; with nobody Delivered, 6 casts paid 0 | 23737 -> 23737 |
+| Quin | Delivered, the next active skill | G3: the skill-only 8% carries one charge | the next active hit spends it | (same line) |
+| Siofra | Prediction Cost, whenever she changes a buff into a debuff | G2 on both `InvertStatus` effects, the drain gated on `SubjectLostStatusThisFiring` | against buffed enemies 30 drains, 0 after a basic that inverted nothing; in the sweep 2 drains, 0 empty (pass 2 read 9 of 11 empty) | 53668 -> 53668 |
+| Oswin | Useful Scar, allies who lose a debuff to Oswin | G2 on the `MoveDebuffs`, the Defense Up gated on `SubjectLostStatusThisFiring` | 6 firings gave 6 Defense Up, 0 to an ally the cast moved nothing off | 68783 -> 68783 |
+| Linnet | Open Circuit, when Crossed Line redirects a debuff | G1 on the `EnergyGain`, counting the bodies the move changed | 36 firings: 33 moved a debuff and paid 240 Energy, the 3 that moved nothing paid 0 | 25781 -> 18946 (-26.5%) |
+| Aster | Fracture, the next critical hit | G3: both Fracture entries crit-only with one charge | 0 Fractures spent in the sweep, 0 by a blow that was not critical | 27347 -> 26147 (-4.4%) |
+| Hale | Fresh Trail (I), the first attack on a new Quarry | G3: the `CritDamageUp` carries one charge; the new-Quarry gate is not built (group 23) | 18 grants spent by the blow that read them, 0 blows landed while one was held; 9 of 20 grants still come with no new Quarry | 71764 -> 71764 with the talent |
+
+**Flagged, not retuned.** Linnet loses 26.5%: Open Circuit paid on every round start and now pays only
+for a move that happened, and she is the kit to look at first. Kael's wiring would lose 15.8% and
+moves the campaign line, which is why it is held. Aster's Fracture is now rare (no crit spent it in
+the sweep), so her 4.4% is what the 15% on every blow was worth.
+
+### The baselines, and what moved each line
+
+- **Hero sweep, 24 of 470**: Aster 5, Linnet 5, Oswin 5, Quin 4, Siofra 5. Hale's untalented line
+  and Kael's did not move.
+- **Talent sweep, 5 of 450**: Hale's talent I, seeds 1 to 5.
+- **Stage fingerprints, 0 of 216.** Every other line is byte identical.
+- Kael's wiring, held back, would move his 5 hero sweep lines, his 15 talent sweep lines and 18
+  stage fingerprints (stages 1-3, 1-4, 1-7, 1-8, 1-10, 1-11, 2-1, 3-1 and 5-1), and it fails two
+  checks: the CEIL bands (2-12 54.4%, 3-1 75.9%, 3-12 47.6%) and the matrix coverage of Kael's
+  Unusable Cover and What Breaks Forward and Rovan's Return the Guard.
+
+The matrix room for Aster's Stress Line moved to the slow clock, because Fracture is now spent by
+its first critical hit, and the card-fact probe reads a per-body effect for one body.
+
+### Not done, and why
+
+- **Kael's Take Down the Wall** is a balance call for the owner: G1 says it, and saying it costs him
+  15.8% and the campaign three CEIL bands.
+- **Hale's new-Quarry gate** (group 23): the charge is built, the record of a new Quarry is not.
+- **The card text** of Oswin, Aster and Hale describes the sentence rather than the mechanics, and
+  Siofra's drain is 10 where the text says 8; this pass changed no number and no text.
