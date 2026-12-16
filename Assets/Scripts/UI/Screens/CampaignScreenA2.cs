@@ -39,7 +39,6 @@ namespace Emberfall.UI.Screens
         private const float A2SetupWidth = 300f;
         private const float A2SetupHeight = 76f;
         private const float A2SetupGap = 44f;
-        private const float A2PathCenter = 640f;            // the middle of the stage path, from the top edge
         private const float A2PathWidth = 1400f;
         private const float A2PathAmplitude = 34f;
         private const float A2NodeSize = 76f;
@@ -182,8 +181,14 @@ namespace Emberfall.UI.Screens
         private void BuildStepperA2()
         {
             _stepper = UIBuilder.Node("Stepper", Root);
-            float height = (A2PathAmplitude + A2NodeCurrent * 0.5f) * 2f + 8f;
-            UIBuilder.Box(_stepper, 0f, -(A2PathCenter - height * 0.5f), A2ChevronX * 2f + A2ChevronSize, height, new Vector2(0.5f, 1f));
+            // The path sits in the middle of the band between the team row and the tray, so a wider screen (fewer canvas
+            // units of height at 20:9) moves it up with the band instead of pushing the lowest node into the tray.
+            float width = A2ChevronX * 2f + A2ChevronSize;
+            _stepper.anchorMin = new Vector2(0.5f, 0f);
+            _stepper.anchorMax = new Vector2(0.5f, 1f);
+            _stepper.pivot = new Vector2(0.5f, 0.5f);
+            _stepper.offsetMin = new Vector2(-width * 0.5f, A2CardBottom + A2CardHeight);
+            _stepper.offsetMax = new Vector2(width * 0.5f, -(A2TeamTop + PortraitSize + 40f));
         }
 
         /// <summary>The stage card along the bottom. It is the old "Tray" by name, so the coach still finds Tray/EnterBattle.</summary>

@@ -163,6 +163,12 @@ namespace Emberfall.DevHarness
             for (int i = 0; i < banned.Length; i++) if (a2.Contains(banned[i])) hits += banned[i] + " ";
             Check(hits.Length == 0, "WIRING: the A2 half reads no random, grants nothing and spends nothing itself" + (hits.Length > 0 ? " (found " + hits.Trim() + ")" : ""));
 
+            // The stage path sits in the band between the team row and the tray, so at 20:9 (fewer canvas units of height)
+            // the lowest node does not run into the tray, as it did when the path hung from the top edge.
+            Check(a2.Contains("_stepper.offsetMin = new Vector2(-width * 0.5f, A2CardBottom + A2CardHeight)")
+                  && a2.Contains("_stepper.offsetMax = new Vector2(width * 0.5f, -(A2TeamTop + PortraitSize + 40f))"),
+                  "LAYOUT: the stage path stretches between the team row and the tray (no fixed distance from the top edge)");
+
             string[] files =
             {
                 "Assets/Scripts/Core/Session/CampaignA2Switch.cs", "Assets/Scripts/UI/Screens/CampaignScreenA2.cs", "Assets/Scripts/UI/Screens/CampaignScreen.cs",
