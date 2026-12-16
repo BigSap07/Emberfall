@@ -649,8 +649,10 @@ namespace Emberfall.DevHarness
                 "the same, read from the active's side"),
             new MatrixRoom("arno_rubble_resolve", "m_warder_tail", "", 1, false, "applied:AttackUp", 1,
                 "an enemy carrying a Ward big enough to survive the blow - no sweep enemy Wards at all"),
-            new MatrixRoom("aster_stress_line", "m_buffer_brittle", MxMender, 2, false, "energy.enemy-", 1,
-                "a Fractured body dying with others still standing to lose Energy"),
+            new MatrixRoom("aster_stress_line", "m_buffer_brittle", MxMender, 2, true, "energy.enemy-", 1,
+                "a Fractured body dying with others still standing to lose Energy. ON THE SLOW CLOCK since G3:"
+                + " Fracture is one critical hit now, spent by the first crit it answers, and on the fast"
+                + " clock the body that dies had already spent it"),
             new MatrixRoom("brenna_survival_of_the_stubborn", "s_bruiser", MxGuardSquad, 1, false, "removed:Guard", 1,
                 "a lethal blow on an ally holding a Guard that OUTLIVES the blow - see the note on Brenna III"),
             new MatrixRoom("dahlia_broken_rhythm_answer", "s_caster_tail", "", 1, false, "hits", 1,

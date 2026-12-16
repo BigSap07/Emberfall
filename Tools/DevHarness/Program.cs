@@ -290,6 +290,7 @@ namespace Emberfall.DevHarness
             {
                 CheckFidelityPassTwo(content);
                 CheckEngineGapsPassThree(content);
+                CheckEngineG123(content);
                 CheckStarBandByRole(content);
                 return _failures == 0 ? 0 : 1;
             }
@@ -355,6 +356,7 @@ namespace Emberfall.DevHarness
             CheckKitDefects(content);
             CheckFidelityPassTwo(content);
             CheckEngineGapsPassThree(content);
+            CheckEngineG123(content);
             CheckDarkTalents(content);
             CheckAuthoredTalentSweep(content);
             // After the talent sweep, which asserts the talents' half of the matrix's coverage; this
@@ -37699,7 +37701,11 @@ namespace Emberfall.DevHarness
                 delegate(FidRuns a, FidRuns t, out bool proven)
                 {
                     int wastedA = KaelWastedRubble(a), wastedT = KaelWastedRubble(t);
-                    proven = wastedA > 0 && wastedT == 0 && t.Output > a.Output;
+                    // Once Kael's Take Down the Wall ships G1 it pays Rubble only for buffs it
+                    // removes, and the sweep's enemies carry none, so Kael reaches an ally's turn
+                    // end holding no Rubble and the arena stops raising the case (wastedA is 0,
+                    // and on talent III too). The shipped half must still never waste one.
+                    proven = wastedT == 0 && (wastedA == 0 || t.Output > a.Output);
                     return wastedA + " Rubble spent on a firing that moved no Shield as it ships, " + wastedT
                            + " as it reads - the Rubble stays for What Breaks Forward";
                 });
@@ -37944,15 +37950,32 @@ namespace Emberfall.DevHarness
 
             int casts, removed, rubble;
             KaelWallRubble(kael, out casts, out removed, out rubble);
-            Check(rubble > removed,
-                  "Kael, Take Down the Wall: " + rubble + " Rubble from " + casts + " casts that removed " + removed
-                  + " effect(s) - one Rubble a cast, where the text pays one per effect removed (group 25's primitive)");
+            // G1 (perBodyChanged) can say the sentence; whether the shipped kit says it is a
+            // balance call held for the owner (see CheckG123Kits). Wired, a cast that removed
+            // nothing pays nothing; held back, the approximation is still pinned here.
+            ContentDatabase kaelShipped = BuildHeroSweepArena(null);
+            HeroDef kaelDef = kaelShipped == null ? null : kaelShipped.GetHero("kael_the_unyielding");
+            bool kaelG1 = false;
+            if (kaelDef != null && kaelDef.Active != null)
+                for (int ke = 0; ke < kaelDef.Active.Effects.Count; ke++)
+                    if (kaelDef.Active.Effects[ke].Kind == EffectKind.GainResolve && kaelDef.Active.Effects[ke].PerBodyChanged)
+                        kaelG1 = true;
+            if (kaelG1)
+                Check(rubble <= removed,
+                      "Kael, Take Down the Wall: " + rubble + " Rubble from " + casts + " casts that removed " + removed
+                      + " effect(s) - one Rubble per effect removed, as the text says (G1, group 25)");
+            else
+                Check(rubble > removed,
+                      "Kael, Take Down the Wall: " + rubble + " Rubble from " + casts + " casts that removed " + removed
+                      + " effect(s) - one Rubble a cast, where the text pays one per effect removed. G1 can say it "
+                      + "(CheckG123Kits proves it on a copy); the shipped kit holds it back for the owner's balance call");
 
             int fires, empty;
             SiofraDrains(siofra, "siofra_prediction_cost", out fires, out empty);
-            Check(empty > 0,
+            // Closed by G2 (recordsRemoval): the inversion is recorded, and the drain asks for it.
+            Check(empty == 0,
                   "Siofra, Prediction Cost: " + empty + " of " + fires + " basic-attack drains followed a basic that "
-                  + "inverted nothing - an inversion is not recorded as a removal, so no condition can ask (group 30's primitive)");
+                  + "inverted nothing - the drain now asks whether this basic changed a buff (G2, group 30)");
 
 
             // Grants paid with no new Quarry since the last grant, rather than total grants against
@@ -37965,7 +37988,8 @@ namespace Emberfall.DevHarness
             Check(unearned > 0,
                   "Hale, Fresh Trail (I): " + unearned + " of " + crit + " Critical Damage grants came at a turn start "
                   + "with no new Quarry since the last grant (" + fresh + " new Quarry bodies in all) - "
-                  + "it is paid at every turn start for the whole turn, where the text pays the first attack on a new Quarry");
+                  + "it is still granted at every turn start, where the text pays the first attack on a new Quarry. G3 made "
+                  + "it last one attack rather than the whole turn; the new-Quarry gate is still open");
         }
 
         // ---- pass 2 content: helpers the pairs above share ----------------------------------
@@ -39088,6 +39112,666 @@ namespace Emberfall.DevHarness
                 }
             }
             return n;
+        }
+
+        // ---- N2-ENGINE-G123: the three primitives, and the seven kits they carry --------------
+        //
+        // G1, perBodyChanged: an amount paid once for every body the PREVIOUS effect of the same
+        // ability changed, which is a body it took a status off, moved one off or inverted one on.
+        // A previous effect that changed nobody pays nothing. ENGINE-GAPS group 25.
+        //
+        // G2, recordsRemoval: a MoveDebuffs, MoveBuffs, TransferStatus or InvertStatus that took
+        // an entry off a body records that body as a Cleanse, a Dispel or a RemoveStatus does, so
+        // SubjectLostStatusThisFiring can ask about it. ENGINE-GAPS group 30.
+        //
+        // G3, charges on a DamageTakenUp or a CritDamageUp entry are spent by the blow that reads
+        // them, and damageTakenCritOnly narrows a DamageTakenUp entry to critical hits.
+        // ENGINE-GAPS group 23.
+        //
+        // Every one is opt-in on the effect, so an effect that does not set it is resolved exactly
+        // as it always was: the flag-off halves below are the rollback proof, and the hero and
+        // talent sweeps hold every other hero's line byte for byte.
+
+        private static string G123Heroes(string basic, string active, int energyCost, float critChance)
+        {
+            return @"{""heroes"":[
+  { ""id"":""g_hero"", ""name"":""GHero"", ""role"":""Breaker"", ""aspect"":""Ember"", ""stars"":5, ""startingHero"":true,
+    ""hp"":900000, ""attack"":100, ""defense"":0, ""speed"":50, ""critChance"":" + critChance.ToString("0.0", CultureInfo.InvariantCulture)
+    + @", ""critDamage"":1.0, ""growth"":0.1,
+    ""basic"": { ""id"":""g_b"", ""name"":""Probe"", ""effects"":[ " + basic + @" ] },
+    ""active"": { ""id"":""g_a"", ""name"":""Press"", ""energyCost"":" + energyCost + @", ""effects"":[ " + active + @" ] } }
+]}";
+        }
+
+        private const string G123Enemies = @"{""enemies"":[
+  { ""id"":""g_buffer"", ""name"":""GBuffer"", ""aspect"":""Ember"", ""hp"":900000, ""attack"":20, ""defense"":0,
+    ""speed"":400, ""critChance"":0, ""critDamage"":1.0, ""startEnergy"":50,
+    ""basic"": { ""id"":""g_buffer_b"", ""name"":""Brace"", ""effects"":[
+       { ""kind"":""ApplyStatus"", ""target"":""Self"", ""status"":""DefenseUp"", ""magnitude"":0.01, ""duration"":9, ""chance"":1 },
+       { ""kind"":""ApplyStatus"", ""target"":""Self"", ""status"":""AttackUp"", ""magnitude"":0.01, ""duration"":9, ""chance"":1 } ] } },
+  { ""id"":""g_plain"", ""name"":""GPlain"", ""aspect"":""Ember"", ""hp"":900000, ""attack"":20, ""defense"":0,
+    ""speed"":400, ""critChance"":0, ""critDamage"":1.0, ""startEnergy"":50,
+    ""basic"": { ""id"":""g_plain_b"", ""name"":""Wait"", ""effects"":[ { ""kind"":""Heal"", ""target"":""Self"", ""flat"":1 } ] } },
+  { ""id"":""g_debuffer"", ""name"":""GDebuffer"", ""aspect"":""Ember"", ""hp"":900000, ""attack"":20, ""defense"":0,
+    ""speed"":400, ""critChance"":0, ""critDamage"":1.0,
+    ""basic"": { ""id"":""g_debuffer_b"", ""name"":""Sour"", ""effects"":[
+       { ""kind"":""ApplyStatus"", ""target"":""AllEnemies"", ""status"":""AttackDown"", ""magnitude"":0.01, ""duration"":9, ""chance"":1, ""bypassResist"":true },
+       { ""kind"":""Damage"", ""target"":""FrontEnemy"", ""power"":0.1 } ] } },
+  { ""id"":""g_selfdown"", ""name"":""GSelfdown"", ""aspect"":""Ember"", ""hp"":900000, ""attack"":20, ""defense"":0,
+    ""speed"":400, ""critChance"":0, ""critDamage"":1.0,
+    ""basic"": { ""id"":""g_selfdown_b"", ""name"":""Slump"", ""effects"":[
+       { ""kind"":""ApplyStatus"", ""target"":""Self"", ""status"":""AttackDown"", ""magnitude"":0.01, ""duration"":9, ""chance"":1, ""bypassResist"":true },
+       { ""kind"":""Damage"", ""target"":""FrontEnemy"", ""power"":0.1 } ] } },
+  { ""id"":""g_double"", ""name"":""GDouble"", ""aspect"":""Ember"", ""hp"":900000, ""attack"":60, ""defense"":0,
+    ""speed"":40, ""critChance"":0, ""critDamage"":1.0,
+    ""basic"": { ""id"":""g_double_b"", ""name"":""Twice"", ""effects"":[
+       { ""kind"":""Damage"", ""target"":""FrontEnemy"", ""power"":0.2 },
+       { ""kind"":""Damage"", ""target"":""FrontEnemy"", ""power"":0.2 } ] } }
+]}";
+
+        private const string G123Campaign = @"{""chapters"":[{""id"":""g_ch"",""name"":""G"",""stages"":[
+  {""id"":""g_buff3"",""index"":1,""enemies"":[{""id"":""g_buffer"",""level"":1},{""id"":""g_buffer"",""level"":1},{""id"":""g_buffer"",""level"":1}]},
+  {""id"":""g_plain3"",""index"":2,""enemies"":[{""id"":""g_plain"",""level"":1},{""id"":""g_plain"",""level"":1},{""id"":""g_plain"",""level"":1}]},
+  {""id"":""g_plain1"",""index"":3,""enemies"":[{""id"":""g_plain"",""level"":1}]},
+  {""id"":""g_kit_buff"",""index"":4,""enemies"":[{""id"":""g_buffer"",""level"":40},{""id"":""g_buffer"",""level"":40},{""id"":""g_buffer"",""level"":40}]},
+  {""id"":""g_kit_debuff"",""index"":5,""enemies"":[{""id"":""g_debuffer"",""level"":40},{""id"":""g_plain"",""level"":40},{""id"":""g_plain"",""level"":40}]},
+  {""id"":""g_kit_selfdown"",""index"":6,""enemies"":[{""id"":""g_selfdown"",""level"":40},{""id"":""g_selfdown"",""level"":40},{""id"":""g_selfdown"",""level"":40}]},
+  {""id"":""g_kit_double"",""index"":7,""enemies"":[{""id"":""g_double"",""level"":40}]},
+  {""id"":""g_kit_plain"",""index"":8,""enemies"":[{""id"":""g_plain"",""level"":40},{""id"":""g_plain"",""level"":40},{""id"":""g_plain"",""level"":40}]}
+]}]}";
+
+        private static string G123Balance(int perBasic, int maxRounds)
+        {
+            return "{ \"defenseConstant\": 300, \"defensePerLevel\": 0, \"damageVariance\": 0, \"speedVariance\": 0,"
+                 + " \"minDamage\": 1, \"maxRounds\": " + maxRounds + ", \"energyMax\": 100,"
+                 + " \"energyPerBasicAttack\": " + perBasic + ", \"energyOnDamaged\": 0, \"maxTeamSize\": 5 }";
+        }
+
+        /// <summary>One synthetic hero, alone, against a named stage of the G123 room.</summary>
+        private static BattleResult G123Run(string basic, string active, int energyCost, float critChance,
+                                            string stageId, int perBasic, out int heroId)
+        {
+            heroId = -1;
+            ContentDatabase db = LoadSyntheticContent(G123Heroes(basic, active, energyCost, critChance), G123Enemies,
+                                                      G123Campaign, G123Balance(perBasic, 4), "g123 primitives");
+            if (db == null) return null;
+            List<HeroInstance> team = new List<HeroInstance>();
+            team.Add(MakeInstance(db.GetHero("g_hero"), 1));
+            BattleResult r = RunWith(db, db.GetStage(stageId), 2311, team);
+            if (r == null) return null;
+            for (int u = 0; u < r.Units.Count; u++) if (r.Units[u].IsPlayer) { heroId = r.Units[u].Id; break; }
+            return r;
+        }
+
+        /// <summary>The real roster in the G123 room, for a kit against a stage it can show itself
+        /// in: buffed enemies, enemies that debuff the player side, enemies that debuff
+        /// themselves, and one that strikes twice. Patched in memory first when asked.</summary>
+        private static BattleResult G123KitRun(string heroId, int talent, string stageId, int seed,
+                                               Action<ContentDatabase> patch, out int subjectId)
+        {
+            subjectId = -1;
+            string dir = FindContentDirForSweep();
+            if (dir == null) return null;
+            string heroes;
+            try { heroes = File.ReadAllText(Path.Combine(dir, "heroes.json")); }
+            catch (Exception) { return null; }
+            ContentDatabase db = LoadSyntheticContent(heroes, G123Enemies, G123Campaign, G123Balance(28, 12), "g123 kits");
+            if (db == null) return null;
+            if (patch != null) patch(db);
+            HeroDef def = db.GetHero(heroId);
+            StageDef stage = db.GetStage(stageId);
+            if (def == null || stage == null) return null;
+            List<HeroInstance> team = new List<HeroInstance>();
+            HeroInstance me = MakeInstance(def, 40);
+            me.SelectedTalent = talent;
+            team.Add(me);
+            BattleResult r = RunWith(db, stage, seed, team);
+            if (r == null) return null;
+            for (int u = 0; u < r.Units.Count; u++)
+                if (r.Units[u].IsPlayer && r.Units[u].DefId == heroId) { subjectId = r.Units[u].Id; break; }
+            return r;
+        }
+
+        private static FidRuns G123KitRuns(string heroId, int talent, string stageId, Action<ContentDatabase> patch)
+        {
+            FidRuns runs = new FidRuns();
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                int id;
+                BattleResult r = G123KitRun(heroId, talent, stageId, seed, patch, out id);
+                if (r == null || id < 0) return null;
+                runs.Results.Add(r);
+                runs.Subjects.Add(id);
+                for (int i = 0; i < r.Events.Count; i++)
+                {
+                    BattleEvent e = r.Events[i];
+                    if (e.SourceId == id && (e.Type == BattleEventType.Damage || e.Type == BattleEventType.Heal
+                                             || e.Type == BattleEventType.ShieldGain))
+                        runs.Output += e.Value;
+                }
+            }
+            return runs;
+        }
+
+        /// <summary>The window of the nth action of `type` by `id`: from that event to the next
+        /// boundary FidBoundary names. {start, end}, or null.</summary>
+        private static int[] G123Window(BattleResult r, int id, BattleEventType type, int nth)
+        {
+            int seen = 0;
+            for (int i = 0; i < r.Events.Count; i++)
+            {
+                if (r.Events[i].Type != type || r.Events[i].SourceId != id) continue;
+                if (seen++ != nth) continue;
+                int end = i + 1;
+                while (end < r.Events.Count && !FidBoundary(r.Events[end])) end++;
+                return new int[] { i, end };
+            }
+            return null;
+        }
+
+        /// <summary>{bodies the hero stripped, Resolve stacks gained, the hero's own Energy
+        /// change, enemies whose Energy moved} inside a window.</summary>
+        private static int[] G123Read(BattleResult r, int id, int[] w)
+        {
+            int[] n = new int[4];
+            if (w == null) return n;
+            List<int> bodies = new List<int>();
+            int energyBefore = 0;
+            for (int i = 0; i < w[0]; i++)
+                if (r.Events[i].Type == BattleEventType.EnergyChanged && r.Events[i].TargetId == id) energyBefore = r.Events[i].Value;
+            int energyAfter = energyBefore;
+            for (int i = w[0]; i < w[1]; i++)
+            {
+                BattleEvent e = r.Events[i];
+                if (e.Type == BattleEventType.StatusExpired && e.SourceId == id && e.TargetId != id && !bodies.Contains(e.TargetId))
+                    bodies.Add(e.TargetId);
+                if (e.Type == BattleEventType.StatusApplied && e.TargetId == id && e.Status == StatusKind.Resolve) n[1]++;
+                if (e.Type == BattleEventType.EnergyChanged && e.TargetId == id) energyAfter = e.Value;
+                if (e.Type == BattleEventType.EnergyChanged && e.TargetId != id) n[3]++;
+            }
+            n[0] = bodies.Count;
+            n[2] = energyAfter - energyBefore;
+            return n;
+        }
+
+        /// <summary>The values of the hero's Damage events in a window, in order.</summary>
+        private static List<int> G123Blows(BattleResult r, int id, int[] w)
+        {
+            List<int> blows = new List<int>();
+            if (w == null) return blows;
+            for (int i = w[0]; i < w[1]; i++)
+                if (r.Events[i].Type == BattleEventType.Damage && r.Events[i].SourceId == id) blows.Add(r.Events[i].Value);
+            return blows;
+        }
+
+        private static string G123Strip(bool perBody, string payout)
+        {
+            return @"{ ""kind"":""Dispel"", ""target"":""AllEnemies"", ""hits"":1 }, " + payout.Replace("$PB", perBody ? "true" : "false");
+        }
+
+        private static void CheckEngineG123(ContentDatabase live)
+        {
+            CheckG123Primitives();
+            CheckG123Kits(live);
+            CheckCaldusBudgetSpend();
+        }
+
+        private static void CheckG123Primitives()
+        {
+            int id;
+
+            // ---- G1: one payout per body the previous effect changed -----------------------
+            string rubble = @"{ ""kind"":""GainResolve"", ""target"":""Self"", ""maxStacks"":9, ""duration"":9, ""perBodyChanged"":$PB }";
+            BattleResult r3 = G123Run(G123Strip(true, rubble), "", 9999, 0f, "g_buff3", 0, out id);
+            int[] three = r3 == null ? null : G123Read(r3, id, G123Window(r3, id, BattleEventType.BasicAttack, 0));
+            BattleResult r0 = G123Run(G123Strip(true, rubble), "", 9999, 0f, "g_plain3", 0, out id);
+            int[] zero = r0 == null ? null : G123Read(r0, id, G123Window(r0, id, BattleEventType.BasicAttack, 0));
+            BattleResult rOff = G123Run(G123Strip(false, rubble), "", 9999, 0f, "g_plain3", 0, out id);
+            int[] off = rOff == null ? null : G123Read(rOff, id, G123Window(rOff, id, BattleEventType.BasicAttack, 0));
+            if (three == null || zero == null || off == null) { Check(false, "G1 rooms built"); }
+            else
+            {
+                Check(three[0] == 3 && three[1] == 3,
+                      "G1 perBodyChanged: a Dispel that stripped " + three[0] + " bodies pays " + three[1] + " Resolve (one per body)");
+                Check(zero[0] == 0 && zero[1] == 0,
+                      "G1 zero case: a Dispel that stripped " + zero[0] + " bodies pays " + zero[1] + " Resolve (0 removed pays 0)");
+                Check(off[1] == 1,
+                      "G1 rollback: with perBodyChanged off the same empty Dispel pays " + off[1] + " Resolve, as it always did");
+            }
+
+            string energy = @"{ ""kind"":""EnergyGain"", ""target"":""Self"", ""flat"":12, ""perBodyChanged"":$PB }";
+            BattleResult e3 = G123Run(G123Strip(true, energy), "", 9999, 0f, "g_buff3", 0, out id);
+            int[] eThree = e3 == null ? null : G123Read(e3, id, G123Window(e3, id, BattleEventType.BasicAttack, 0));
+            BattleResult e0 = G123Run(G123Strip(true, energy), "", 9999, 0f, "g_plain3", 0, out id);
+            int[] eZero = e0 == null ? null : G123Read(e0, id, G123Window(e0, id, BattleEventType.BasicAttack, 0));
+            BattleResult eOff = G123Run(G123Strip(false, energy), "", 9999, 0f, "g_buff3", 0, out id);
+            int[] eFlat = eOff == null ? null : G123Read(eOff, id, G123Window(eOff, id, BattleEventType.BasicAttack, 0));
+            if (eThree == null || eZero == null || eFlat == null) { Check(false, "G1 Energy rooms built"); }
+            else
+            {
+                Check(eThree[0] == 3 && eThree[2] == 36,
+                      "G1 perBodyChanged on EnergyGain: 12 Energy a body, " + eThree[2] + " for " + eThree[0] + " bodies stripped");
+                Check(eZero[2] == 0,
+                      "G1 zero case on EnergyGain: nothing stripped pays " + eZero[2] + " Energy");
+                Check(eFlat[2] == 12,
+                      "G1 rollback on EnergyGain: flag off pays the flat " + eFlat[2] + " whatever it stripped");
+            }
+
+            // ---- G2: an inversion recorded as a removal ------------------------------------
+            string drain = @"{ ""kind"":""EnergyGain"", ""target"":""AllEnemies"", ""flat"":-10, ""condition"":""SubjectLostStatusThisFiring"", ""conditionOn"":""Target"" }";
+            string invertOn = @"{ ""kind"":""InvertStatus"", ""target"":""AllEnemies"", ""hits"":1, ""recordsRemoval"":true }, " + drain;
+            string invertOff = @"{ ""kind"":""InvertStatus"", ""target"":""AllEnemies"", ""hits"":1 }, " + drain;
+            BattleResult i3 = G123Run(invertOn, "", 9999, 0f, "g_buff3", 0, out id);
+            int[] iThree = i3 == null ? null : G123Read(i3, id, G123Window(i3, id, BattleEventType.BasicAttack, 0));
+            BattleResult i0 = G123Run(invertOn, "", 9999, 0f, "g_plain3", 0, out id);
+            int[] iZero = i0 == null ? null : G123Read(i0, id, G123Window(i0, id, BattleEventType.BasicAttack, 0));
+            BattleResult iOff = G123Run(invertOff, "", 9999, 0f, "g_buff3", 0, out id);
+            int[] iFlagOff = iOff == null ? null : G123Read(iOff, id, G123Window(iOff, id, BattleEventType.BasicAttack, 0));
+            if (iThree == null || iZero == null || iFlagOff == null) { Check(false, "G2 rooms built"); }
+            else
+            {
+                Check(iThree[0] == 3 && iThree[3] == 3,
+                      "G2 recordsRemoval: " + iThree[0] + " buffs inverted, " + iThree[3] + " of those bodies drained by a gate that asks whether they lost a status");
+                Check(iZero[3] == 0,
+                      "G2 zero case: nothing to invert, " + iZero[3] + " bodies drained (nothing inverted drains nothing)");
+                Check(iFlagOff[0] == 3 && iFlagOff[3] == 0,
+                      "G2 rollback: with recordsRemoval off the same " + iFlagOff[0] + " inversions are invisible to the gate, " + iFlagOff[3] + " drained");
+            }
+
+            // ---- G3: a charge spent by the blow that reads it, and a crit-only scope -------
+            string twoBlows = @"{ ""kind"":""Damage"", ""target"":""FrontEnemy"", ""power"":1 }, { ""kind"":""Damage"", ""target"":""FrontEnemy"", ""power"":1 }";
+            string fracture = @"{ ""kind"":""ApplyStatus"", ""target"":""FrontEnemy"", ""status"":""DamageTakenUp"", ""magnitude"":0.5, ""duration"":9, ""chance"":1, ""bypassResist"":true, ""charges"":1, ""damageTakenCritOnly"":true }, ";
+            string fractureOld = @"{ ""kind"":""ApplyStatus"", ""target"":""FrontEnemy"", ""status"":""DamageTakenUp"", ""magnitude"":0.5, ""duration"":9, ""chance"":1, ""bypassResist"":true }, ";
+            BattleResult cCrit = G123Run(fracture + twoBlows, "", 9999, 1f, "g_plain1", 0, out id);
+            List<int> crit = cCrit == null ? null : G123Blows(cCrit, id, G123Window(cCrit, id, BattleEventType.BasicAttack, 0));
+            BattleResult cPlain = G123Run(fracture + twoBlows, "", 9999, 0f, "g_plain1", 0, out id);
+            List<int> plain = cPlain == null ? null : G123Blows(cPlain, id, G123Window(cPlain, id, BattleEventType.BasicAttack, 0));
+            BattleResult cOld = G123Run(fractureOld + twoBlows, "", 9999, 0f, "g_plain1", 0, out id);
+            List<int> old = cOld == null ? null : G123Blows(cOld, id, G123Window(cOld, id, BattleEventType.BasicAttack, 0));
+            if (crit == null || plain == null || old == null || crit.Count != 2 || plain.Count != 2 || old.Count != 2)
+                Check(false, "G3 crit-only rooms built");
+            else
+            {
+                Check(crit[0] > crit[1] && Math.Abs(crit[0] - (int)Math.Round(crit[1] * 1.5)) <= 1,
+                      "G3 charge on a crit-only DamageTakenUp: two critical blows read " + crit[0] + " then " + crit[1] + " (the first spends it)");
+                Check(plain[0] == plain[1] && plain[0] == crit[1],
+                      "G3 crit-only scope: two ordinary blows read " + plain[0] + " and " + plain[1] + ", the entry answers neither and stays");
+                Check(old[0] == old[1] && old[0] > plain[0],
+                      "G3 rollback: with no charge and no scope both ordinary blows read " + old[0] + " and " + old[1]);
+            }
+
+            string critUp = @"{ ""kind"":""ApplyStatus"", ""target"":""Self"", ""status"":""CritDamageUp"", ""magnitude"":0.5, ""duration"":9, ""chance"":1, ""charges"":1 }, ";
+            string critUpOld = @"{ ""kind"":""ApplyStatus"", ""target"":""Self"", ""status"":""CritDamageUp"", ""magnitude"":0.5, ""duration"":9, ""chance"":1 }, ";
+            BattleResult kNew = G123Run(critUp + twoBlows, "", 9999, 1f, "g_plain1", 0, out id);
+            List<int> kn = kNew == null ? null : G123Blows(kNew, id, G123Window(kNew, id, BattleEventType.BasicAttack, 0));
+            BattleResult kOld = G123Run(critUpOld + twoBlows, "", 9999, 1f, "g_plain1", 0, out id);
+            List<int> ko = kOld == null ? null : G123Blows(kOld, id, G123Window(kOld, id, BattleEventType.BasicAttack, 0));
+            if (kn == null || ko == null || kn.Count != 2 || ko.Count != 2) Check(false, "G3 CritDamageUp rooms built");
+            else
+            {
+                Check(kn[0] > kn[1] && kn[0] == ko[0],
+                      "G3 charge on CritDamageUp: the first blow reads " + kn[0] + ", the second " + kn[1] + " (the first attack spends it)");
+                Check(ko[0] == ko[1],
+                      "G3 rollback on CritDamageUp: with no charge both blows read " + ko[0] + " and " + ko[1]);
+            }
+
+            // The skill scope with a charge, which is Delivered's shape: two basic blows do not
+            // read it and do not spend it, the first blow of the next active does.
+            string delivered = @"{ ""kind"":""ApplyStatus"", ""target"":""FrontEnemy"", ""status"":""DamageTakenUp"", ""magnitude"":0.5, ""duration"":9, ""chance"":1, ""bypassResist"":true, ""charges"":1, ""damageTakenSkillOnly"":true }, ";
+            BattleResult sk = G123Run(delivered + twoBlows, twoBlows, 100, 0f, "g_plain1", 100, out id);
+            List<int> skB = sk == null ? null : G123Blows(sk, id, G123Window(sk, id, BattleEventType.BasicAttack, 0));
+            List<int> skA = sk == null ? null : G123Blows(sk, id, G123Window(sk, id, BattleEventType.AbilityCast, 0));
+            if (skB == null || skA == null || skB.Count != 2 || skA.Count != 2) Check(false, "G3 skill-scope room built");
+            else
+                Check(skB[0] == skB[1] && skA[0] > skA[1] && skA[1] == skB[0],
+                      "G3 charge on a skill-only DamageTakenUp: basic blows " + skB[0] + " and " + skB[1] + ", then the active's "
+                      + skA[0] + " spends it and its second blow reads " + skA[1]);
+        }
+
+        // ---- the seven kits, as they ship ------------------------------------------------
+
+        private static EffectDef G123Find(List<EffectDef> effects, EffectKind kind, StatusKind status)
+        {
+            if (effects == null) return null;
+            for (int i = 0; i < effects.Count; i++)
+                if (effects[i].Kind == kind && (status == StatusKind.None || effects[i].Status == status)) return effects[i];
+            return null;
+        }
+
+        /// <summary>Per cast of the subject's Active: {casts, casts whose payout matched the
+        /// bodies, casts that changed nobody, payout on those, total bodies, total payout}.
+        /// `resolve` reads Resolve stacks, otherwise the subject's Energy; `per` is the payout a
+        /// body; `markOnly` counts only bodies a Mark came off.</summary>
+        private static int[] G123CastPay(FidRuns runs, bool resolve, int per, bool markOnly, int cap)
+        {
+            int[] n = new int[6];
+            for (int r = 0; r < runs.Results.Count; r++)
+            {
+                BattleResult res = runs.Results[r];
+                int id = runs.Subjects[r];
+                int energy = 0;
+                for (int k = 0; k < res.Events.Count; k++)
+                {
+                    BattleEvent e = res.Events[k];
+                    if (e.Type == BattleEventType.EnergyChanged && e.TargetId == id) energy = e.Value;
+                    if (e.Type != BattleEventType.AbilityCast || e.SourceId != id) continue;
+                    n[0]++;
+                    List<int> bodies = new List<int>();
+                    int pay = 0, last = energy;
+                    for (int m = k + 1; m < res.Events.Count && !FidBoundary(res.Events[m]); m++)
+                    {
+                        BattleEvent x = res.Events[m];
+                        if (x.Type == BattleEventType.StatusExpired && x.SourceId == id && x.TargetId != id
+                            && (markOnly ? x.Status == StatusKind.Mark : !StatusInfo.IsHarmful(x.Status))
+                            && !bodies.Contains(x.TargetId)) bodies.Add(x.TargetId);
+                        if (resolve && x.Type == BattleEventType.StatusApplied && x.TargetId == id && x.Status == StatusKind.Resolve) pay++;
+                        if (!resolve && x.Type == BattleEventType.EnergyChanged && x.TargetId == id)
+                        {
+                            if (x.Value > last) pay += x.Value - last;
+                            last = x.Value;
+                        }
+                    }
+                    int want = bodies.Count * per;
+                    if (pay == want || (cap > 0 && pay < want && pay <= cap)) n[1]++;
+                    if (bodies.Count == 0) { n[2]++; n[3] += pay; }
+                    n[4] += bodies.Count;
+                    n[5] += pay;
+                }
+            }
+            return n;
+        }
+
+        /// <summary>Open Circuit: {firings, firings that moved a debuff, Energy paid on firings
+        /// that moved one, Energy paid on firings that moved none}.</summary>
+        private static int[] LinnetCircuit(FidRuns runs)
+        {
+            int[] n = new int[4];
+            for (int r = 0; r < runs.Results.Count; r++)
+            {
+                BattleResult res = runs.Results[r];
+                int id = runs.Subjects[r];
+                int energy = 0;
+                for (int k = 0; k < res.Events.Count; k++)
+                {
+                    BattleEvent e = res.Events[k];
+                    if (e.Type == BattleEventType.EnergyChanged && e.TargetId == id) energy = e.Value;
+                    if (e.Type != BattleEventType.PassiveTrigger || e.AbilityId != "linnet_open_circuit") continue;
+                    n[0]++;
+                    bool moved = false;
+                    int pay = 0, last = energy;
+                    for (int m = k + 1; m < res.Events.Count && !FidBoundary(res.Events[m]); m++)
+                    {
+                        BattleEvent x = res.Events[m];
+                        if (x.Type == BattleEventType.StatusSpread && !FidIsPlayer(res, x.TargetId)) moved = true;
+                        if (x.Type == BattleEventType.EnergyChanged && x.TargetId == id)
+                        {
+                            if (x.Value > last) pay += x.Value - last;
+                            last = x.Value;
+                        }
+                    }
+                    if (moved) { n[1]++; n[2] += pay; } else n[3] += pay;
+                }
+            }
+            return n;
+        }
+
+        /// <summary>Useful Scar: {firings, Defense Up grants, grants to an ally the cast moved
+        /// no debuff off, firings after a cast that moved nothing, grants on those}.</summary>
+        private static int[] OswinScar(FidRuns runs)
+        {
+            int[] n = new int[5];
+            for (int r = 0; r < runs.Results.Count; r++)
+            {
+                BattleResult res = runs.Results[r];
+                int id = runs.Subjects[r];
+                List<int> movedOff = new List<int>();
+                for (int k = 0; k < res.Events.Count; k++)
+                {
+                    BattleEvent e = res.Events[k];
+                    if (e.Type == BattleEventType.AbilityCast && e.SourceId == id) movedOff.Clear();
+                    if (e.Type == BattleEventType.StatusSpread && FidIsPlayer(res, e.SourceId) && !movedOff.Contains(e.SourceId))
+                        movedOff.Add(e.SourceId);
+                    if (e.Type != BattleEventType.PassiveTrigger || e.AbilityId != "oswin_useful_scar") continue;
+                    n[0]++;
+                    int grants = 0;
+                    for (int m = k + 1; m < res.Events.Count && !FidBoundary(res.Events[m]); m++)
+                    {
+                        BattleEvent x = res.Events[m];
+                        if (x.Type != BattleEventType.StatusApplied || x.Status != StatusKind.DefenseUp || x.SourceId != id) continue;
+                        grants++;
+                        if (!movedOff.Contains(x.TargetId)) n[2]++;
+                    }
+                    n[1] += grants;
+                    if (movedOff.Count == 0) { n[3]++; n[4] += grants; }
+                }
+            }
+            return n;
+        }
+
+        /// <summary>Fresh Trail and Fracture: {blows the subject's CritDamageUp was spent by,
+        /// blows that landed while one was still held}.</summary>
+        private static int[] HaleTrailSpent(FidRuns runs)
+        {
+            int[] n = new int[2];
+            for (int r = 0; r < runs.Results.Count; r++)
+            {
+                BattleResult res = runs.Results[r];
+                int id = runs.Subjects[r];
+                bool held = false;
+                for (int k = 0; k < res.Events.Count; k++)
+                {
+                    BattleEvent e = res.Events[k];
+                    if (e.TargetId == id && e.Status == StatusKind.CritDamageUp)
+                    {
+                        if (e.Type == BattleEventType.StatusApplied) held = true;
+                        if (e.Type == BattleEventType.StatusExpired)
+                        {
+                            held = false;
+                            if (k + 1 < res.Events.Count && res.Events[k + 1].Type == BattleEventType.Damage
+                                && res.Events[k + 1].SourceId == id) n[0]++;
+                        }
+                    }
+                    if (e.Type == BattleEventType.Damage && e.SourceId == id && held) n[1]++;
+                    if (e.Type == BattleEventType.Death && e.TargetId == id) held = false;
+                }
+            }
+            return n;
+        }
+
+        /// <summary>Fracture: {entries spent by a blow, of those spent by a non-critical blow}.
+        /// A spend is the StatusExpired the blow writes just before its own Damage event.</summary>
+        private static int[] AsterFractureSpent(FidRuns runs)
+        {
+            int[] n = new int[2];
+            for (int r = 0; r < runs.Results.Count; r++)
+            {
+                List<BattleEvent> ev = runs.Results[r].Events;
+                for (int k = 0; k + 1 < ev.Count; k++)
+                {
+                    BattleEvent e = ev[k];
+                    if (e.Type != BattleEventType.StatusExpired || e.Status != StatusKind.DamageTakenUp) continue;
+                    BattleEvent next = ev[k + 1];
+                    if (next.Type != BattleEventType.Damage || next.TargetId != e.TargetId) continue;
+                    n[0]++;
+                    if (!next.Critical) n[1]++;
+                }
+            }
+            return n;
+        }
+
+        private static void CheckG123Kits(ContentDatabase live)
+        {
+            // Kael, Take Down the Wall: one Rubble for each effect removed, up to 4.
+            //
+            // THE KIT IS PROVED AS IT READS, WIRED OR NOT. Kael is a starter and the pinned
+            // instrument line's tank, so wiring G1 into the shipped kit moves every stage
+            // fingerprint his starting line fights and lowers three stages' CEIL under their band.
+            // That is a balance decision for the owner, so the shipped kit may hold the flag back;
+            // the patch below sets it on the copy these rooms fight either way, which proves the
+            // engine carries the sentence, and the note says which way the shipped kit stands.
+            Action<ContentDatabase> kaelWired = delegate(ContentDatabase db)
+            {
+                HeroDef kd = db.GetHero("kael_the_unyielding");
+                if (kd == null || kd.Active == null) return;
+                for (int e = 0; e < kd.Active.Effects.Count; e++)
+                    if (kd.Active.Effects[e].Kind == EffectKind.GainResolve) kd.Active.Effects[e].PerBodyChanged = true;
+            };
+            HeroDef shippedKael = live.GetHero("kael_the_unyielding");
+            bool kaelShipsG1 = false;
+            if (shippedKael != null && shippedKael.Active != null)
+                for (int e = 0; e < shippedKael.Active.Effects.Count; e++)
+                    if (shippedKael.Active.Effects[e].Kind == EffectKind.GainResolve && shippedKael.Active.Effects[e].PerBodyChanged)
+                        kaelShipsG1 = true;
+            Line("  [note] Kael's shipped Take Down the Wall " + (kaelShipsG1
+                 ? "carries perBodyChanged: one Rubble per effect removed, as the text says"
+                 : "holds perBodyChanged back: one Rubble a cast, the approximation, until the owner takes the balance move"));
+            FidRuns kael = G123KitRuns("kael_the_unyielding", 0, "g_kit_buff", kaelWired);
+            FidRuns kaelBare = G123KitRuns("kael_the_unyielding", 0, "g_kit_plain", kaelWired);
+            if (kael == null || kaelBare == null) Check(false, "Kael G123 rooms built");
+            else
+            {
+                int[] k = G123CastPay(kael, true, 1, false, 4);
+                Check(k[0] > 0 && k[1] == k[0] && k[3] == 0 && k[5] > 0,
+                      "Kael, Take Down the Wall (G1): " + k[0] + " casts stripped " + k[4] + " bodies and paid " + k[5]
+                      + " Rubble, every cast one a body up to the cap; " + k[2] + " cast(s) stripped nothing and paid " + k[3]);
+                int[] kb = G123CastPay(kaelBare, true, 1, false, 4);
+                Check(kb[2] > 0 && kb[3] == 0,
+                      "Kael, Take Down the Wall (G1 zero case): against enemies with no buff " + kb[2]
+                      + " casts stripped nothing and paid " + kb[3] + " Rubble");
+            }
+
+            // Quin, Return to Sender: 12 Energy per Delivered target.
+            FidRuns quin = G123KitRuns("quin_the_sealed_dispatch", 0, "g_kit_plain", null);
+            if (quin == null) Check(false, "Quin G123 room built");
+            else
+            {
+                int[] q = G123CastPay(quin, false, 12, true, 0);
+                Check(q[0] > 0 && q[1] == q[0] && q[3] == 0 && q[5] > 0,
+                      "Quin, Return to Sender (G1): " + q[0] + " casts took Delivered off " + q[4] + " bodies and paid " + q[5]
+                      + " Energy, 12 a body; " + q[2] + " cast(s) found nobody Delivered and paid " + q[3]);
+            }
+            // The zero case: Stamped Parcel patched to deliver nothing, so no cast finds a body.
+            FidRuns quinBare = G123KitRuns("quin_the_sealed_dispatch", 0, "g_kit_plain", delegate(ContentDatabase db)
+            {
+                HeroDef qd = db.GetHero("quin_the_sealed_dispatch");
+                if (qd != null && qd.BasicAttack.Effects.Count > 1) qd.BasicAttack.Effects.RemoveRange(1, qd.BasicAttack.Effects.Count - 1);
+            });
+            if (quinBare == null) Check(false, "Quin G123 zero room built");
+            else
+            {
+                int[] qb = G123CastPay(quinBare, false, 12, true, 0);
+                Check(qb[2] > 0 && qb[3] == 0,
+                      "Quin, Return to Sender (G1 zero case): with nobody Delivered " + qb[2] + " casts paid " + qb[3] + " Energy");
+            }
+            HeroDef quinDef = live.GetHero("quin_the_sealed_dispatch");
+            EffectDef delivered = quinDef == null ? null : G123Find(quinDef.BasicAttack.Effects, EffectKind.ApplyStatus, StatusKind.DamageTakenUp);
+            Check(delivered != null && delivered.Charges == 1 && delivered.DamageTakenSkillOnly,
+                  "Quin, Delivered (G3): the skill-only 8% carries one charge, so the next active hit spends it");
+
+            // Siofra, Prediction Cost: only a basic that inverted a buff drains, once per round.
+            FidRuns siofra = G123KitRuns("siofra_the_turncoat_oracle", 0, "g_kit_buff", null);
+            FidRuns siofraSweep = FidRun("siofra_the_turncoat_oracle", 0, null, null);
+            if (siofra == null || siofraSweep == null) Check(false, "Siofra G123 rooms built");
+            else
+            {
+                int fires, empty, sFires, sEmpty;
+                SiofraDrains(siofra, "siofra_prediction_cost", out fires, out empty);
+                SiofraDrains(siofraSweep, "siofra_prediction_cost", out sFires, out sEmpty);
+                Check(fires > 0 && empty == 0 && sEmpty == 0,
+                      "Siofra, Prediction Cost (G2): against buffed enemies " + fires + " drains, " + empty
+                      + " after a basic that inverted nothing; in the sweep " + sFires + " drains, " + sEmpty + " of them empty");
+            }
+
+            // Oswin, Useful Scar: allies who lose a debuff to Oswin gain the Defense.
+            FidRuns oswin = G123KitRuns("oswin_the_refit_surgeon", 0, "g_kit_debuff", null);
+            if (oswin == null) Check(false, "Oswin G123 room built");
+            else
+            {
+                int[] o = OswinScar(oswin);
+                Check(o[0] > 0 && o[1] > 0 && o[2] == 0 && o[4] == 0,
+                      "Oswin, Useful Scar (G2): " + o[0] + " firings gave " + o[1] + " Defense Up, " + o[2]
+                      + " of them to an ally the cast moved no debuff off; " + o[3] + " firing(s) after a cast that moved nothing gave " + o[4]);
+            }
+
+            // Linnet, Open Circuit: the Energy only when Crossed Line redirects a debuff.
+            FidRuns linnet = G123KitRuns("linnet_the_misdialed", 0, "g_kit_selfdown", null);
+            if (linnet == null) Check(false, "Linnet G123 room built");
+            else
+            {
+                int[] l = LinnetCircuit(linnet);
+                // Paid never more than 10 a firing that moved a debuff (less only at the Energy
+                // ceiling), and nothing on a firing that moved none.
+                Check(l[1] > 0 && l[2] > 0 && l[2] <= 10 * l[1] && l[3] == 0,
+                      "Linnet, Open Circuit (G1 over a move): " + l[0] + " firings, " + l[1] + " moved a debuff and paid "
+                      + l[2] + " Energy; the " + (l[0] - l[1]) + " that moved nothing paid " + l[3]);
+            }
+
+            // Aster, Fracture: the next critical hit, once.
+            HeroDef aster = live.GetHero("aster_the_glassblower");
+            EffectDef fb = aster == null ? null : G123Find(aster.BasicAttack.Effects, EffectKind.ApplyStatus, StatusKind.DamageTakenUp);
+            EffectDef fa = aster == null ? null : G123Find(aster.Active.Effects, EffectKind.ApplyStatus, StatusKind.DamageTakenUp);
+            Check(fb != null && fa != null && fb.Charges == 1 && fa.Charges == 1 && fb.DamageTakenCritOnly && fa.DamageTakenCritOnly,
+                  "Aster, Fracture (G3): both Fracture entries are crit-only and carry one charge");
+            FidRuns asterRuns = FidRun("aster_the_glassblower", 0, null, null);
+            if (asterRuns == null) Check(false, "Aster sweep built");
+            else
+            {
+                int[] a = AsterFractureSpent(asterRuns);
+                Check(a[1] == 0,
+                      "Aster, Fracture (G3): " + a[0] + " Fracture(s) spent by a blow in the sweep, " + a[1] + " of them by a blow that was not critical");
+            }
+
+            // Hale, Fresh Trail: the first attack, not the whole turn.
+            FidRuns hale = FidRun("hale_the_relentless_hunter", 1, null, null);
+            if (hale == null) Check(false, "Hale sweep built");
+            else
+            {
+                int[] h = HaleTrailSpent(hale);
+                Check(h[0] > 0 && h[1] == 0,
+                      "Hale, Fresh Trail (G3): " + h[0] + " grants spent by the blow that read them, " + h[1]
+                      + " blows landed while one was still held");
+            }
+        }
+
+        // ---- Caldus: does a counter the per-target budget refuses still spend its Resolve? ----
+
+        /// <summary>Defined Duty against an enemy that strikes him twice a turn: {firings,
+        /// counterattacks, Resolve spent, firings that spent Resolve and struck nobody}.</summary>
+        private static int[] CaldusDoubleStrike(Action<ContentDatabase> patch)
+        {
+            int[] n = new int[4];
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                int id;
+                BattleResult r = G123KitRun("caldus_the_appointed_guard", 0, "g_kit_double", seed, patch, out id);
+                if (r == null || id < 0) return null;
+                List<BattleEvent> ev = r.Events;
+                for (int k = 0; k < ev.Count; k++)
+                {
+                    if (ev[k].Type != BattleEventType.PassiveTrigger || ev[k].AbilityId != "caldus_defined_duty") continue;
+                    n[0]++;
+                    int blows = 0, spent = 0;
+                    for (int m = k + 1; m < ev.Count && !FidBoundary(ev[m]); m++)
+                    {
+                        if (ev[m].Type == BattleEventType.Damage && ev[m].SourceId == id) blows++;
+                        if (ev[m].Type == BattleEventType.StatusExpired && ev[m].TargetId == id && ev[m].Status == StatusKind.Resolve) spent++;
+                    }
+                    n[1] += blows;
+                    n[2] += spent;
+                    if (spent > 0 && blows == 0) n[3]++;
+                }
+            }
+            return n;
+        }
+
+        private static void CheckCaldusBudgetSpend()
+        {
+            int[] n = CaldusDoubleStrike(null);
+            if (n == null) { Check(false, "Caldus double-strike room built"); return; }
+            Check(n[1] > 0 && n[3] == 0,
+                  "Caldus, Defined Duty: against a Declared Target that strikes twice a turn, " + n[0] + " firings, "
+                  + n[1] + " counterattacks, " + n[2] + " Resolve spent, " + n[3]
+                  + " firing(s) the per-target budget refused that still spent a Resolve");
         }
 
         private static void CheckDispelTakesTriggerRule()

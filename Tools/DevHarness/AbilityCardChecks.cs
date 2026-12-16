@@ -168,6 +168,10 @@ namespace Emberfall.DevHarness
             probe.Condition = EffectCondition.None;
             probe.Condition2 = EffectCondition.None;
             probe.Condition3 = EffectCondition.None;
+            // A per-body effect (G1) pays its authored amount once for each body the effect before
+            // it changed, and the card prints that per-body amount. The probe holds the effect
+            // alone, so there is no effect before it: read for one body, which is what the card says.
+            probe.PerBodyChanged = false;
             probe.Chance = 1f;
             probe.BypassResist = true;
             probe.Target = TargetMode.FrontEnemy;

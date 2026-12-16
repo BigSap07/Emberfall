@@ -228,7 +228,8 @@
               "target": "Self",
               "status": "CritDamageUp",
               "magnitude": 0.2,
-              "duration": 1
+              "duration": 1,
+              "charges": 1
             }
           ],
           "description": "At the start of each of his turns, Hale gains Crit Damage Up."
@@ -2285,7 +2286,9 @@
             "chance": 1,
             "duration": 2,
             "magnitude": 0.15,
-            "status": "DamageTakenUp"
+            "status": "DamageTakenUp",
+            "charges": 1,
+            "damageTakenCritOnly": true
           }
         ]
       },
@@ -2315,7 +2318,9 @@
             "chance": 1,
             "duration": 1,
             "magnitude": 0.15,
-            "status": "DamageTakenUp"
+            "status": "DamageTakenUp",
+            "charges": 1,
+            "damageTakenCritOnly": true
           }
         ]
       },
@@ -2398,7 +2403,8 @@
             "duration": 2,
             "magnitude": 0.08,
             "status": "DamageTakenUp",
-            "damageTakenSkillOnly": true
+            "damageTakenSkillOnly": true,
+            "charges": 1
           }
         ]
       },
@@ -2416,11 +2422,6 @@
             "power": 4.54
           },
           {
-            "kind": "EnergyGain",
-            "target": "Self",
-            "flat": 12
-          },
-          {
             "kind": "RemoveStatus",
             "target": "AllEnemies",
             "condition": "HasMyMark",
@@ -2435,6 +2436,12 @@
             "conditionOn": "Target",
             "hits": 1,
             "status": "Mark"
+          },
+          {
+            "kind": "EnergyGain",
+            "target": "Self",
+            "flat": 12,
+            "perBodyChanged": true
           }
         ]
       },
@@ -4903,7 +4910,8 @@
             "kind": "InvertStatus",
             "target": "LastTarget",
             "hits": 1,
-            "invertDuration": 2
+            "invertDuration": 2,
+            "recordsRemoval": true
           }
         ]
       },
@@ -4921,7 +4929,8 @@
           {
             "kind": "InvertStatus",
             "target": "AllEnemies",
-            "hits": 1
+            "hits": 1,
+            "recordsRemoval": true
           }
         ]
       },
@@ -4932,11 +4941,14 @@
         "trigger": "AfterBasicAttack",
         "oncePerBattle": false,
         "limit": "OncePerRound",
+        "chargeOnLanding": true,
         "effects": [
           {
             "kind": "EnergyGain",
             "target": "LastTarget",
-            "flat": -10
+            "flat": -10,
+            "condition": "SubjectLostStatusThisFiring",
+            "conditionOn": "Target"
           }
         ]
       },
@@ -4951,7 +4963,9 @@
             {
               "kind": "EnergyGain",
               "target": "AllEnemies",
-              "flat": -10
+              "flat": -10,
+              "condition": "SubjectLostStatusThisFiring",
+              "conditionOn": "Target"
             }
           ]
         }
@@ -5354,7 +5368,8 @@
           {
             "kind": "EnergyGain",
             "target": "Self",
-            "flat": 10
+            "flat": 10,
+            "perBodyChanged": true
           }
         ]
       }
@@ -5430,7 +5445,8 @@
             "target": "AllAllies",
             "hits": 1,
             "moveDuration": 2,
-            "secondaryTarget": "HighestHpEnemy"
+            "secondaryTarget": "HighestHpEnemy",
+            "recordsRemoval": true
           }
         ]
       },
@@ -5447,7 +5463,9 @@
             "chance": 1,
             "duration": 2,
             "magnitude": 0.08,
-            "status": "DefenseUp"
+            "status": "DefenseUp",
+            "condition": "SubjectLostStatusThisFiring",
+            "conditionOn": "Target"
           }
         ]
       }

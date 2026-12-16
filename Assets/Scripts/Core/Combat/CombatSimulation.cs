@@ -2992,6 +2992,13 @@ namespace Emberfall.Core.Combat
                 CombatUnit prevSwapDelayed = _swapDelayed;
                 _swapAdvanced = null;
                 _swapDelayed = null;
+                // G1: this ability's own sink, never the outer one's. Saved here and restored on
+                // both ways out, so a passive the outer effect wakes cannot add to its count.
+                List<int> prevChangedSink = _changedSink;
+                _changedSink = null;
+                // How many bodies the previous effect changed. Counted only for an effect whose
+                // successor sets PerBodyChanged; 0 for the first effect, which has no previous.
+                int changedByPrevious = 0;
                 for (int i = 0; i < ability.Effects.Count; i++)
                 {
                     // No relic reshapes an effect any more. Both legendary relics in the current
@@ -3001,6 +3008,34 @@ namespace Emberfall.Core.Combat
                     // SplitWideDamage, WidenPassiveTrigger) went with the four relics that were
                     // their only users; git has them if a future legendary relic wants one back.
                     EffectDef effect = ability.Effects[i];
+
+                    // G1, PerBodyChanged: paid once for every body the previous effect changed.
+                    // A previous effect that changed nobody means this one does not resolve at
+                    // all, which is the whole of "0 removed pays 0": not a zero-sized payout that
+                    // still emits, nothing. Cloned, never mutated in place, for the reason the
+                    // Resolve scaling below gives. Every effect that does not set the flag skips
+                    // this block on one bool.
+                    if (effect.PerBodyChanged)
+                    {
+                        int bodies = changedByPrevious;
+                        changedByPrevious = 0;
+                        if (bodies <= 0)
+                        {
+                            _changedSink = null;
+                            continue;
+                        }
+                        EffectDef perBody = effect.Clone();
+                        if (effect.Kind == EffectKind.EnergyGain)
+                        {
+                            perBody.Flat = effect.Flat * bodies;
+                            perBody.Power = effect.Power * bodies;
+                        }
+                        else perBody.Hits = effect.Hits * bodies;
+                        effect = perBody;
+                    }
+                    // Listen to this effect only when the next one will ask.
+                    _changedSink = i + 1 < ability.Effects.Count && ability.Effects[i + 1].PerBodyChanged
+                                 ? new List<int>() : null;
 
                     // Resolve scaling, snapshotted once per effect rather than once per target, so
                     // every enemy in an AoE is struck by the same stack count no matter what dies
@@ -3095,7 +3130,6 @@ namespace Emberfall.Core.Combat
                         CombatUnit target = targets[t];
                         if (target == null) continue;
                         if (!ConditionMetHere(effect, caster, target)) continue;
-                        anyTargetPassed = true;
 
                         // A use is SPENT by the effect that read it, not by the round. Without this
                         // StatusUseAvailable would be a condition that is true every time it is
@@ -3187,6 +3221,11 @@ namespace Emberfall.Core.Combat
                             _perTargetAdmitted.Add(target.Id);
                         }
 
+                        // Passed only once the per-target budget has admitted the body: an effect
+                        // the budget refused everywhere did not happen, so it pays no Resolve
+                        // below. It used to be set on the condition alone, and Caldus's Defined
+                        // Duty spent a Resolve on a counter the budget had turned away.
+                        anyTargetPassed = true;
                         _firingLanded = true;
                         // G4: the first body this chosen ability strikes, as the blow found it.
                         // Read before ApplyEffect, so nothing the blow or its passives do is in it.
@@ -3216,6 +3255,7 @@ namespace Emberfall.Core.Combat
                         {
                             _hitIsArea = prevArea;
                             if (depth > 0) { _lastTarget = prevLastTarget; _lastDamageDealt = prevLastDamage; }
+                            _changedSink = prevChangedSink;
                             return;
                         }
                     }
@@ -3275,7 +3315,11 @@ namespace Emberfall.Core.Combat
                             }
                         }
                     }
+
+                    // G1: close this effect's sink and hand its count to the next effect.
+                    if (_changedSink != null) { changedByPrevious = _changedSink.Count; _changedSink = null; }
                 }
+                _changedSink = prevChangedSink;
                 // At depth > 0 (passive-triggered abilities), restore _lastTarget so the outer
                 // ability's chain is not clobbered. At depth 0 (basic / active), leave _lastTarget
                 // set: AfterBasicAttack passives need to see the basic's last target via
@@ -3563,6 +3607,16 @@ namespace Emberfall.Core.Combat
                                 StatusInstance ds = target.Statuses[sk];
                                 if (ds.Kind == StatusKind.DamageTakenUp && ds.SourceId == source.Id)
                                     ds.SkillOnly = true;
+                            }
+
+                        // G3: the crit scope, stamped the same way. False on every entry that does
+                        // not author it, so no existing modifier gains a scope.
+                        if (effect.Status == StatusKind.DamageTakenUp && effect.DamageTakenCritOnly)
+                            for (int co = 0; co < target.Statuses.Count; co++)
+                            {
+                                StatusInstance dc = target.Statuses[co];
+                                if (dc.Kind == StatusKind.DamageTakenUp && dc.SourceId == source.Id)
+                                    dc.CritOnly = true;
                             }
 
                         // PreventExtend on an APPLICATION as well as on a transfer, so the flag
@@ -3923,6 +3977,7 @@ namespace Emberfall.Core.Combat
                             // MoveDuration re-clocks the entry as it lands; 0 keeps its own, which
                             // is every move authored before this one.
                             MoveStatus(target, to, entry, true, effect.MoveDuration);
+                            NoteTakenOff(target, entry.Kind, effect);
                             moved++;
                         }
                         break;
@@ -3944,6 +3999,7 @@ namespace Emberfall.Core.Combat
                             target.Statuses.RemoveAt(i);
                             BattleEvent gone = Emit(BattleEventType.StatusExpired, source.Id, target.Id);
                             gone.Status = entry.Kind;
+                            NoteTakenOff(target, entry.Kind, effect);
 
                             // The flipped entry's clock. Zero - every inversion before this pass -
                             // copies the buff's own RoundsLeft, which makes the same ability last
@@ -4386,6 +4442,7 @@ namespace Emberfall.Core.Combat
                         BattleEvent gone = Emit(BattleEventType.StatusExpired, source.Id, target.Id);
                         gone.Status = moving.Kind;
                         if (moving.Kind == StatusKind.Shield) target.Shield = 0f;
+                        NoteTakenOff(target, moving.Kind, effect);
 
                         // TransferDuration re-clocks the entry as it lands, exactly as MoveDuration
                         // does for MoveBuffs and MoveDebuffs. Zero keeps its own remaining rounds,
@@ -4865,8 +4922,11 @@ namespace Emberfall.Core.Combat
                 // "takes 15% more Skill Damage" actually says. Skill-scoped per entry, read
                 // against the same ability.Kind division step 4 makes, so the two cannot disagree
                 // about what a skill is. Exactly zero when nothing carries the kind.
-                float damageTakenUp = target.DamageTakenUpAgainst(ability.Kind != AbilityKind.BasicAttack);
+                float damageTakenUp = target.DamageTakenUpAgainst(ability.Kind != AbilityKind.BasicAttack, critical);
                 if (damageTakenUp != 0f) raw *= 1f + damageTakenUp;
+                // G3: the charges this blow read are spent by it, now that every modifier has
+                // been read. A blow that missed or was Blocked returned above and spends nothing.
+                SpendHitCharges(source, target, ability.Kind != AbilityKind.BasicAttack, critical);
 
                 // 8. Variance, round, clamp
                 raw *= 1f + _rng.Spread(_cfg.DamageVariance);
@@ -4909,6 +4969,42 @@ namespace Emberfall.Core.Combat
                     _broadcastSourceId = source.Id;
                     TriggerPassive(source, PassiveTrigger.OnCriticalHit, depth);
                     _broadcastSourceId = prevCritSrc;
+                }
+            }
+
+            /// <summary>
+            /// G3 (ENGINE-GAPS group 23): a per-hit charge on a damage modifier, spent by the blow
+            /// that reads it. A CritDamageUp entry on the attacker with Charges is spent by every
+            /// blow that lands, critical or not, since it is "the next attack" that carries it. A
+            /// DamageTakenUp entry on the victim with Charges is spent only by a blow it answered,
+            /// so a skill-only entry survives a Basic Attack and a crit-only one survives an
+            /// ordinary hit. At zero the entry comes off with a StatusExpired.
+            ///
+            /// Charges is zero on every CritDamageUp and DamageTakenUp entry that does not author
+            /// it, and an entry with zero charges is never touched here, so every other battle is
+            /// unchanged.
+            /// </summary>
+            private void SpendHitCharges(CombatUnit source, CombatUnit target, bool isSkill, bool isCrit)
+            {
+                for (int i = source.Statuses.Count - 1; i >= 0; i--)
+                {
+                    StatusInstance up = source.Statuses[i];
+                    if (up.Kind != StatusKind.CritDamageUp || up.Charges <= 0) continue;
+                    up.Charges--;
+                    if (up.Charges > 0) continue;
+                    source.Statuses.RemoveAt(i);
+                    BattleEvent gone = Emit(BattleEventType.StatusExpired, source.Id, source.Id);
+                    gone.Status = StatusKind.CritDamageUp;
+                }
+                for (int i = target.Statuses.Count - 1; i >= 0; i--)
+                {
+                    StatusInstance d = target.Statuses[i];
+                    if (d.Charges <= 0 || !CombatUnit.DamageTakenUpAnswers(d, isSkill, isCrit)) continue;
+                    d.Charges--;
+                    if (d.Charges > 0) continue;
+                    target.Statuses.RemoveAt(i);
+                    BattleEvent gone = Emit(BattleEventType.StatusExpired, source.Id, target.Id);
+                    gone.Status = StatusKind.DamageTakenUp;
                 }
             }
 
@@ -5062,6 +5158,38 @@ namespace Emberfall.Core.Combat
             private void NoteRemovedFrom(CombatUnit target)
             {
                 if (target == null) return;
+                if (!_removedFromThisFiring.Contains(target.Id)) _removedFromThisFiring.Add(target.Id);
+                NoteChanged(target);
+            }
+
+            /// <summary>
+            /// G1 (ENGINE-GAPS group 25): the bodies the effect now resolving has changed, by
+            /// taking a status off them, moving one off them or inverting one on them. Non-null
+            /// only while an effect resolves whose NEXT effect sets EffectDef.PerBodyChanged, and
+            /// set to null at the top of every nested ResolveAbility, so a passive the effect wakes
+            /// adds nothing to it. Read by nothing else, so recording into it changes no battle.
+            /// </summary>
+            private List<int> _changedSink;
+
+            private void NoteChanged(CombatUnit target)
+            {
+                if (_changedSink == null || target == null) return;
+                if (!_changedSink.Contains(target.Id)) _changedSink.Add(target.Id);
+            }
+
+            /// <summary>
+            /// G2 (ENGINE-GAPS group 30): a move, a transfer or an inversion took `kind` off
+            /// `target`. Always a change for G1. Recorded as a removal for
+            /// SubjectLostStatusThisFiring only when the effect sets EffectDef.RecordsRemoval, and
+            /// never raises the removal triggers, so OnStatusRemoved listeners do not start hearing
+            /// moves. An effect that does not set the flag records exactly what it always did.
+            /// </summary>
+            private void NoteTakenOff(CombatUnit target, StatusKind kind, EffectDef effect)
+            {
+                if (target == null) return;
+                NoteChanged(target);
+                if (effect == null || !effect.RecordsRemoval) return;
+                NoteRemovedKind(target, kind);
                 if (!_removedFromThisFiring.Contains(target.Id)) _removedFromThisFiring.Add(target.Id);
             }
 
@@ -8642,6 +8770,7 @@ namespace Emberfall.Core.Combat
                     landed.UsesPerRound = status.UsesPerRound;
                     landed.UsesThisRound = status.UsesThisRound;
                     landed.SkillOnly = status.SkillOnly;
+                    landed.CritOnly = status.CritOnly;
                     landed.HolderHpTick = status.HolderHpTick;
                     landed.HolderHpTickCurrent = status.HolderHpTickCurrent;
                     landed.AreaHitsOnly = status.AreaHitsOnly;

@@ -723,6 +723,33 @@ namespace Emberfall.Core.Data
         /// </summary>
         public bool DamageTakenSkillOnly;
 
+        // ---------- N2-ENGINE-G123: three opt-in primitives (ENGINE-GAPS groups 23, 25, 30) ----------
+
+        /// <summary>
+        /// G3. Stamps a StatusKind.DamageTakenUp entry so it answers CRITICAL hits only. False (the
+        /// default) answers every hit. Read only by that one status, like DamageTakenSkillOnly, and
+        /// combinable with it. Paired with Charges, the entry is spent by the first blow it answers.
+        /// </summary>
+        public bool DamageTakenCritOnly;
+
+        /// <summary>
+        /// G1. Pays this effect once for every body the PREVIOUS effect of the same ability changed:
+        /// a body it took a status off (Cleanse, Dispel, RemoveStatus), moved one off (MoveDebuffs,
+        /// MoveBuffs, TransferStatus) or inverted one on (InvertStatus). A previous effect that
+        /// changed nobody means this effect does not resolve at all, so 0 changed pays 0. The count
+        /// multiplies Hits for GainResolve and every other effect, and Flat and Power for EnergyGain.
+        /// False (the default) leaves the effect exactly as it always was.
+        /// </summary>
+        public bool PerBodyChanged;
+
+        /// <summary>
+        /// G2. On a MoveDebuffs, MoveBuffs, TransferStatus or InvertStatus: a body this effect took
+        /// an entry off is recorded for the firing as a Cleanse, Dispel or RemoveStatus records it,
+        /// so EffectCondition.SubjectLostStatusThisFiring can ask about it. It does not fire the
+        /// removal triggers. False (the default) records nothing, as before.
+        /// </summary>
+        public bool RecordsRemoval;
+
         // ---------- the gaps pass, group 5: three effects that each decided a clock by a rule
         // of their own, and none of which took the authored one ----------
         //
@@ -953,6 +980,9 @@ namespace Emberfall.Core.Data
             e.TargetBanStatus = EnumUtil.Parse(j.GetString("targetBanStatus", "None"), StatusKind.None);
             e.PreventExtend = j.GetBool("preventExtend", false);
             e.DamageTakenSkillOnly = j.GetBool("damageTakenSkillOnly", false);
+            e.DamageTakenCritOnly = j.GetBool("damageTakenCritOnly", false);
+            e.PerBodyChanged = j.GetBool("perBodyChanged", false);
+            e.RecordsRemoval = j.GetBool("recordsRemoval", false);
             e.ShieldTransferDuration = Math.Max(0, j.GetInt("shieldTransferDuration", 0));
             e.InvertDuration = Math.Max(0, j.GetInt("invertDuration", 0));
             e.ExtendCap = Math.Max(0, j.GetInt("extendCap", 0));
@@ -1080,6 +1110,9 @@ namespace Emberfall.Core.Data
             c.TargetBanStatus = TargetBanStatus;
             c.PreventExtend = PreventExtend;
             c.DamageTakenSkillOnly = DamageTakenSkillOnly;
+            c.DamageTakenCritOnly = DamageTakenCritOnly;
+            c.PerBodyChanged = PerBodyChanged;
+            c.RecordsRemoval = RecordsRemoval;
             c.ShieldTransferDuration = ShieldTransferDuration;
             c.InvertDuration = InvertDuration;
             c.ExtendCap = ExtendCap;
