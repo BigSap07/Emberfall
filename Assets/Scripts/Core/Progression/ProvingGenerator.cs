@@ -29,9 +29,8 @@ namespace Emberfall.Core.Progression
         /// call site so there is one place that decides it, the same way RecitalGenerator owns its
         /// own EnvironmentForAspect mapping.
         ///
-        /// There is no Backgrounds/proving.png yet, so this currently resolves to the generated
-        /// gradient built from BattleAssets.GetEnvironment("proving"). Dropping the painting in at
-        /// that path is the entire migration - see BattleAssets.BackdropTexture.
+        /// The painting is Backgrounds/proving.png; without the file this resolves to the generated
+        /// gradient built from BattleAssets.GetEnvironment("proving") - see BattleAssets.BackdropTexture.
         /// </summary>
         public const string EnvironmentId = "proving";
 

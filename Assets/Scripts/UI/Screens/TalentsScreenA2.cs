@@ -530,13 +530,19 @@ namespace Emberfall.UI.Screens
         // ------------------------------------------------------------------ glyphs (placeholders on existing shapes)
 
         /// <summary>
-        /// The glyph for a figure, in a node of this size. Energy is the painted road_energy piece where the kit has it; the others
-        /// are composed from TextureLab's own shapes and are FLAGGED PLACEHOLDERS for the art pass (R62 DEFAULT TAKEN).
+        /// The glyph for a figure, in a node of this size. With the kit on it is the painted mark (Energy: road_energy);
+        /// without it, the shapes composed from TextureLab.
         /// </summary>
         private static RectTransform A2Glyph(Transform parent, int icon, float size)
         {
             RectTransform node = UIBuilder.Node("Glyph", parent);
             node.sizeDelta = new Vector2(size, size);
+            Sprite painted = UiKit.Icon(UiKitMap.TalentIconName(icon));
+            if (painted != null)
+            {
+                A2Shape(node, "Painted", painted, Color.white, 0f);
+                return node;
+            }
             switch (icon)
             {
                 case TalentsPick.IconDamage:

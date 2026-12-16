@@ -41,6 +41,8 @@ namespace Emberfall.UI.Screens
         private const float A2BottomMargin = 32f;
         private const float A2PanelPad = 20f;
         private const float A2BarHeight = 112f;
+        private const float A2RecollectionMarkSize = 72f;
+        private Image _recollectionMark;
         private const float A2BarGap = 12f;
         private const float A2ColumnGap = 16f;
         private const float A2LeftShare = 0.4f;
@@ -187,6 +189,11 @@ namespace Emberfall.UI.Screens
             noteRect.anchorMax = Vector2.one;
             noteRect.offsetMin = new Vector2(8f, 6f);
             noteRect.offsetMax = new Vector2(-(A2PrimaryWidth + A2ButtonGap + A2TenWidth + A2ButtonGap + A2SecondaryWidth + 2f * A2ButtonGap), -6f);
+
+            _recollectionMark = UIBuilder.Img("RecollectionMark", bar, null, Color.white);
+            _recollectionMark.preserveAspect = true;
+            UIBuilder.Box(_recollectionMark.rectTransform, 4f, 0f, A2RecollectionMarkSize, A2RecollectionMarkSize, new Vector2(0f, 0.5f));
+            _recollectionMark.gameObject.SetActive(false);
 
             _levelUpButton = A2Kit.Button("LevelUp", bar, "LEVEL UP", 38, A2ButtonKind.Primary);
             _levelUpButton.OnClick(delegate { LevelUp(1); });
@@ -953,6 +960,7 @@ namespace Emberfall.UI.Screens
         /// </summary>
         private void RefreshA2Bar(HeroDef def, bool locked, bool acts, int cap, GameSession session)
         {
+            ShowRecollectionMark(false);
             _obtainButton.Root.gameObject.SetActive(locked);
             _levelUpButton.Root.gameObject.SetActive(acts);
             _levelUpTenButton.Root.gameObject.SetActive(acts);
@@ -1015,14 +1023,27 @@ namespace Emberfall.UI.Screens
             int copiesNeeded = StatMath.AscensionCopiesFor(session.Balance, _hero.Ascension);
             if (atCap && ascendLeads) _capNote.text = "Level cap reached. " + def.Name + " is ready to ascend.";
             else if (recollect)
+            {
+                ShowRecollectionMark(true);
                 _capNote.text = HeroDetailPick.RecollectLine(_hero.Recollection, session.Balance.RecollectionTiers,
                                                              session.RecollectionGoldCost(_hero), session.RecollectionStoneCost(_hero),
                                                              session.Balance.RecollectionHp, session.Balance.RecollectionAttack,
                                                              session.Balance.RecollectionDefense, session.Balance.RecollectionSpeed,
                                                              recollectBlocker);
+            }
             else if (atCap) _capNote.text = LevelCapText.Note(def.Stars, copiesNeeded, _hero.Copies - 1, def.Name, session.FodderPoints(def));
             else if (!haveGold) _capNote.text = HeroDetailPick.NeedGold(cost);
             else _capNote.text = HeroDetailPick.NextLevelLine(cost, session.Profile.Gold);
+        }
+
+        /// <summary>The Recollection mark beside the hint line, only while that line is the Recollection one and the
+        /// kit has the piece; the line makes room for it.</summary>
+        private void ShowRecollectionMark(bool on)
+        {
+            Sprite mark = on ? UiKit.Icon("recollection_tier") : null;
+            _recollectionMark.sprite = mark;
+            _recollectionMark.gameObject.SetActive(mark != null);
+            _capNote.rectTransform.offsetMin = new Vector2(mark != null ? 8f + A2RecollectionMarkSize + 4f : 8f, 6f);
         }
 
         // ------------------------------------------------------------------ capture hook

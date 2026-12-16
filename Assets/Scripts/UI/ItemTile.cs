@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Emberfall.Core.Data;
 using Emberfall.Core.Model;
+using Emberfall.Core.Session;
 
 namespace Emberfall.UI
 {
@@ -36,6 +37,7 @@ namespace Emberfall.UI
         private const float PipGapFraction = 0.045f;
         private const float IconFraction = 0.58f;
         private const float RelicIconFraction = 0.66f;
+        private const float GearIconFraction = 0.68f;   // the painted gear has its own margin and colour
         private const float AspectFraction = 0.22f;
         private const float CornerGemFraction = 0.2f;
 
@@ -51,8 +53,12 @@ namespace Emberfall.UI
                                        ItemTilePalette.ArmorHasGem(tier));
             Color rim = Rgb(ItemTilePalette.ArmorRim(tier));
 
-            Silhouette(tile, size, ItemCard.SlotIcon(slot), IconFraction, ItemCard.MarkScale(ItemCard.SlotIcon(slot)),
-                       true, ItemTilePalette.ArmorMarks(tier) > 0);
+            // The painted piece for this slot and temper, drawn in its own colours; without it, the slot mark.
+            Sprite painted = UiKit.Icon(UiKitMap.GearIconName(slot, temper));
+            bool hasPips = ItemTilePalette.ArmorMarks(tier) > 0;
+            if (painted != null) Silhouette(tile, size, painted, GearIconFraction, 1f, false, hasPips);
+            else Silhouette(tile, size, ItemCard.SlotIcon(slot), IconFraction, ItemCard.MarkScale(ItemCard.SlotIcon(slot)),
+                            true, hasPips);
             AspectMark(tile, size, aspect);
             Number(tile, size, (tier + 1).ToString(), rim);
             Pips(tile, size, rim, ItemTilePalette.ArmorMarks(tier), ItemTilePalette.ArmorTiers);

@@ -6,6 +6,7 @@ using Emberfall.Core.Cloud;
 using Emberfall.Core.Data;
 using Emberfall.Core.Model;
 using Emberfall.Core.Progression;
+using Emberfall.Core.Session;
 using Emberfall.Game.Cloud;
 
 namespace Emberfall.UI.Screens
@@ -40,6 +41,7 @@ namespace Emberfall.UI.Screens
         /// <summary>Where the condition band starts. The panels start under it.</summary>
         private const float BandTop = UITheme.TopBarHeight + 118f;
         private const float BandHeight = 72f;
+        private const float ConditionMarkSize = 60f;
         private const float Top = BandTop + BandHeight + 8f;
         private const float SlotSize = 150f;
 
@@ -47,6 +49,8 @@ namespace Emberfall.UI.Screens
         private Text _title;
         private RectTransform _band;
         private Text _conditionName;
+        private Text _conditionLabel;
+        private Image _conditionMark;
         private Text _conditionText;
         private Text _lineVerdict;
         private RectTransform _enemyPanel;
@@ -103,6 +107,12 @@ namespace Emberfall.UI.Screens
 
             Text label = EmberforgeUI.Label("Label", _band, "THIS CYCLE", UITheme.FontTiny - 4, Emberforge.TextQuiet, TextAnchor.UpperLeft);
             UIBuilder.Box(label.rectTransform, 28f, -8f, 300f, 22f, new Vector2(0f, 1f));
+            _conditionLabel = label;
+
+            _conditionMark = UIBuilder.Img("Mark", _band, null, Color.white);
+            _conditionMark.preserveAspect = true;
+            UIBuilder.Box(_conditionMark.rectTransform, 20f, -6f, ConditionMarkSize, ConditionMarkSize, new Vector2(0f, 1f));
+            _conditionMark.gameObject.SetActive(false);
 
             _conditionName = EmberforgeUI.Title("Name", _band, "", UITheme.FontBody, Emberforge.TextGold, TextAnchor.UpperLeft);
             UIBuilder.Box(_conditionName.rectTransform, 28f, -28f, 330f, 38f, new Vector2(0f, 1f));
@@ -421,6 +431,13 @@ namespace Emberfall.UI.Screens
         /// <summary>The band across the top: the condition, and whether this line may face it.</summary>
         private void RenderCondition(FloorConditionDef condition, bool legal, string broke, int level)
         {
+            // The condition's mark, where the kit has one; the two left hand lines make room for it.
+            Sprite mark = condition == null ? null : UiKit.Icon(UiKitMap.ConditionIconName(condition.Id));
+            _conditionMark.sprite = mark;
+            _conditionMark.gameObject.SetActive(mark != null);
+            float left = mark != null ? 20f + ConditionMarkSize + 8f : 28f;
+            UIBuilder.Box(_conditionLabel.rectTransform, left, -8f, 300f, 22f, new Vector2(0f, 1f));
+            UIBuilder.Box(_conditionName.rectTransform, left, -28f, 358f - left, 38f, new Vector2(0f, 1f));
             if (condition == null)
             {
                 _conditionName.text = "NO CONDITION";

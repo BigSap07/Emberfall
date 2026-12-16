@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Emberfall.Core.Data;
 
 namespace Emberfall.Core.Session
 {
@@ -147,7 +148,68 @@ namespace Emberfall.Core.Session
             { "road_banner", "road_banner" },
             { "portrait_frame", "portrait_frame" },
             { "role_marksman", "role_marksman" },
+            // ART-IMPORT: the Recollection mark on Hero Detail, one mark per floor condition (by condition id) and
+            // the talent effect marks (TalentsPick.Icon*; Energy keeps road_energy). The 24 gear icons are added
+            // below, one per slot and temper.
+            { "recollection_tier", "recollection_tier" },
+            { "condition_dead_air", "condition_dead_air" },
+            { "condition_primed_full", "condition_primed_full" },
+            { "condition_no_mending", "condition_no_mending" },
+            { "condition_one_of_each", "condition_one_of_each" },
+            { "condition_no_menders", "condition_no_menders" },
+            { "condition_no_legends", "condition_no_legends" },
+            { "talent_damage", "talent_damage" },
+            { "talent_heal", "talent_heal" },
+            { "talent_ward", "talent_ward" },
+            { "talent_buff", "talent_buff" },
+            { "talent_debuff", "talent_debuff" },
+            { "talent_mark", "talent_mark" },
+            { "talent_vulnerable", "talent_vulnerable" },
+            { "talent_resist_down", "talent_resist_down" },
+            { "talent_stack", "talent_stack" },
+            { "talent_dot", "talent_dot" },
         };
+
+        static UiKitMap()
+        {
+            foreach (ArmorSlot slot in Enum.GetValues(typeof(ArmorSlot)))
+                foreach (ArmorTemper temper in Enum.GetValues(typeof(ArmorTemper)))
+                {
+                    string name = GearIconName(slot, temper);
+                    Icons.Add(name, "items/" + name);
+                }
+        }
+
+        /// <summary>The Icon name of an owned or offered piece: gear_&lt;slot&gt;_&lt;temper&gt;.</summary>
+        public static string GearIconName(ArmorSlot slot, ArmorTemper temper)
+        {
+            return "gear_" + slot.ToString().ToLowerInvariant() + "_" + temper.ToString().ToLowerInvariant();
+        }
+
+        /// <summary>The Icon name of a floor condition's mark, by condition id.</summary>
+        public static string ConditionIconName(string conditionId)
+        {
+            return string.IsNullOrEmpty(conditionId) ? null : "condition_" + conditionId;
+        }
+
+        /// <summary>The Icon name of a talent effect mark, or null for Energy (drawn from road_energy).</summary>
+        public static string TalentIconName(int icon)
+        {
+            switch (icon)
+            {
+                case TalentsPick.IconDamage: return "talent_damage";
+                case TalentsPick.IconHeal: return "talent_heal";
+                case TalentsPick.IconWard: return "talent_ward";
+                case TalentsPick.IconBuff: return "talent_buff";
+                case TalentsPick.IconDebuff: return "talent_debuff";
+                case TalentsPick.IconMark: return "talent_mark";
+                case TalentsPick.IconVulnerable: return "talent_vulnerable";
+                case TalentsPick.IconResistDown: return "talent_resist_down";
+                case TalentsPick.IconStack: return "talent_stack";
+                case TalentsPick.IconEnergy: return null;
+                default: return "talent_dot";
+            }
+        }
 
         // Store offer ids (StoreOffers in the Store) to a card.
         private static readonly Dictionary<string, string> OfferCards = new Dictionary<string, string>

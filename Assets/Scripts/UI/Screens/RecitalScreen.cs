@@ -91,6 +91,7 @@ namespace Emberfall.UI.Screens
         private const float BandWidth = 520f;
 
         private RectTransform _bandPanel;
+        private Image _bandMark;
         private Text _bandDepths;
         private Text _bandName;
         private Text _bandText;
@@ -133,6 +134,12 @@ namespace Emberfall.UI.Screens
 
             float inner = BandWidth - UITheme.Space48;
             float y = UITheme.Space16;
+
+            // The condition's mark, in the corner beside the two centred headings.
+            _bandMark = UIBuilder.Img("Mark", _bandPanel, null, Color.white);
+            _bandMark.preserveAspect = true;
+            UIBuilder.Box(_bandMark.rectTransform, UITheme.Space24, -y, 72f, 72f, new Vector2(0f, 1f));
+            _bandMark.gameObject.SetActive(false);
 
             _bandDepths = EmberforgeUI.Title("Depths", _bandPanel, "", UITheme.FontSmall,
                                              Emberforge.TextQuiet, TextAnchor.MiddleCenter);
@@ -184,6 +191,9 @@ namespace Emberfall.UI.Screens
             int last = LabyrinthRules.BandFirstFloor(cfg, band + 1) - 1;
             _bandDepths.text = "DEPTHS " + first + " TO " + last;
             _bandName.text = condition.Name.ToUpperInvariant();
+            Sprite mark = UiKit.Icon(UiKitMap.ConditionIconName(condition.Id));
+            _bandMark.sprite = mark;
+            _bandMark.gameObject.SetActive(mark != null);
             _bandText.text = condition.Text;
 
             bool secondLine = LabyrinthRules.HasSecondLine(cfg, band);

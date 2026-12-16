@@ -431,10 +431,9 @@ namespace Emberfall.Battle
         /// to 6 as "crossing", "city", "old_kingdom", "divided_realm" and "sanctuary", the ids
         /// campaign.json authors for those chapters.
         ///
-        /// NAMED BUT UNPAINTED, falling through to GeneratedBackdrop below: "proving" (The
-        /// Proving), "deep" (the guild dungeon) and the recital ids "tidal" and "coast". Each
-        /// becomes a real painting by dropping a file at Assets/Resources/Backgrounds/{id}.png
-        /// with NO code change of any kind. That is the whole point of keying this on the id
+        /// PAINTED BY FILE ALONE: "proving" (The Proving), "deep" (the guild dungeon) and the recital ids
+        /// "tidal" and "coast" are paintings because a file sits at Assets/Resources/Backgrounds/{id}.png,
+        /// with no code change of any kind. That is the whole point of keying this on the id
         /// campaign.json already authors. A boss variant is the same drop: stage 12 of each chapter
         /// 2 to 6 names "{id}_boss" in campaign.json, and Backgrounds/{id}_boss.png is its painting. Nothing
         /// else keys on the environment id (GetEnvironment's default arm gives "crossing_boss" the palette
