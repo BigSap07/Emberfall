@@ -17,7 +17,14 @@
 #      target at 1920x1080 through ScratchCaptures (scratch identity, forced-offline), then hashes
 #      the real save again and flags any change.
 #   6. Writes everything to <NightlyRoot>\<date>\ with a REPORT.md that diffs against the previous
-#      night, keeps the last 14 nights, and exits non-zero if anything failed.
+#      night, keeps the last 7 nights, and exits non-zero if anything failed.
+#
+# A NIGHT WITH NOTHING NEW IS SKIPPED. When origin/main has not moved since the last night that ran,
+# nothing is built or captured: the folder gets a one-line REPORT.md saying so (with that night's
+# headline) and the run exits 0. A night "ran" when it completed with build-check and a capture sweep
+# that produced files, so a night lost to a license or a broken run is tried again. -Force runs
+# anyway, and a re-run on a day that already has a folder always runs. The last night that ran is
+# one of the 7 kept however old it gets, because it is what the next run diffs against.
 #
 # THE HEADLINE NEVER HIDES A CAPTURE FAILURE. Every expected capture that is missing or blank is
 # counted in the headline as "CAPTURES FAILED <failed>/<expected>", whether or not it also failed
@@ -60,7 +67,9 @@ param(
     [string]$UnityPath = '',
     # yyyy-MM-dd; today when empty. Only for re-running or testing a given day.
     [string]$Date = '',
-    [int]$Keep = 14,
+    [int]$Keep = 7,
+    # Run even though origin/main has not moved since the last night that ran.
+    [switch]$Force,
     # Wall-clock ceiling for the Unity capture run. Raised automatically when Library/ is missing,
     # because a first open imports the whole project.
     [int]$CaptureTimeoutMinutes = 90,
@@ -108,7 +117,7 @@ $startedAt = Get-Date
 
 $R = [ordered]@{
     date = $Date
-    # running (a checkpoint: the run had not finished when this was written), completed, aborted, refused
+    # running (a checkpoint: the run had not finished when this was written), completed, aborted, refused, skipped
     status = 'aborted'
     verdict = ''
     phase = ''
@@ -258,7 +267,8 @@ function Find-UnreportedNights($prev) {
     if ($prev) { $from = [datetime]::ParseExact($prev.date, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture).AddDays(1) }
     elseif ($dirs.Count -gt 0) { $from = [datetime]::ParseExact($dirs[0].Name, 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
     else { return $found }
-    if ($from -lt $today.AddDays(-$Keep)) { $from = $today.AddDays(-$Keep) }
+    # Retention holds Keep folders, one of which may be an old baseline: only Keep - 1 days back are sure to be there.
+    if ($from -lt $today.AddDays(1 - $Keep)) { $from = $today.AddDays(1 - $Keep) }
     for ($d = $from; $d -lt $today; $d = $d.AddDays(1)) {
         $name = $d.ToString('yyyy-MM-dd')
         $dir = Join-Path $NightlyRoot $name
@@ -300,6 +310,62 @@ function Invoke-NightlyFetch([string]$dir) {
     $lines = @()
     foreach ($f in @($outFile, $errFile)) { if (Test-Path -LiteralPath $f) { $lines += @([IO.File]::ReadAllLines($f)) } }
     return [pscustomobject]@{ Code = $p.ExitCode; Out = $lines }
+}
+
+# ------------------------------------------------------------------------- skip and retention
+
+# A night that really measured its origin/main: what a skip may lean on and retention never drops.
+function Test-NightRan($j) {
+    return [bool]($j -and $j.status -eq 'completed' -and $j.originMain -and $j.buildCheck.ran -and $j.captures.ran -and
+                  -not $j.captures.licenseFailed -and -not $j.captures.subset -and -not $j.captures.replay -and
+                  @($j.captures.files.PSObject.Properties).Count -gt 0)
+}
+
+# The newest night up to today that ran, or $null. Its date is taken from the folder name.
+function Get-LastRanNight {
+    $dirs = @(Get-ChildItem -LiteralPath $NightlyRoot -Directory -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -match '^\d{4}-\d{2}-\d{2}$' -and $_.Name -le $Date } | Sort-Object Name -Descending)
+    foreach ($d in $dirs) {
+        $j = Read-Json (Join-Path $d.FullName 'results.json')
+        if (Test-NightRan $j) { return [pscustomobject]@{ Date = $d.Name; OriginMain = $j.originMain; Verdict = $j.verdict } }
+    }
+    return $null
+}
+
+# The last night that ran when origin/main still points where it did then, else $null. Fetching only
+# moves remote refs; the worktree's files are not touched. Any doubt (no worktree, a failed fetch)
+# means the night runs.
+function Find-UnchangedSince {
+    $last = Get-LastRanNight
+    if (-not $last -or -not (Test-Path -LiteralPath (Join-Path $Worktree '.git'))) { return $null }
+    $fetch = Invoke-NightlyFetch $Worktree
+    if ($fetch.Code -ne 0) { return $null }
+    $head = Invoke-NightlyGit $Worktree @('rev-parse', 'origin/main')
+    if ($head.Code -ne 0 -or ($head.Out | Select-Object -First 1) -ne $last.OriginMain) { return $null }
+    return $last
+}
+
+function Write-SkippedNight($last) {
+    $line = 'Emberfall nightly ' + $Date + ': SKIPPED, origin/main has not moved since the run of ' + $last.Date +
+            ' (' + $last.OriginMain.Substring(0, [Math]::Min(10, $last.OriginMain.Length)) + '), which read: ' + $last.Verdict
+    $unfinished = @($R.unreportedNights).Count
+    if ($unfinished -gt 0) { $line += '; ' + $unfinished + ' earlier night(s) without a finished report, see nightly.log' }
+    $R.status = 'skipped'
+    $R.verdict = 'SKIPPED'
+    $R.originMain = $last.OriginMain
+    $R.previousNight = $last.Date
+    $R.exitCode = 0
+    [IO.File]::WriteAllText((Join-Path $night 'results.json'), ($R | ConvertTo-Json -Depth 8), $utf8)
+    [IO.File]::WriteAllText((Join-Path $night 'REPORT.md'), ($line + "`r`n"), $utf8)
+    Say $line
+}
+
+# Which dated folders retention removes: the newest $keep stay, and $baseline is one of them.
+function Select-OldNights([string[]]$names, [string]$baseline, [int]$keep) {
+    $sorted = @($names | Sort-Object -Descending)
+    $held = @($sorted | Where-Object { $_ -eq $baseline })
+    $held += @($sorted | Where-Object { $_ -ne $baseline } | Select-Object -First ([Math]::Max(0, $keep - $held.Count)))
+    return @($sorted | Where-Object { $held -notcontains $_ })
 }
 
 # ------------------------------------------------------------------------------- image comparison
@@ -1361,7 +1427,8 @@ try {
     $haveLock = $true
 
     # A re-run on the same day supersedes the earlier one.
-    if (Test-Path -LiteralPath $night) {
+    $rerun = Test-Path -LiteralPath $night
+    if ($rerun) {
         if (-not (Same-Path (Split-Path -Parent $night) $NightlyRoot)) { throw "refusing to clear $night" }
         Remove-Item -LiteralPath $night -Recurse -Force
     }
@@ -1375,6 +1442,16 @@ try {
     $script:Prev = $prev
     try { $R.unreportedNights = @(Find-UnreportedNights $prev) } catch { Say ('could not check earlier nights: ' + $_.Exception.Message) }
     foreach ($u in $R.unreportedNights) { Say ('earlier night without a finished report: ' + $u) }
+    # Never for a re-run, -Force or a test switch.
+    if (-not ($rerun -or $Force -or $SkipCaptures -or $SkipBuildCheck -or $CaptureTargets -or $ReplayCaptures)) {
+        $unchanged = $null
+        try { $unchanged = Find-UnchangedSince } catch { Say ('could not tell whether origin/main moved, running as usual: ' + $_.Exception.Message) }
+        if ($unchanged) {
+            Write-SkippedNight $unchanged
+            $exitCode = 0
+            exit 0   # the finally block still runs: retention and the lock
+        }
+    }
     try { Get-UnityLicenseState } catch { $R.license.note = 'could not read the license file: ' + $_.Exception.Message }
     Say ('Unity license: ' + $R.license.state + $(if ($R.license.refreshBy) { ', offline validity to ' + $R.license.refreshBy } else { '' }))
     try {
@@ -1453,7 +1530,7 @@ finally {
     $R.finished = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss')
     if ($R.status -eq 'running') { $R.status = 'aborted' }
     $R.exitCode = $exitCode
-    if ($script:OwnRun -and (Test-Path -LiteralPath $night)) {
+    if ($script:OwnRun -and (Test-Path -LiteralPath $night) -and $R.status -ne 'skipped') {
         try {
             $prevForReport = $null
             if ($R.previousNight) { $prevForReport = Read-Json (Join-Path (Join-Path $NightlyRoot $R.previousNight) 'results.json') }
@@ -1463,12 +1540,15 @@ finally {
             Say ('report: ' + (Join-Path $night 'REPORT.md'))
             Say ('headline: ' + $R.verdict)
         } catch { Write-Host ('[nightly] could not write the report: ' + $_.Exception.Message) }
-
+    }
+    if ($script:OwnRun) {
         # Keep the last N nights. Only date-named folders directly under the nightly root.
         try {
-            $old = @(Get-ChildItem -LiteralPath $NightlyRoot -Directory -ErrorAction SilentlyContinue |
-                     Where-Object { $_.Name -match '^\d{4}-\d{2}-\d{2}$' } | Sort-Object Name -Descending | Select-Object -Skip $Keep)
-            foreach ($d in $old) {
+            $dated = @(Get-ChildItem -LiteralPath $NightlyRoot -Directory -ErrorAction SilentlyContinue |
+                       Where-Object { $_.Name -match '^\d{4}-\d{2}-\d{2}$' })
+            $baseline = Get-LastRanNight
+            $drop = @(Select-OldNights @($dated | ForEach-Object { $_.Name }) $(if ($baseline) { $baseline.Date } else { '' }) $Keep)
+            foreach ($d in @($dated | Where-Object { $drop -contains $_.Name })) {
                 if (Same-Path (Split-Path -Parent $d.FullName) $NightlyRoot) {
                     Say ('deleting old night ' + $d.Name)
                     Remove-Item -LiteralPath $d.FullName -Recurse -Force

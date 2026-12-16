@@ -69,7 +69,8 @@ starting an agent. It runs build-check, the hero validator and a capture sweep o
 `PlayModeScreenshot` target at 1920x1080, and diffs the result against the previous night.
 
 - **Reports land in `D:\Emberfall\nightly\<date>\`.** Read `REPORT.md` first; `results.json` is
-  what the next night diffs against. The last 14 nights are kept.
+  what the next night diffs against. The last 7 nights are kept. A night on which `origin/main` has not
+  moved since the last night that ran is skipped, and its `REPORT.md` is one line saying so.
 - **`D:\Emberfall\Game-nightly` belongs to that run.** It is reset to `origin/main` and cleaned
   every night, and the run refuses to start if an editor has it open. **Agents must never open it
   in Unity, build in it, edit in it or check a branch out in it.** Use your own worktree.
