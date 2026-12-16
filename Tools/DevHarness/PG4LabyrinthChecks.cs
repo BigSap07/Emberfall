@@ -439,13 +439,39 @@ namespace Emberfall.DevHarness
             PG4LineB
         };
 
+        /// <summary>The first line of five 5 star heroes, none of them in <paramref name="without"/>, that clears the
+        /// depth maxed, or null when no such line does. A wall is a depth where this is null.</summary>
+        private static string[] PG4AnyFiveStarLine(ContentDatabase db, int floor, string[] without)
+        {
+            List<string> pool = new List<string>();
+            List<HeroDef> five = db.HeroesOfStars(5);
+            for (int i = 0; i < five.Count; i++)
+                if (without == null || System.Array.IndexOf(without, five[i].Id) < 0) pool.Add(five[i].Id);
+            int n = pool.Count;
+            for (int a = 0; a < n; a++)
+            for (int b = a + 1; b < n; b++)
+            for (int c = b + 1; c < n; c++)
+            for (int d = c + 1; d < n; d++)
+            for (int e = d + 1; e < n; e++)
+            {
+                string[] line = { pool[a], pool[b], pool[c], pool[d], pool[e] };
+                if (PG4MaxedClears(db, floor, new[] { line })) return line;
+            }
+            return null;
+        }
+
         /// <summary>True when one of the lines, every hero at the highest Level and tier a save can hold, is legal
         /// at this depth and wins it on one of three seeds. No gear or relics, the same in both arms.</summary>
         private static bool PG4MaxedClears(ContentDatabase db, int floor)
         {
-            for (int l = 0; l < PG4MaxedLines.Length; l++)
+            return PG4MaxedClears(db, floor, PG4MaxedLines);
+        }
+
+        private static bool PG4MaxedClears(ContentDatabase db, int floor, string[][] lines)
+        {
+            for (int l = 0; l < lines.Length; l++)
             {
-                GameSession s = PG4Session(db, 1, PG4MaxedLines[l]);
+                GameSession s = PG4Session(db, 1, lines[l]);
                 for (int i = 0; i < s.Profile.Heroes.Count; i++)
                 {
                     HeroInstance h = s.Profile.Heroes[i];
@@ -478,6 +504,20 @@ namespace Emberfall.DevHarness
                      + drawn.Id + " " + (under ? "clears" : "loses"));
                 if (plain && !under) walls.Add(floor + ":" + drawn.Id);
             }
+            // Every depth up to the first second-line Guardian, Guardians included.
+            for (int floor = 12; floor <= 40; floor++)
+            {
+                if (floor % 10 == 1) continue;
+                LabyrinthSwitch.Enabled = false;
+                if (!PG4MaxedClears(db, floor)) continue;
+                LabyrinthSwitch.Enabled = true;
+                if (PG4MaxedClears(db, floor)) continue;
+                string[] other = PG4AnyFiveStarLine(db, floor, null);
+                Line("  depth " + floor + ": the fixed lines lose under the drawn condition; "
+                     + (other == null ? "no line of five 5 star heroes clears it" : "cleared by " + string.Join(", ", other)));
+                if (other == null) walls.Add(floor.ToString());
+            }
+            LabyrinthSwitch.Enabled = true;
             Check(walls.Count == 0, "no drawn condition walls a depth a maxed roster clears without it ("
                   + (walls.Count == 0 ? "none" : string.Join(" ", walls.ToArray())) + ")");
         }
