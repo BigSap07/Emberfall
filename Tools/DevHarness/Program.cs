@@ -8168,8 +8168,9 @@ namespace Emberfall.DevHarness
                 for (int seed = 1; seed <= 3; seed++)
                 {
                     int actualSeed = 3000000 + s * 13 + seed;
-                    string a = BattleFingerprint(session, stage, actualSeed);
-                    string b = BattleFingerprint(session, stage, actualSeed);
+                    // PG6: the live ladder path, so a wall is pinned with its ward on (a fresh profile has cleared nothing).
+                    string a = FingerprintOf(session.ResolveLadderBattle(stage, 1, 1, actualSeed));
+                    string b = FingerprintOf(session.ResolveLadderBattle(stage, 1, 1, actualSeed));
                     // THE 72 FINGERPRINTS, DUMPED ON REQUEST. EMBERFALL_DUMP_STAGE_FP=1 prints the
                     // whole event stream for each, which is what you want when a line HAS moved and
                     // the question is what moved in it. The short hash below is what gets pinned.
@@ -8291,6 +8292,9 @@ namespace Emberfall.DevHarness
             outp.Add("# The battle is the stage's OPENING one, fought by a fresh profile's starting");
             outp.Add("# three, so a line moves when that stage's authored roster or levels move, or");
             outp.Add("# when the engine or a starter's kit changes under it.");
+            outp.Add("#");
+            outp.Add("# Recorded WARD-AWARE (GameSession.ResolveLadderBattle): the profile has cleared");
+            outp.Add("# nothing, so an answer wall fights at its ward while AnswerWallSwitch is on.");
             outp.Add("#");
             outp.Add("# A MOVED LINE IS A CONTENT OR BEHAVIOUR CHANGE. It needs a stated reason in the");
             outp.Add("# commit that moves it. Regenerating to make a surprise go away is how a guard");
@@ -12448,10 +12452,11 @@ namespace Emberfall.DevHarness
             Line("");
             Line("BATTLE STATS (STATS on the wave result: tallied from the BattleEvents inside ResolveWave, memory only, never saved)");
             StageDef ch11 = db.GetStage("ch1_1");
-            StageDef ch4 = db.GetStage("ch4_6");
+            // PG6: a stage that is no answer wall; at a warded 4-6 the starter three die without landing a point of damage.
+            StageDef ch4 = db.GetStage("ch4_5");
             if (ch11 == null || ch4 == null)
             {
-                Check(false, "content has ch1_1 and ch4_6 to test the battle stats with");
+                Check(false, "content has ch1_1 and ch4_5 to test the battle stats with");
                 return;
             }
             const long Now = 1700000000L;

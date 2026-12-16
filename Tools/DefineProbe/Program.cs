@@ -22,6 +22,7 @@ internal static partial class Probe
         Extra3(lines);
         Extra4(lines);
         Extra5(lines);
+        Extra6(lines);
         for (int i = 0; i < lines.Count; i++) Console.WriteLine(lines[i]);
         return 0;
     }
@@ -34,4 +35,6 @@ internal static partial class Probe
     static partial void Extra4(List<string> lines);
     // PG4: LabyrinthSwitch.
     static partial void Extra5(List<string> lines);
+    // PG6: the two answer wall switches.
+    static partial void Extra6(List<string> lines);
 }

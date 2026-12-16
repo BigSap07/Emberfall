@@ -11,8 +11,8 @@ using Emberfall.Core.Session;
 namespace Emberfall.DevHarness
 {
     /// <summary>
-    /// R81 ANSWER WALLS THAT WEAR DOWN (AnswerWalls, AnswerWallSwitch, Docs/FEEL-STUDY-R80.md's pick E0). The switch is off
-    /// as shipped; off is the build before R81 exactly (ROLLBACK). On, each of the twelve walls asks one answer, an
+    /// R81 ANSWER WALLS THAT WEAR DOWN (AnswerWalls, AnswerWallSwitch, Docs/FEEL-STUDY-R80.md's pick E0). The switch is on
+    /// as shipped since PG6; off is the build before R81 exactly (ROLLBACK). On, each of the twelve walls asks one answer, an
     /// unanswered line meets the ward, and walled sittings wear it down to today's stage. The study's re-run on the built
     /// path is `--feel-study N --feel-only A,E0,G`.
     /// </summary>
@@ -29,9 +29,9 @@ namespace Emberfall.DevHarness
         {
             Line("");
             Line("R81 ANSWER WALLS - each wall asks one answer, an unanswered line meets a harder wall, walled sittings wear it down; "
-                 + "behind AnswerWallSwitch, off as shipped");
-            Check(!AnswerWallSwitch.ShippedDefault && !AnswerWallSwitch.Enabled,
-                  "SWITCH: AnswerWallSwitch is off as shipped (R80 measured it headless only, no playtest)");
+                 + "behind AnswerWallSwitch, on as shipped");
+            Check(AnswerWallSwitch.ShippedDefault && AnswerWallSwitch.Enabled,
+                  "SWITCH: AnswerWallSwitch is on as shipped (PG6; EMBERFALL_ANSWER_WALLS_OFF builds it off)");
 
             bool was = AnswerWallSwitch.Enabled, linesWas = AnswerWallLinesSwitch.Enabled;
             try
@@ -128,6 +128,22 @@ namespace Emberfall.DevHarness
             s.Profile.ClearedStageIds.Add(wall.Id);
             Check(FingerprintOf(s.ResolveLadderBattle(wall, 1, 1, seed)) == legacy && AnswerWalls.StatusLine(db, s.Profile, wall) == "",
                   "ON: a cleared wall (replay, sweep) fights exactly as before and draws no line");
+            // PG6: the rollback holds at all twelve walls, not only the one above.
+            int unlike = 0, moved = 0;
+            for (int i = 0; i < db.AllStages.Count; i++)
+            {
+                StageDef w = db.AllStages[i];
+                if (!AnswerWalls.IsWall(w)) continue;
+                GameSession at = R81SessionAt(db, w);
+                string before81 = FingerprintOf(CombatSimulation.Run(at.BuildBattleRequest(R81Legacy(db, w, 1, 1), seed)));
+                AnswerWallSwitch.Enabled = false;
+                if (FingerprintOf(at.ResolveLadderBattle(w, 1, 1, seed)) != before81) unlike++;
+                AnswerWallSwitch.Enabled = true;
+                if (FingerprintOf(at.ResolveLadderBattle(w, 1, 1, seed)) != before81) moved++;
+            }
+            Check(unlike == 0 && moved == 12,
+                  "ROLLBACK: off, all twelve walls fight as before R81 (" + unlike + " differ); on, the starter line meets a different fight at "
+                  + moved + " of 12");
             AnswerWallSwitch.Enabled = false;
         }
 
