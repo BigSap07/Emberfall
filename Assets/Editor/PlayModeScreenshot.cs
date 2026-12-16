@@ -114,6 +114,7 @@ namespace Emberfall.EditorTools
         private const string TalentsA2ForceKey = "PlayModeScreenshot.TalentsA2Force";
         private const string SocialForceKey = "PlayModeScreenshot.SocialForce";
         private const string BagA2ForceKey = "PlayModeScreenshot.BagA2Force";
+        private const string CampaignA2ForceKey = "PlayModeScreenshot.CampaignA2Force";
         private const string FusionCeremonyForceKey = "PlayModeScreenshot.FusionCeremonyForce";
         private const string AscensionCeremonyForceKey = "PlayModeScreenshot.AscensionCeremonyForce";
         private const string F2SubjectKey = "PlayModeScreenshot.F2Subject";
@@ -195,6 +196,7 @@ namespace Emberfall.EditorTools
             ApplyTalentsA2Force();
             ApplySocialForce();
             ApplyBagA2Force();
+            ApplyCampaignA2Force();
             ApplyIconsForce();
             ApplyHeroIdleForce();
             ApplyR82Force();
@@ -322,6 +324,14 @@ namespace Emberfall.EditorTools
             if (!SessionState.GetBool(ActiveKey, false)) return;
             int force = SessionState.GetInt(BagA2ForceKey, 0);
             if (force != 0) BagA2Switch.Enabled = force == 1;
+        }
+
+        /// <summary>N1: the same for the Campaign A2 switch (1 on, 2 off), set only by the N1 Campaign targets. Read when the Campaign is built.</summary>
+        private static void ApplyCampaignA2Force()
+        {
+            if (!SessionState.GetBool(ActiveKey, false)) return;
+            int force = SessionState.GetInt(CampaignA2ForceKey, 0);
+            if (force != 0) CampaignA2Switch.Enabled = force == 1;
         }
 
         /// <summary>R60: the same for the Store A2 switch (1 on, 2 off), set only by the R60 state targets.</summary>
@@ -1127,6 +1137,8 @@ namespace Emberfall.EditorTools
             ApplySocialForce();
             SessionState.SetInt(BagA2ForceKey, R64Force(target));
             ApplyBagA2Force();
+            SessionState.SetInt(CampaignA2ForceKey, N1CampaignForce(target));
+            ApplyCampaignA2Force();
             SessionState.SetInt(IconsForceKey, iconsForce);
             ApplyIconsForce();
             SessionState.SetInt(HeroIdleForceKey, heroIdleForce);
@@ -2013,6 +2025,11 @@ namespace Emberfall.EditorTools
             {
                 BagA2Switch.Enabled = BagA2Switch.ShippedDefault;
                 SessionState.SetInt(BagA2ForceKey, 0);
+            }
+            if (SessionState.GetInt(CampaignA2ForceKey, 0) != 0)
+            {
+                CampaignA2Switch.Enabled = CampaignA2Switch.ShippedDefault;
+                SessionState.SetInt(CampaignA2ForceKey, 0);
             }
             if (SessionState.GetInt(IconsForceKey, 0) != 0)
             {
@@ -4042,7 +4059,12 @@ namespace Emberfall.EditorTools
                 ScreenId id = ScreenId.MainMenu;
                 switch (name)
                 {
-                    case "Campaign": id = ScreenId.Campaign; break;
+                    case "Campaign":
+                    case "CampaignLegacy":
+                    case "CampaignMid":
+                    case "CampaignMidLegacy":
+                    case "CampaignLate":
+                    case "CampaignLateLegacy": id = ScreenId.Campaign; break;
                     case "Heroes": id = ScreenId.Heroes; break;
                     case "HeroDetail": id = ScreenId.HeroDetail; break;
                     case "Talents":
@@ -4464,6 +4486,8 @@ namespace Emberfall.EditorTools
                 _shownId = id;
                 _shownPlain = r28a == 0 && id != ScreenId.MainMenu && !IsWaveResultTarget(name);
                 if (name == "StageCard") app.Router.Campaign.SelectStageForCapture(SessionState.GetString(BattleStageKey, ""));
+                if (N1CampaignStage(name).Length > 0 && N1StandAt(app, N1CampaignStage(name)))
+                    app.Router.Campaign.SelectStageForCapture(N1CampaignStage(name));
                 if ((name == "WallCard" || name == "WallCardLines" || name == "WallCardOff") && R81StandAtWall(app))
                     app.Router.Campaign.SelectStageForCapture(R81WallStage);
                 if (IsSinksScreen(name)) OpenSinksPicker(app, name);
@@ -5227,6 +5251,133 @@ namespace Emberfall.EditorTools
                       + (screen.IsA2 ? ", cells " + screen.CellCountForCapture + ", primary " + (screen.PrimaryForCapture != null)
                                        + ", secondary " + ((screen.SecondaryAForCapture != null ? 1 : 0) + (screen.SecondaryBForCapture != null ? 1 : 0))
                                        + ", picker open " + screen.PickerOpenForCapture : ""));
+        }
+
+        // ================================================================== N1: the A2 Campaign screen
+        //
+        // Three states, each with a Legacy twin that forces CampaignA2Switch off and shows the Campaign as it was before N1 on
+        // the same profile:
+        //
+        //   Screen:Campaign      the profile as it is (the frontier stage), switch on
+        //   Screen:CampaignMid   a profile that cleared everything before ch3_6 (the city painting), ch3_6 selected
+        //   Screen:CampaignLate  a profile that cleared everything before ch5_3 (the divided realm painting), ch5_3 selected
+        //
+        // The Mid and Late states rewrite campaign progress, so they run only on the scratch identity (as the wall targets do).
+        // Each shot logs the fonts, the smallest size, the buttons, the smallest touch target and which painting is behind.
+
+        private const string N1MidStage = "ch3_6";
+        private const string N1LateStage = "ch5_3";
+
+        private static string N1CampaignCore(string name)
+        {
+            string core = name.EndsWith("Legacy") ? name.Substring(0, name.Length - 6) : name;
+            switch (core)
+            {
+                case "Campaign":
+                case "CampaignMid":
+                case "CampaignLate": return core;
+            }
+            return null;
+        }
+
+        private static bool IsN1CampaignTarget(string name)
+        {
+            return N1CampaignCore(name) != null;
+        }
+
+        private static int N1CampaignForce(string target)
+        {
+            string name = target.StartsWith("Screen:") ? target.Substring(7) : target;
+            if (!IsN1CampaignTarget(name)) return 0;
+            return name.EndsWith("Legacy") ? 2 : 1;
+        }
+
+        /// <summary>The stage a Mid or Late target stands at, empty for the plain Campaign targets.</summary>
+        private static string N1CampaignStage(string name)
+        {
+            string core = N1CampaignCore(name);
+            if (core == "CampaignMid") return N1MidStage;
+            if (core == "CampaignLate") return N1LateStage;
+            return "";
+        }
+
+        /// <summary>Rebuilds the scratch campaign to stand at the given stage (every earlier stage cleared). Refuses on any identity but the scratch one.</summary>
+        private static bool N1StandAt(GameApp app, string stageId)
+        {
+            if (Application.persistentDataPath.IndexOf("Emberfall Scratch", StringComparison.OrdinalIgnoreCase) < 0)
+            {
+                Debug.LogError("PlayModeScreenshot: the Campaign state targets rewrite campaign progress, so they only run on the scratch identity. Skipping.");
+                return false;
+            }
+            List<StageDef> stages = app.Session.Content.AllStages;
+            int index = stages.IndexOf(app.Session.Content.GetStage(stageId));
+            if (index < 0) return false;
+            int level = 1;
+            List<HeroInstance> team = app.Session.Profile.TeamHeroes();
+            for (int i = 0; i < team.Count; i++) level = Math.Max(level, team[i].Level);
+            _waveNow = 0;
+            _waveArmorBase = app.Session.Profile.OwnedArmor.Count;
+            RebuildCampaign(app, stages, index, 1, level);
+            return true;
+        }
+
+        private static void LogN1Campaign(GameApp app, string name)
+        {
+            bool legacy = name.EndsWith("Legacy");
+            CampaignScreen screen = app.Router.Campaign;
+            if (screen == null) { Debug.LogWarning("PlayModeScreenshot: CAMPAIGN no Campaign page for " + name); return; }
+            UnityEngine.UI.Text[] texts = screen.GetComponentsInChildren<UnityEngine.UI.Text>(true);
+            Dictionary<string, int> byFont = new Dictionary<string, int>();
+            int smallest = int.MaxValue;
+            int shown = 0;
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (!texts[i].gameObject.activeInHierarchy || texts[i].text.Length == 0) continue;
+                string fontName = texts[i].font != null ? texts[i].font.name : "none";
+                int n;
+                byFont.TryGetValue(fontName, out n);
+                byFont[fontName] = n + 1;
+                shown++;
+                int size = texts[i].fontSize;
+                if (texts[i].resizeTextForBestFit)
+                {
+                    int used = R64UsedFit(texts[i]);
+                    size = used > 0 ? used : texts[i].resizeTextMinSize;
+                }
+                if (size < smallest) smallest = size;
+                if (!legacy && !fontName.StartsWith("Nunito") && !fontName.StartsWith("LilitaOne"))
+                    Debug.Log("PlayModeScreenshot: CAMPAIGN FONTS other font '" + fontName + "' on " + texts[i].transform.parent.name + "/" + texts[i].name + " text '" + texts[i].text + "'");
+                if (!legacy && size < 22)
+                    Debug.Log("PlayModeScreenshot: CAMPAIGN SMALL TEXT " + size + " on " + texts[i].transform.parent.name + "/" + texts[i].name + " '" + texts[i].text + "'");
+            }
+            string summary = "";
+            foreach (KeyValuePair<string, int> pair in byFont) summary += pair.Key + "=" + pair.Value + " ";
+            Debug.Log("PlayModeScreenshot: " + A2Kit.FontReport() + ", FontsLoaded=" + A2Kit.FontsLoaded);
+            Debug.Log("PlayModeScreenshot: CAMPAIGN FONTS " + name + " on screen (" + shown + " active Text with words): " + summary.Trim() + ", smallest active size " + smallest);
+            UnityEngine.UI.Button[] buttons = screen.GetComponentsInChildren<UnityEngine.UI.Button>(false);
+            int liveButtons = 0;
+            int smallestHit = int.MaxValue;
+            string names = "";
+            Canvas canvas = screen.GetComponentInParent<Canvas>();
+            float scale = canvas != null && canvas.rootCanvas != null ? canvas.rootCanvas.scaleFactor : 1f;
+            if (scale <= 0f) scale = 1f;
+            Vector3[] corners = new Vector3[4];
+            for (int i = 0; i < buttons.Length; i++)
+            {
+                if (!buttons[i].gameObject.activeInHierarchy || !buttons[i].interactable) continue;
+                liveButtons++;
+                names += buttons[i].name + " ";
+                RectTransform rt = buttons[i].transform as RectTransform;
+                if (rt == null) continue;
+                rt.GetWorldCorners(corners);
+                float small = Mathf.Min(Mathf.Abs(corners[2].x - corners[0].x), Mathf.Abs(corners[2].y - corners[0].y)) / scale;
+                if (small < smallestHit) smallestHit = Mathf.RoundToInt(small);
+                if (!legacy && small < 48f)
+                    Debug.Log("PlayModeScreenshot: CAMPAIGN SMALL TARGET " + Mathf.RoundToInt(small) + " on " + buttons[i].name);
+            }
+            Debug.Log("PlayModeScreenshot: CAMPAIGN BUTTONS " + name + " (" + liveButtons + " live, smallest touch target " + smallestHit + "): " + names.Trim());
+            Debug.Log("PlayModeScreenshot: CAMPAIGN FLAGS " + name + " CampaignA2Switch.Enabled=" + CampaignA2Switch.Enabled + ", IsA2=" + screen.IsA2
+                      + ", slim top bar " + screen.SlimTopBar + (screen.IsA2 ? ", painting '" + screen.PaintingIdForCapture + "'" : ""));
         }
 
         // ================================================================== R62: the A2 Talents screen
@@ -6449,6 +6600,7 @@ namespace Emberfall.EditorTools
             if (IsR62Target(name) && GameApp.Instance != null) LogR62(GameApp.Instance, name);
             if (IsR63Target(name) && GameApp.Instance != null) LogR63(GameApp.Instance, name);
             if (IsR64Target(name) && GameApp.Instance != null) LogR64(GameApp.Instance, name);
+            if (IsN1CampaignTarget(name) && GameApp.Instance != null) LogN1Campaign(GameApp.Instance, name);
             if (name == "SettingsCredits" && GameApp.Instance != null) GameApp.Instance.Router.Settings.ScrollToEndForCapture();
             if (name == "SettingsDeviceLog" && GameApp.Instance != null) GameApp.Instance.Router.Settings.ScrollToDeviceLogForCapture();
             if ((name == "SettingsPlaytest" || name == "SettingsPlaytestEnd") && GameApp.Instance != null)

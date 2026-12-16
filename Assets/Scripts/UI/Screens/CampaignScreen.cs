@@ -24,7 +24,7 @@ namespace Emberfall.UI.Screens
     /// sweep rule, the repeat cap and everything the wave structure landed still resolve exactly
     /// as they did, and this screen still never simulates anything itself.
     /// </summary>
-    public sealed class CampaignScreen : UIScreen
+    public sealed partial class CampaignScreen : UIScreen
     {
         public override ScreenId Id { get { return ScreenId.Campaign; } }
 
@@ -74,6 +74,7 @@ namespace Emberfall.UI.Screens
 
         protected override void Build()
         {
+            if (CampaignA2Switch.Enabled) { BuildA2(); return; }
             BuildBackdrop();
             ScreenChrome.ForgedHeader(Root, "CAMPAIGN", Router, true, out _headerSubtitle);
             BuildChipRow();
@@ -252,6 +253,7 @@ namespace Emberfall.UI.Screens
 
         public override void OnShow()
         {
+            if (_a2) { OnShowA2(); return; }
             App.RefreshHud();
             ResolveSelection();
             RefreshChips();
@@ -298,6 +300,7 @@ namespace Emberfall.UI.Screens
                     if (chapters[c].Stages[s].Id != stageId) continue;
                     _chapterIndex = c;
                     _stageIndex = s;
+                    if (_a2) { RefreshAllA2(); return; }
                     RefreshChips();
                     RefreshDiorama();
                     RefreshStepper();
@@ -424,6 +427,7 @@ namespace Emberfall.UI.Screens
             App.Audio.Tap();
             _chapterIndex = index;
             _stageIndex = 0;
+            if (_a2) { SelectChapterA2(); return; }
             RefreshChips();
             RefreshStepper();
             RefreshStageLabel();
@@ -668,6 +672,7 @@ namespace Emberfall.UI.Screens
             if (index == _stageIndex) return;
             App.Audio.Tap();
             _stageIndex = index;
+            if (_a2) { SelectStageA2(); return; }
             RefreshStepper();
             RefreshStageLabel();
         }
