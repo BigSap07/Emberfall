@@ -470,7 +470,8 @@ namespace Emberfall.UI.Screens
                 }
             }
 
-            return StatMath.ForHero(hero.Def, hero.Level, relic, worn, config);
+            return StatMath.ForHero(hero.Def, hero.Level, StatMath.RecollectionTierOf(hero, App.Session.Balance), App.Session.Balance,
+                                    relic, worn, config);
         }
 
         /// <summary>

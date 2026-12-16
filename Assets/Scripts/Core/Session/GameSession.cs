@@ -28,6 +28,17 @@ namespace Emberfall.Core.Session
         public long GoldSpent;
     }
 
+    /// <summary>What one Recollection tier did (GameSession.Recollect, PG3).</summary>
+    public sealed class RecollectResult
+    {
+        public bool Success;
+        public string Message = "";
+        public int FromTier;
+        public int ToTier;
+        public long GoldSpent;
+        public long StonesSpent;
+    }
+
     public sealed class IdleReport
     {
         public long Seconds;
@@ -450,6 +461,94 @@ namespace Emberfall.Core.Session
             if (result.Success) LiveEvents.Record(this, EventQuestKind.SpendGold, result.GoldSpent, nowUnix);
             if (!result.Success) result.Message = "Not enough gold.";
             else if (hero.Level >= cap) result.Message = "Level cap reached.";
+            return result;
+        }
+
+        // ------------------------------------------------------------------ Recollection (PG3)
+
+        /// <summary>
+        /// True when the Level button buys a Recollection tier for this hero instead of a Level (DESIGN-PROGRESSION
+        /// 2.3): RecollectionSwitch on, the hero at its Tier's Level cap, and a tier left to buy. Affordability is not
+        /// part of it; RecollectionBlocker says that.
+        /// </summary>
+        public bool RecollectionOpen(HeroInstance hero)
+        {
+            if (!RecollectionSwitch.Enabled || hero == null || hero.Def == null) return false;
+            if (hero.Level < HeroLevelCapOf(hero)) return false;
+            return hero.Recollection < Balance.RecollectionTiers;
+        }
+
+        /// <summary>The tier the next purchase buys, 1-based.</summary>
+        public int NextRecollectionTier(HeroInstance hero)
+        {
+            return hero == null ? 1 : Math.Max(0, hero.Recollection) + 1;
+        }
+
+        /// <summary>
+        /// The Gold price of this hero's next tier: tier n costs n times balance recollectionGoldHours hours of
+        /// frontier idle Gold (IdleYield), rounded UP to recollectionGoldRound and never below one step. Computed at
+        /// display and at purchase from here; never stored.
+        /// </summary>
+        public long RecollectionGoldCost(HeroInstance hero)
+        {
+            int n = NextRecollectionTier(hero);
+            long seconds = (long)Math.Round(n * Math.Max(0f, Balance.RecollectionGoldHours) * 3600.0);
+            long raw = IdleYield(seconds).Gold;
+            long step = Math.Max(1, Balance.RecollectionGoldRound);
+            long steps = (raw + step - 1) / step;
+            return Math.Max(1L, steps) * step;
+        }
+
+        /// <summary>
+        /// The Recollection Stone price of this hero's next tier: nothing below balance recollectionStonesFromTier,
+        /// from it tier n costs n times recollectionStoneDays days of Labyrinth Stones at the player's best depth
+        /// (SinkPricing.CodaDay), rounded up and never below 1.
+        /// </summary>
+        public long RecollectionStoneCost(HeroInstance hero)
+        {
+            int n = NextRecollectionTier(hero);
+            if (n < Balance.RecollectionStonesFromTier) return 0;
+            double raw = n * (double)Balance.RecollectionStoneDays * SinkPricing.CodaDay(Balance, Profile.RecitalHighestFloor);
+            // Rounded to six places first: 0.05 as a float is a hair above 0.05, and 4 x 0.05 x 30 must cost 6, not 7.
+            return Math.Max(1L, (long)Math.Ceiling(Math.Round(raw, 6)));
+        }
+
+        /// <summary>Why the next Recollection tier cannot be bought right now, or null when it can.</summary>
+        public string RecollectionBlocker(HeroInstance hero)
+        {
+            if (hero == null || hero.Def == null) return "No hero selected.";
+            if (!RecollectionSwitch.Enabled) return "Recollection is not open.";
+            if (hero.Level < HeroLevelCapOf(hero)) return "Reach the Level cap first.";
+            if (hero.Recollection >= Balance.RecollectionTiers) return "Every Recollection tier is bought.";
+            if (Profile.Gold < RecollectionGoldCost(hero)) return "Not enough gold.";
+            if (Profile.Coda < RecollectionStoneCost(hero)) return "Not enough Recollection Stones.";
+            return null;
+        }
+
+        /// <summary>
+        /// Buys one Recollection tier: spends the Gold (a deterministic sink, Sealed Gold first, like a level-up) and,
+        /// from tier 4, the Stones, and raises hero.Recollection by one. The Gold counts toward Gold orders and the
+        /// spend-Gold event quest the way a level's Gold does; it is not a Level, so Level orders do not move.
+        /// </summary>
+        public RecollectResult Recollect(HeroInstance hero, long nowUnix)
+        {
+            RecollectResult result = new RecollectResult();
+            string blocker = RecollectionBlocker(hero);
+            if (hero != null) { result.FromTier = hero.Recollection; result.ToTier = hero.Recollection; }
+            if (blocker != null) { result.Message = blocker; return result; }
+
+            long gold = RecollectionGoldCost(hero);
+            long stones = RecollectionStoneCost(hero);
+            Profile.SpendGoldDeterministic(gold);
+            Profile.Coda -= stones;
+            hero.Recollection++;
+            result.ToTier = hero.Recollection;
+            result.GoldSpent = gold;
+            result.StonesSpent = stones;
+            result.Success = true;
+            result.Message = "Recollection " + hero.Recollection + " of " + Balance.RecollectionTiers + ".";
+            OrderEvent(OrderKind.Gold, (int)Math.Min(int.MaxValue, gold), nowUnix);
+            LiveEvents.Record(this, EventQuestKind.SpendGold, gold, nowUnix);
             return result;
         }
 

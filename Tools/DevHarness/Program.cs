@@ -136,6 +136,7 @@ namespace Emberfall.DevHarness
                 if (args[i] == "--feel-days" && i + 1 < args.Length) { _feelDays = int.Parse(args[++i], CultureInfo.InvariantCulture); continue; }
                 if (args[i] == "--feel-only" && i + 1 < args.Length) { _feelOnly = args[++i]; continue; }
                 if (args[i] == "--pg2") { SweepStonesSwitch.Enabled = true; SummonCostCurveSwitch.Enabled = true; continue; }   // PG2's acceptance arm
+                if (args[i] == "--pg3") { RecollectionSwitch.Enabled = true; continue; }   // PG3's acceptance arm (Recollection)
                 if (args[i] == "--feel-ward" && i + 1 < args.Length) { FeelCurveTarget = float.Parse(args[++i], CultureInfo.InvariantCulture); continue; }
                 if (args[i] == "--daily-loop-fuse") { _loopCurveFuse = true; continue; }
                 if (args[i] == "--daily-loop-no-bench") { _loopCurveNoBench = true; continue; }
@@ -471,6 +472,7 @@ namespace Emberfall.DevHarness
             CheckR88Cinematic(content, contentDir);
             CheckPG1Names(contentDir);
             CheckPG2Summons(content, contentDir);
+            CheckPG3Recollection(content, contentDir);
             // R83: a new player's first fifteen minutes walked headless, and the first run polish switch (R83FirstRunChecks.cs).
             CheckR83FirstRunWalk(content);
             CheckR83Polish(content, contentDir);
@@ -22171,21 +22173,46 @@ namespace Emberfall.DevHarness
         /// LevelUpHero, which reads the device clock.</summary>
         private static bool SpendGold(GameSession session, out int levelsBought, long nowUnix)
         {
+            int tiers;
+            return SpendGold(session, out levelsBought, out tiers, nowUnix);
+        }
+
+        /// <summary>The Level button, tapped on the cheapest team hero until the Gold runs out. With RecollectionSwitch
+        /// on (PG3) a hero at its Level cap is still a candidate: the button continues into its next Recollection tier,
+        /// priced in Gold (and from tier 4 Stones; a tier the Stones cannot pay is skipped). tiersBought counts those
+        /// taps apart from levelsBought. Returns true when no team hero has anything left to buy (cap-blocked).</summary>
+        private static bool SpendGold(GameSession session, out int levelsBought, out int tiersBought, long nowUnix)
+        {
             levelsBought = 0;
+            tiersBought = 0;
             for (int guard = 0; guard < 500; guard++)
             {
                 List<HeroInstance> team = session.Profile.TeamHeroes();
                 HeroInstance cheapest = null;
-                int cheapestCost = int.MaxValue;
+                long cheapestCost = long.MaxValue;
+                bool cheapestIsTier = false;
                 for (int i = 0; i < team.Count; i++)
                 {
                     HeroInstance h = team[i];
-                    if (h.Level >= session.HeroLevelCapOf(h)) continue;
-                    int cost = session.LevelUpCost(h);
-                    if (cost < cheapestCost) { cheapestCost = cost; cheapest = h; }
+                    long cost;
+                    bool tier = false;
+                    if (h.Level < session.HeroLevelCapOf(h)) cost = session.LevelUpCost(h);
+                    else if (session.RecollectionOpen(h) && session.Profile.Coda >= session.RecollectionStoneCost(h))
+                    {
+                        cost = session.RecollectionGoldCost(h);
+                        tier = true;
+                    }
+                    else continue;
+                    if (cost < cheapestCost) { cheapestCost = cost; cheapest = h; cheapestIsTier = tier; }
                 }
                 if (cheapest == null) return true;                        // cap-blocked
                 if (session.Profile.Gold < cheapestCost) return false;    // out of gold
+                if (cheapestIsTier)
+                {
+                    RecollectResult r = session.Recollect(cheapest, nowUnix > 0 ? nowUnix : TimeUtil.NowUnix());
+                    if (r.Success) tiersBought++; else return false;
+                    continue;
+                }
                 LevelUpResult up = nowUnix > 0 ? session.LevelUpHero(cheapest, 1, nowUnix) : session.LevelUpHero(cheapest, 1);
                 if (up.Success) levelsBought++;
             }

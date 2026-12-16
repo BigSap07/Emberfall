@@ -88,6 +88,26 @@ namespace Emberfall.Core.Session
             return atCap ? "LEVEL UP" : "LEVEL UP   " + cost.ToString(CultureInfo.InvariantCulture) + "G";
         }
 
+        /// <summary>The label of LEVEL UP past the Level cap (PG3, RecollectionSwitch on): the same button buys the
+        /// next Recollection tier, its Gold price riding on it the way a level's does.</summary>
+        public static string RecollectLabel(long gold)
+        {
+            return "RECOLLECT   " + gold.ToString(CultureInfo.InvariantCulture) + "G";
+        }
+
+        /// <summary>The hint line past the Level cap: the tier the hero holds, what the next one costs (Stones only
+        /// from tier 4), what it adds, and why it cannot be bought when it cannot.</summary>
+        public static string RecollectLine(int tier, int tiers, long gold, long stones, int hp, int attack, int defense,
+                                           int speed, string blocker)
+        {
+            string price = gold.ToString(CultureInfo.InvariantCulture) + " gold"
+                         + (stones > 0 ? " and " + stones.ToString(CultureInfo.InvariantCulture) + " Recollection Stones" : "");
+            string line = "Level cap reached. Recollection " + tier.ToString(CultureInfo.InvariantCulture) + " of "
+                        + tiers.ToString(CultureInfo.InvariantCulture) + ": the next tier costs " + price + " for +" + hp
+                        + " HP, +" + attack + " Attack, +" + defense + " Defense, +" + speed + " Speed.";
+            return string.IsNullOrEmpty(blocker) ? line : line + " " + blocker;
+        }
+
         /// <summary>The hint line when a level cannot be bought for want of gold.</summary>
         public static string NeedGold(int cost)
         {

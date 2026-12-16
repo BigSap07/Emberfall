@@ -232,7 +232,7 @@ namespace Emberfall.DevHarness
             bool round = back != null && back.AnswerWall.StageId == wall.Id && back.AnswerWall.Walled == 3 && back.AnswerWall.Streak == 5
                          && back.AnswerWall.LastLossAt == 1700000123L && back.AnswerWall.LastCountedAt == 1700000001L;
             Check(round, "SAVE: the answerWall block round-trips every field" + (error != null && error.Length > 0 ? " (" + error + ")" : ""));
-            Check(SaveSerializer.CurrentVersion == 28 && SaveSerializer.VersionOfJson(json) == 28 && emptyVersion <= SaveSerializer.AdsVersion,
+            Check(SaveSerializer.AnswerWallVersion == 28 && SaveSerializer.VersionOfJson(json) == 28 && emptyVersion <= SaveSerializer.AdsVersion,
                   "SAVE: a walled save stamps 28; the same profile never walled stamps " + emptyVersion);
 
             JsonValue root = JsonValue.Parse(json);

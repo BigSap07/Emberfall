@@ -177,6 +177,70 @@ namespace Emberfall.Core.Progression
             return s;
         }
 
+        // ---------- Recollection (DESIGN-PROGRESSION 2.3, PG3) ----------
+
+        /// <summary>
+        /// The Recollection tier a hero's stat line reads: its bought tiers, clamped to the tiers balance authors, and 0
+        /// while RecollectionSwitch is off. THE ONE PLACE the switch meets the stat line, so the switch off is the
+        /// build before PG3 whatever a save holds. A null hero or config reads 0.
+        /// </summary>
+        public static int RecollectionTierOf(HeroInstance hero, BalanceConfig cfg)
+        {
+            if (hero == null || cfg == null || !Emberfall.Core.Session.RecollectionSwitch.Enabled) return 0;
+            return Math.Max(0, Math.Min(hero.Recollection, cfg.RecollectionTiers));
+        }
+
+        /// <summary>
+        /// Adds `tier` Recollection bundles to an already-built stat line, in place: balance recollectionHp, Attack,
+        /// Defense and Speed per tier, flat, whatever the hero's star or Level. Called straight after Build has scaled
+        /// and rounded, before relic, armor and guild tech, so it is part of the line those fold onto and PowerScore
+        /// reads it with the rest. Whole numbers onto whole numbers, so the line keeps Build's shape.
+        ///
+        /// Tier 0 or below, or a null config, is an EXACT no-op: not one field is written. That is what keeps every
+        /// fingerprint byte-identical (CheckPG3Recollection). Numbers only: no rule, no hook, nothing CombatSimulation
+        /// can branch on. Never reached by ForEnemy or ForOpponent; only the ForHero overloads that take a tier call it.
+        /// </summary>
+        public static void ApplyRecollection(UnitStats stats, int tier, BalanceConfig cfg)
+        {
+            if (stats == null || cfg == null || tier <= 0) return;
+            stats.MaxHp += tier * cfg.RecollectionHp;
+            stats.Attack += tier * cfg.RecollectionAttack;
+            stats.Defense += tier * cfg.RecollectionDefense;
+            stats.Speed += tier * cfg.RecollectionSpeed;
+        }
+
+        /// <summary>ForHero(def, level) with `recollectionTier` bundles added after Build. Tier 0 returns exactly what
+        /// ForHero(def, level) returns.</summary>
+        public static UnitStats ForHero(HeroDef def, int level, int recollectionTier, BalanceConfig cfg)
+        {
+            UnitStats s = ForHero(def, level);
+            ApplyRecollection(s, recollectionTier, cfg);
+            return s;
+        }
+
+        /// <summary>The relic and armor overload with Recollection: Build, the bundle, relic, armor, in that fixed order.
+        /// Tier 0 returns exactly what ForHero(def, level, relic, armor, config) returns.</summary>
+        public static UnitStats ForHero(HeroDef def, int level, int recollectionTier, BalanceConfig cfg,
+                                        RelicDef relic, List<ArmorPiece> armor, ArmorConfig config)
+        {
+            UnitStats s = ForHero(def, level, recollectionTier, cfg);
+            ApplyRelic(s, relic);
+            ApplyArmor(s, armor, def != null ? def.Aspect : Aspect.Ember, config);
+            return s;
+        }
+
+        /// <summary>The full overload with Recollection: Build, the bundle, relic, armor, guild tech. What
+        /// CombatSimulation fights the player's own line with and what PlayerProfile.EffectiveTeamPower counts. Tier 0
+        /// returns exactly what the guild tech overload returns.</summary>
+        public static UnitStats ForHero(HeroDef def, int level, int recollectionTier, BalanceConfig cfg,
+                                        RelicDef relic, List<ArmorPiece> armor, ArmorConfig config,
+                                        GuildTechConfig tech, Cloud.GuildTechState guild)
+        {
+            UnitStats s = ForHero(def, level, recollectionTier, cfg, relic, armor, config);
+            if (def != null) Cloud.GuildTech.ApplyRungs(s, tech, guild, def.Role);
+            return s;
+        }
+
         /// <summary>
         /// A hero standing on the OPPONENT side, from a BattleLoadout snapshot (DESIGN-PVP section
         /// 3). ForHero's sibling, and deliberately a sibling rather than a fourth ForHero overload,

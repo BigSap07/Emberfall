@@ -509,7 +509,8 @@ namespace Emberfall.UI.Screens
             RelicDef relic = App.Session.Profile.EquippedRelicOf(hero, App.Session.Content);
             // The numbers are this hero's own, at its own level and with its own relic and armour,
             // exactly the stat line the hero page prints its ability numbers from.
-            UnitStats stats = StatMath.ForHero(def, hero.Level, relic, App.Session.Profile.EquippedArmorOf(hero),
+            UnitStats stats = StatMath.ForHero(def, hero.Level, StatMath.RecollectionTierOf(hero, App.Session.Balance), App.Session.Balance,
+                                               relic, App.Session.Profile.EquippedArmorOf(hero),
                                                App.Session.Content.Armor);
 
             bool anyCostly = false;

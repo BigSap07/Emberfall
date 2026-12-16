@@ -664,6 +664,9 @@ namespace Emberfall.EditorTools
         [MenuItem("Emberfall/Capture/R26 polish/Hero at the level cap", false, 184)]
         public static void CaptureR26HeroCap() { Begin("Screen:HeroDetailCap"); }
 
+        [MenuItem("Emberfall/Capture/PG3 Recollection/Hero past the level cap (RECOLLECT)", false, 184)]
+        public static void CapturePG3Recollect() { Begin("Screen:HeroDetailRecollect"); }
+
         [MenuItem("Emberfall/Capture/R26 polish/Store packs (kit polish)", false, 185)]
         public static void CaptureR26StorePacks() { Begin("Screen:StorePacks"); }
 
@@ -4082,6 +4085,7 @@ namespace Emberfall.EditorTools
                     case "Marketplace":
                     case "MarketplaceLocked": id = ScreenId.Marketplace; break;
                     case "HeroDetailCap": id = ScreenId.HeroDetail; break;
+                    case "HeroDetailRecollect": id = ScreenId.HeroDetail; break;
                 }
 
                 // THE ROSTER SHEET (R15): every unit of one side in one clip, built through the battle's own
@@ -4150,7 +4154,8 @@ namespace Emberfall.EditorTools
                     SessionState.SetInt(StageKey, slot + 1);
                     return;
                 }
-                if (name == "HeroDetail" || name == "HeroSkin" || name == "AbilityNumbers" || name == "HeroDetailCap")
+                if (name == "HeroDetail" || name == "HeroSkin" || name == "AbilityNumbers" || name == "HeroDetailCap"
+                    || name == "HeroDetailRecollect")
                 {
                     List<HeroInstance> owned = app.Session.Profile.Heroes;
                     if (owned == null || owned.Count == 0)
@@ -4166,6 +4171,15 @@ namespace Emberfall.EditorTools
                     // R26: the first hero raised to the cap its stars and ascension allow, through the same
                     // HeroLevelCapOf the screen reads, so the page shows its level cap note and the disabled buttons.
                     if (name == "HeroDetailCap") owned[0].Level = app.Session.HeroLevelCapOf(owned[0]);
+                    // PG3: the same hero at its cap with RecollectionSwitch on and three tiers bought, Gold to spare, so the
+                    // Level button reads RECOLLECT with its price and the hint line names tier 4's Gold and Stones.
+                    if (name == "HeroDetailRecollect")
+                    {
+                        RecollectionSwitch.Enabled = true;
+                        owned[0].Level = app.Session.HeroLevelCapOf(owned[0]);
+                        owned[0].Recollection = 3;
+                        if (app.Session.Profile.Gold < 100000) app.Session.Profile.Gold = 100000;
+                    }
                     app.Router.HeroDetail.SetHero(name == "AbilityNumbers" ? BusiestHero(owned) : name == "HeroSkin" ? SkinSubject(owned) : owned[0]);
                     // A frame apart from the Show for the same reason the Hub's layers are:
                     // ScreenRouter.Show closes every open layer before it changes screens, so a

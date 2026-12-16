@@ -1353,7 +1353,14 @@ namespace Emberfall.Core.Combat
                     GuildTechConfig techTree = _request.Content != null ? _request.Content.GuildTech : null;
                     GuildTechState guildTech = _request.Profile != null ? _request.Profile.GuildTech : null;
 
-                    UnitStats stats = StatMath.ForHero(hero.Def, hero.Level, relic, armor, armorConfig,
+                    // RECOLLECTION (PG3), resolved here and then forgotten like the three above: flat numbers added after
+                    // Build, through StatMath alone. From the PROFILE, like the armor list, so a null profile (every
+                    // synthetic harness request, every guild dungeon fight) reads tier 0, and skipped against a snapshot
+                    // opponent (The Proving, friend duels) the way the skin is, so the two sides of a snapshot fight are
+                    // computed alike. Tier 0, and the switch off, are exact no-ops.
+                    int recollection = _request.Profile != null && _request.Opponent == null
+                        ? StatMath.RecollectionTierOf(hero, _cfg) : 0;
+                    UnitStats stats = StatMath.ForHero(hero.Def, hero.Level, recollection, _cfg, relic, armor, armorConfig,
                                                        techTree, guildTech);
 
                     // THE HERO SKIN (R24), resolved here and then forgotten, last after relic, armor and guild tech

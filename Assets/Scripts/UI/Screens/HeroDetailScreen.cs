@@ -909,14 +909,20 @@ namespace Emberfall.UI.Screens
             List<ArmorPiece> armor = session.Profile.EquippedArmorOf(_hero);
             ArmorConfig armorConfig = session.Content.Armor;
 
-            UnitStats now = StatMath.ForHero(def, _hero.Level, relic, armor, armorConfig);
+            // PG3: the Recollection tier the fight reads (0 with RecollectionSwitch off), folded in after Build.
+            int tier = StatMath.RecollectionTierOf(_hero, session.Balance);
+            UnitStats now = StatMath.ForHero(def, _hero.Level, tier, session.Balance, relic, armor, armorConfig);
             int cap = session.HeroLevelCapOf(_hero);
             bool atCap = _hero.Level >= cap;
-            UnitStats next = atCap ? now : StatMath.ForHero(def, session.NextLevelOf(_hero), relic, armor, armorConfig);
+            // Past the cap the same button buys the next Recollection tier, so the green deltas preview that tier.
+            bool recollect = atCap && !_prologueView && session.RecollectionOpen(_hero);
+            UnitStats next = recollect
+                ? StatMath.ForHero(def, _hero.Level, tier + 1, session.Balance, relic, armor, armorConfig)
+                : atCap ? now : StatMath.ForHero(def, session.NextLevelOf(_hero), tier, session.Balance, relic, armor, armorConfig);
             // R24: the worn skin's small bonus, folded in by the SAME call the fight makes (HeroSkins.ApplyWorn), last,
             // so the number printed is the number the simulation uses. The next level is dressed too, so a delta is honest.
             HeroSkins.ApplyWorn(now, session.Profile, _hero, session.Content);
-            if (!atCap) HeroSkins.ApplyWorn(next, session.Profile, _hero, session.Content);
+            if (!atCap || recollect) HeroSkins.ApplyWorn(next, session.Profile, _hero, session.Content);
             RefreshSkinButton(session);
 
             RefreshArmorBlock(session);
@@ -934,7 +940,7 @@ namespace Emberfall.UI.Screens
             // The green "+n" previews answer "what does one more level buy?", which is a question
             // the prologue does not let you act on - so under the prologue they are suppressed the
             // same way hitting the level cap suppresses them.
-            bool hideDeltas = atCap || _prologueView;
+            bool hideDeltas = (atCap && !recollect) || _prologueView;
             RebuildStats(now, next, hideDeltas);
 
             // The SAME stat line the block above prints, and that is the whole contract of this
@@ -947,13 +953,20 @@ namespace Emberfall.UI.Screens
             int cost = StatMath.LevelUpCost(session.Balance, _hero.Level);
             bool affordable = !atCap && session.Profile.Gold >= cost;
 
-            _levelUpButton.SetText(atCap ? LevelCapText.ButtonLabel : "LEVEL UP   " + cost + "G");
-            _levelUpButton.Interactable = affordable;
+            // PG3: at the cap, with RecollectionSwitch on and a tier left, the button continues into Recollection (one
+            // tier a tap; x10 stays a Level errand and goes grey). A ready ASCEND still leads over a Recollection tier.
+            string recollectBlocker = recollect ? session.RecollectionBlocker(_hero) : null;
+            bool canRecollect = recollect && recollectBlocker == null;
+            bool ascendReadyHere = !_prologueView && session.AscensionBlocker(_hero) == null;
+            bool levelLeads = affordable || (canRecollect && !ascendReadyHere);
+            _levelUpButton.SetText(recollect ? HeroDetailPick.RecollectLabel(session.RecollectionGoldCost(_hero))
+                                   : atCap ? LevelCapText.ButtonLabel : "LEVEL UP   " + cost + "G");
+            _levelUpButton.Interactable = affordable || canRecollect;
             _levelUpTenButton.Interactable = affordable;
             // THE ONE ORANGE BUTTON (R53). LEVEL UP while the player can afford a level; when they cannot (the
             // hero is at its cap, or short of gold) and the hero CAN ascend, ASCEND takes it; otherwise none.
             // x10 and CONVERT are never orange: they are the same errand as the Primary, in bulk or another way.
-            EmberforgeUI.SetKind(_levelUpButton, affordable ? ForgeButtonKind.Primary : ForgeButtonKind.Secondary);
+            EmberforgeUI.SetKind(_levelUpButton, levelLeads ? ForgeButtonKind.Primary : ForgeButtonKind.Secondary);
 
             // A gold price under a prologue hero would be a lie twice over: the player cannot buy
             // it, and the gold quoted is an account that does not exist yet in the story.
@@ -965,6 +978,12 @@ namespace Emberfall.UI.Screens
             int copiesNeeded = StatMath.AscensionCopiesFor(session.Balance, _hero.Ascension);
             _capNote.text = _prologueView
                 ? "A thousand years of levels. None of them yours to spend."
+                : recollect
+                ? HeroDetailPick.RecollectLine(_hero.Recollection, session.Balance.RecollectionTiers,
+                                               session.RecollectionGoldCost(_hero), session.RecollectionStoneCost(_hero),
+                                               session.Balance.RecollectionHp, session.Balance.RecollectionAttack,
+                                               session.Balance.RecollectionDefense, session.Balance.RecollectionSpeed,
+                                               recollectBlocker)
                 : atCap
                 ? LevelCapText.Note(def.Stars, copiesNeeded, _hero.Copies - 1, def.Name, session.FodderPoints(def))
                 : "Next level costs " + cost + " gold  -  you hold " + session.Profile.Gold;
@@ -980,7 +999,7 @@ namespace Emberfall.UI.Screens
                 _fusionButton.SetText(def.Stars >= 5 ? "ASCEND" : "CONVERT");
                 _fusionButton.Interactable = true;
                 bool ascendReady = session.AscensionBlocker(_hero) == null;
-                EmberforgeUI.SetKind(_fusionButton, !affordable && ascendReady ? ForgeButtonKind.Primary : ForgeButtonKind.Secondary);
+                EmberforgeUI.SetKind(_fusionButton, !levelLeads && ascendReady ? ForgeButtonKind.Primary : ForgeButtonKind.Secondary);
             }
 
             int deployedSlot = session.Profile.TeamSlotOf(_hero.Uid);
@@ -1252,6 +1271,23 @@ namespace Emberfall.UI.Screens
         private void LevelUp(int times)
         {
             if (_hero == null) return;
+            // PG3: past the Level cap the same button buys one Recollection tier (RecollectionSwitch on).
+            if (_hero.Level >= App.Session.HeroLevelCapOf(_hero) && App.Session.RecollectionOpen(_hero))
+            {
+                if (times != 1) return;
+                RecollectResult tier = App.Session.Recollect(_hero, TimeUtil.NowUnix());
+                if (!tier.Success)
+                {
+                    App.Notify(tier.Message);
+                    return;
+                }
+                App.Audio.LevelUp();
+                App.Notify(_hero.Def.Name + ": " + tier.Message);
+                App.RefreshHud();
+                App.RequestSave();
+                Refresh();
+                return;
+            }
             LevelUpResult result = App.Session.LevelUpHero(_hero, times);
             if (!result.Success)
             {
@@ -1290,7 +1326,7 @@ namespace Emberfall.UI.Screens
             if (def == null) return;
             bool owned = _hero != null;
             UnitStats stats = owned
-                ? StatMath.ForHero(def, _hero.Level,
+                ? StatMath.ForHero(def, _hero.Level, StatMath.RecollectionTierOf(_hero, App.Session.Balance), App.Session.Balance,
                                    App.Session.Profile.EquippedRelicOf(_hero, App.Session.Content),
                                    App.Session.Profile.EquippedArmorOf(_hero), App.Session.Content.Armor)
                 : StatMath.ForHero(def, 1);

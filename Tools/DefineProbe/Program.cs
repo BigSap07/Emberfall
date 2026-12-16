@@ -20,6 +20,7 @@ internal static partial class Probe
         Extra(lines);
         Extra2(lines);
         Extra3(lines);
+        Extra4(lines);
         for (int i = 0; i < lines.Count; i++) Console.WriteLine(lines[i]);
         return 0;
     }
@@ -28,4 +29,6 @@ internal static partial class Probe
     // R85: a second slot, since the test store holds the first.
     static partial void Extra2(List<string> lines);
     static partial void Extra3(List<string> lines);
+    // PG3: RecollectionSwitch.
+    static partial void Extra4(List<string> lines);
 }

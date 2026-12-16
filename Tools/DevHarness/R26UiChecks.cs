@@ -421,7 +421,9 @@ namespace Emberfall.DevHarness
                   "hero CAP: at the cap (level " + h.Level + ") Level Up and x10 both do nothing and spend no gold even with " + gold + " in hand");
 
             string hero = R26Read(root, "Assets", "Scripts", "UI", "Screens", "HeroDetailScreen.cs");
-            Check(hero.Contains("bool affordable = !atCap && session.Profile.Gold >= cost;") && hero.Contains("_levelUpButton.Interactable = affordable;") && hero.Contains("_levelUpTenButton.Interactable = affordable;")
+            // PG3: past the cap LEVEL UP is pressable only for a Recollection tier (RecollectionSwitch on, a tier left, paid
+            // for); with the switch off canRecollect is false and the cap disables both buttons as R26 built it.
+            Check(hero.Contains("bool affordable = !atCap && session.Profile.Gold >= cost;") && hero.Contains("_levelUpButton.Interactable = affordable || canRecollect;") && hero.Contains("bool canRecollect = recollect && recollectBlocker == null;") && hero.Contains("_levelUpTenButton.Interactable = affordable;")
                   && hero.Contains("LevelCapText.Note(") && hero.Contains("LevelCapText.ButtonLabel") && !hero.Contains("\"LEVEL CAP\""),
                   "hero CAP: the page disables both buttons from the cap flag, shows the sentence through LevelCapText and keeps the label LEVEL UP");
             Check(hero.Contains("int cap = session.HeroLevelCapOf(_hero);"),

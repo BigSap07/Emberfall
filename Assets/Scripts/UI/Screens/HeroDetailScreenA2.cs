@@ -324,8 +324,10 @@ namespace Emberfall.UI.Screens
                 RelicDef relic = session.Profile.EquippedRelicOf(_hero, session.Content);
                 List<ArmorPiece> armor = session.Profile.EquippedArmorOf(_hero);
                 ArmorConfig armorConfig = session.Content.Armor;
-                now = StatMath.ForHero(def, _hero.Level, relic, armor, armorConfig);
-                UnitStats without = StatMath.ForHero(def, _hero.Level, relic, null, armorConfig);
+                // PG3: the Recollection tier the fight reads (0 with RecollectionSwitch off), after Build.
+                int tier = StatMath.RecollectionTierOf(_hero, session.Balance);
+                now = StatMath.ForHero(def, _hero.Level, tier, session.Balance, relic, armor, armorConfig);
+                UnitStats without = StatMath.ForHero(def, _hero.Level, tier, session.Balance, relic, null, armorConfig);
                 geared = new float[] { now.MaxHp, now.Attack, now.Defense, now.Speed };
                 bare = new float[] { without.MaxHp, without.Attack, without.Defense, without.Speed };
                 HeroSkins.ApplyWorn(now, session.Profile, _hero, session.Content);
@@ -973,10 +975,15 @@ namespace Emberfall.UI.Screens
             bool enabled = HeroDetailPick.LevelUpEnabled(atCap, haveGold);
             bool ascendReady = def.Stars >= 5 && session.AscensionBlocker(_hero) == null;
             bool ascendLeads = HeroDetailPick.PrimaryOf(ascendReady) == HeroDetailPick.PrimaryAscend;
+            // PG3: at the cap, with RecollectionSwitch on and a tier left, LEVEL UP continues into Recollection, one
+            // tier a tap (x10 stays a Level errand and goes grey). A ready ASCEND still takes the Primary.
+            bool recollect = atCap && session.RecollectionOpen(_hero);
+            string recollectBlocker = recollect ? session.RecollectionBlocker(_hero) : null;
 
-            _levelUpButton.SetText(atCap ? LevelCapText.ButtonLabel : HeroDetailPick.LevelUpLabel(false, cost));
+            _levelUpButton.SetText(recollect ? HeroDetailPick.RecollectLabel(session.RecollectionGoldCost(_hero))
+                                   : atCap ? LevelCapText.ButtonLabel : HeroDetailPick.LevelUpLabel(false, cost));
             _fusionButton.SetText(HeroDetailPick.FusionLabel(def.Stars));
-            _levelUpButton.Interactable = enabled;
+            _levelUpButton.Interactable = enabled || (recollect && recollectBlocker == null);
             _levelUpTenButton.Interactable = enabled;
             _fusionButton.Interactable = true;
 
@@ -1007,6 +1014,12 @@ namespace Emberfall.UI.Screens
             // The hint line: why LEVEL UP is grey, what the next level costs, or what the cap asks for.
             int copiesNeeded = StatMath.AscensionCopiesFor(session.Balance, _hero.Ascension);
             if (atCap && ascendLeads) _capNote.text = "Level cap reached. " + def.Name + " is ready to ascend.";
+            else if (recollect)
+                _capNote.text = HeroDetailPick.RecollectLine(_hero.Recollection, session.Balance.RecollectionTiers,
+                                                             session.RecollectionGoldCost(_hero), session.RecollectionStoneCost(_hero),
+                                                             session.Balance.RecollectionHp, session.Balance.RecollectionAttack,
+                                                             session.Balance.RecollectionDefense, session.Balance.RecollectionSpeed,
+                                                             recollectBlocker);
             else if (atCap) _capNote.text = LevelCapText.Note(def.Stars, copiesNeeded, _hero.Copies - 1, def.Name, session.FodderPoints(def));
             else if (!haveGold) _capNote.text = HeroDetailPick.NeedGold(cost);
             else _capNote.text = HeroDetailPick.NextLevelLine(cost, session.Profile.Gold);

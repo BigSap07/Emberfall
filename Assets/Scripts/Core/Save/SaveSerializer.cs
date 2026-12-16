@@ -507,7 +507,19 @@ namespace Emberfall.Core.Save
         /// writes it while AnswerWallSwitch is off, and the clear of the wall empties it, so a save says 28 only while
         /// the player is walled. The server's save_limits row must be raised to 28 before a cloud player holds any of it
         /// (Server/supabase/migrations/0027_save_limits_28.sql, never applied).
-        public const int CurrentVersion = 28;
+        ///
+        /// 29: Recollection (PG3, DESIGN-PROGRESSION 2.3), stamped ONLY on a document that holds data a version 28 build
+        /// would drop (HoldsVersion29Data): `recollection` on a hero, the tiers bought for it, written only when above 0.
+        /// A build that drops it would take back tiers the player paid Gold and Stones for. Upgrade needs NO migration
+        /// step: the key's absence is tier 0, so every older save loads with every hero at tier 0. Nothing writes it
+        /// while RecollectionSwitch is off, so until a tier is bought every save is byte for byte the document version 28
+        /// wrote. The server's save_limits row must be raised to 29 before a cloud player holds any of it
+        /// (Server/supabase/migrations/0028_save_limits_29.sql, never applied).
+        public const int CurrentVersion = 29;
+
+        /// <summary>The version of answer walls that wear down (R81), which a save says when it holds an answer wall
+        /// block and none of the version 29 data.</summary>
+        public const int AnswerWallVersion = 28;
 
         /// <summary>The version of rewarded ads (R28), which a save says when it holds an ads block and none of the
         /// version 28 data.</summary>
@@ -538,12 +550,23 @@ namespace Emberfall.Core.Save
         /// existed. A document claims a version only when it holds data from it.</summary>
         public static int VersionOf(PlayerProfile profile)
         {
-            if (HoldsVersion28Data(profile)) return CurrentVersion;
+            if (HoldsVersion29Data(profile)) return CurrentVersion;
+            if (HoldsVersion28Data(profile)) return AnswerWallVersion;
             if (HoldsVersion27Data(profile)) return AdsVersion;
             if (HoldsVersion26Data(profile)) return R24Version;
             if (HoldsVersion25Data(profile)) return StoreVersion;
             if (HoldsVersion24Data(profile)) return CoreGapsVersion;
             return profile != null && profile.Sinks != null && !profile.Sinks.IsEmpty ? SinksVersion : BaseVersion;
+        }
+
+        /// <summary>True when the profile holds anything a version 28 build would drop. THE ONE PLACE that decides a
+        /// save is a version 29 save: a hero with a Recollection tier above 0 (PG3).</summary>
+        public static bool HoldsVersion29Data(PlayerProfile profile)
+        {
+            if (profile == null) return false;
+            for (int i = 0; i < profile.Heroes.Count; i++)
+                if (profile.Heroes[i] != null && profile.Heroes[i].Recollection > 0) return true;
+            return false;
         }
 
         /// <summary>True when the profile holds anything a version 27 build would drop. THE ONE PLACE that decides a
@@ -1077,6 +1100,9 @@ namespace Emberfall.Core.Save
                 // content no longer names it, like equippedRelicId.
                 if (!string.IsNullOrEmpty(h.EquippedSkinId)) hj.Set("skin", h.EquippedSkinId);
 
+                // Version 29: Recollection tiers bought (PG3). Absent is tier 0.
+                if (h.Recollection > 0) hj.Set("recollection", h.Recollection);
+
                 heroes.Add(hj);
             }
             // Version 15: the heroes this build could not resolve, written back exactly as they
@@ -1429,6 +1455,11 @@ namespace Emberfall.Core.Save
                 // Version 24: Sealed copies, never more than the copies there are. Absent is none.
                 h.SealedCopies = Math.Max(0, Math.Min(h.Copies, hj.GetInt("sealedCopies", 0)));
                 h.EquippedSkinId = hj.GetString("skin", "");
+
+                // THE VERSION 28 -> 29 MIGRATION, which is the absence of one: no key reads as Recollection tier 0. A
+                // negative tier is corrupt and reads as 0. A tier above what balance authors is kept as written, the way
+                // an ascension tier is; StatMath.RecollectionTierOf reads it as the highest tier there is.
+                h.Recollection = Math.Max(0, hj.GetInt("recollection", 0));
 
                 // THE VERSION 18 CLAMP (see CurrentVersion): a level outside this hero's tier is
                 // illegal state, whatever version wrote it. Not conditioned on the version, so the

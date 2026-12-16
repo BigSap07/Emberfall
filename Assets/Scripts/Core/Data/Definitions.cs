@@ -2680,6 +2680,27 @@ namespace Emberfall.Core.Data
         public float LevelCostB = 26f;
         public float LevelCostC = 3.2f;
 
+        // Recollection (DESIGN-PROGRESSION 2.3, PG3; RecollectionSwitch). The keys are read from balance.json when present;
+        // the shipped values are these defaults, so balance.json and ContentVersion did not move for PG3.
+        /// <summary>How many Recollection tiers a hero can buy ("recollectionTiers").</summary>
+        public int RecollectionTiers = 10;
+        /// <summary>The flat bundle one tier adds after StatMath.Build ("recollectionHp", "recollectionAttack",
+        /// "recollectionDefense", "recollectionSpeed"): about 31 PowerScore a tier.</summary>
+        public int RecollectionHp = 40;
+        public int RecollectionAttack = 8;
+        public int RecollectionDefense = 4;
+        public int RecollectionSpeed = 1;
+        /// <summary>Tier n costs n times this many hours of frontier idle Gold (GameSession.IdleYield,
+        /// "recollectionGoldHours").</summary>
+        public float RecollectionGoldHours = 2f;
+        /// <summary>The first tier that also costs Recollection Stones ("recollectionStonesFromTier"); below it Gold only.</summary>
+        public int RecollectionStonesFromTier = 4;
+        /// <summary>From that tier, tier n costs n times this many days of Labyrinth Stones (SinkPricing.CodaDay,
+        /// "recollectionStoneDays").</summary>
+        public float RecollectionStoneDays = 0.05f;
+        /// <summary>Gold prices round UP to this step ("recollectionGoldRound").</summary>
+        public int RecollectionGoldRound = 10;
+
         /// <summary>
         /// LEVEL CAPS ARE A FUNCTION OF STAR TIER AND ASCENSION TIER, NOT OF ACCOUNT RANK (F7). The
         /// cap used to be 12 + 4 per account rank up to 80, the same for every hero, which made gold
@@ -2984,6 +3005,15 @@ namespace Emberfall.Core.Data
             b.MirroredWoundReflectFraction = j.GetFloat("mirroredWoundReflectFraction", b.MirroredWoundReflectFraction);
             b.LevelCostA = j.GetFloat("levelCostA", b.LevelCostA);
             b.LevelCostB = j.GetFloat("levelCostB", b.LevelCostB);
+            b.RecollectionTiers = j.GetInt("recollectionTiers", b.RecollectionTiers);
+            b.RecollectionHp = j.GetInt("recollectionHp", b.RecollectionHp);
+            b.RecollectionAttack = j.GetInt("recollectionAttack", b.RecollectionAttack);
+            b.RecollectionDefense = j.GetInt("recollectionDefense", b.RecollectionDefense);
+            b.RecollectionSpeed = j.GetInt("recollectionSpeed", b.RecollectionSpeed);
+            b.RecollectionGoldHours = j.GetFloat("recollectionGoldHours", b.RecollectionGoldHours);
+            b.RecollectionStonesFromTier = j.GetInt("recollectionStonesFromTier", b.RecollectionStonesFromTier);
+            b.RecollectionStoneDays = j.GetFloat("recollectionStoneDays", b.RecollectionStoneDays);
+            b.RecollectionGoldRound = j.GetInt("recollectionGoldRound", b.RecollectionGoldRound);
             b.LevelCostC = j.GetFloat("levelCostC", b.LevelCostC);
             b.LevelCapsBelowFiveStars = IntArray(j, "levelCapsBelowFiveStars", b.LevelCapsBelowFiveStars);
             b.FiveStarLevelCaps = IntArray(j, "fiveStarLevelCaps", b.FiveStarLevelCaps);

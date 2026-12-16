@@ -40,6 +40,14 @@ namespace Emberfall.Core.Model
         public int Ascension;
 
         /// <summary>
+        /// Recollection tiers bought for this hero (DESIGN-PROGRESSION 2.3, PG3), 0 to balance recollectionTiers. Each
+        /// adds the same flat bundle after StatMath.Build. Read through StatMath.RecollectionTierOf, which gives 0
+        /// while RecollectionSwitch is off, so a tier bought with the switch on is kept but does nothing with it off.
+        /// Saved as "recollection" only when above 0 (version 29); absent reads as 0.
+        /// </summary>
+        public int Recollection;
+
+        /// <summary>
         /// A REFERENCE into PlayerProfile.OwnedRelics, or empty for an empty slot. Resolved
         /// against the ContentDatabase by the simulation during setup, not stored as a RelicDef -
         /// a save holds ids, exactly like DefId, so content can change under it without bricking it.
@@ -173,6 +181,7 @@ namespace Emberfall.Core.Model
             c.SealedCopies = SealedCopies;
             c.AcquiredUnix = AcquiredUnix;
             c.Ascension = Ascension;
+            c.Recollection = Recollection;
             c.EquippedRelicId = EquippedRelicId;
             c.EquippedSkinId = EquippedSkinId;
             for (int i = 0; i < EquippedArmor.Length && i < c.EquippedArmor.Length; i++)
@@ -951,8 +960,10 @@ namespace Emberfall.Core.Model
                 // guild progression changes no fight, so a line that fights harder has to read as
                 // stronger - a power score that ignored the tree would understate every member of
                 // a levelled guild against the campaign's own recommendedPower.
-                UnitStats line = StatMath.ForHero(hero.Def, hero.Level, relic,
-                                                  EquippedArmorOf(hero), armorConfig,
+                // Recollection (PG3) after Build, as the fight folds it in; 0 with the switch off or no content.
+                BalanceConfig balance = content != null ? content.Balance : null;
+                UnitStats line = StatMath.ForHero(hero.Def, hero.Level, StatMath.RecollectionTierOf(hero, balance), balance,
+                                                  relic, EquippedArmorOf(hero), armorConfig,
                                                   content != null ? content.GuildTech : null, GuildTech);
                 HeroSkins.ApplyWorn(line, this, hero, content);   // R24: the worn skin, last, as the fight folds it in
                 total += StatMath.PowerScore(line);

@@ -381,7 +381,8 @@ namespace Emberfall.UI.Screens
         private UnitStats A2Stats(HeroInstance hero)
         {
             RelicDef relic = App.Session.Profile.EquippedRelicOf(hero, App.Session.Content);
-            return StatMath.ForHero(hero.Def, hero.Level, relic, App.Session.Profile.EquippedArmorOf(hero),
+            return StatMath.ForHero(hero.Def, hero.Level, StatMath.RecollectionTierOf(hero, App.Session.Balance), App.Session.Balance,
+                                    relic, App.Session.Profile.EquippedArmorOf(hero),
                                     App.Session.Content.Armor);
         }
 

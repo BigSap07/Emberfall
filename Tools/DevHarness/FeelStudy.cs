@@ -302,8 +302,9 @@ namespace Emberfall.DevHarness
                         fr.Probes += FeelProbe(db, session, run, stage, w0, b0, v, warded ? curve : 1f, answerKind,
                                                v.NoPreview ? 0 : answerKind, dominant, walledSittings);
                     }
-                    int levels;
-                    SpendGold(session, out levels, run.Now);
+                    int levels, tiers;
+                    SpendGold(session, out levels, out tiers, run.Now);
+                    levels += tiers;   // a Recollection tier is a tap on the same Level button (PG3)
                     if (levels > 0) { d.Taps += levels; d.Systems |= 1 << SysLevels; }
 
                     int[] changed = FeelDiff(sigBefore, FeelSignature(profile));
