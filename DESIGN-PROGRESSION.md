@@ -93,7 +93,7 @@ Sizing (to be measured in the build run, see acceptance checks in the APPROVED b
 | Ten tiers on a Level 9 5-star | about +310 power on about 2,060, +15% | lifts CASUAL from x0.92 to about x1.06 of recommended power |
 | Ten tiers on a Level 103 tier 2 5-star | about +310 on about 12,100, +2.5% | fades for the fusing player, as intended |
 | Gold price of tier n | n x 2 hours of frontier idle Gold (`GameSession.IdleYield`) | 110 hours for ten tiers, about 5 days of a hero's share of income |
-| Stones price of tier n | tiers 1 to 3 Gold only; from tier 4, n x 0.05 Stone days (`SinkPricing`, Coda day = 5 x (6 + best depth)) | 2.45 Stone days for ten tiers; five heroes in about 20 days on sweeps alone; the first three tiers need no Labyrinth |
+| Stones price of tier n | tiers 1 to 3 Gold only; from tier 4, n x 0.05 Stone days (`SinkPricing`, Coda day = 5 x (6 + best depth)) | 2.45 Stone days for ten tiers; five heroes in about 20 days on sweeps alone at 6 Stones a sweep (PG2 pays 1 in chapter 1, so PG3 re-measures this); the first three tiers need no Labyrinth |
 
 Interactions: absorbs the Gold surplus the Quartermaster was built against (2.78M by chapter 4,
 35.9M held at 6-12, `Docs/DESIGN-QUARTERMASTER.md`); pays Stones into the Labyrinth's reason to
@@ -201,7 +201,9 @@ from 1-12 to 6-12, `SummonInflationStudy`):
   `summonCost` becomes a per-chapter table). PG2 measured this at 2.67 to 2.73 days per random
   5-star for an idle player from 2-12 to 6-12, and 5.88 at 1-12, where the price is unchanged.
   The rule is 2.56 to 2.84 days from 2-12 on with 1-12 unchanged. Both switches are on
-  (`SweepStonesSwitch`, `SummonCostCurveSwitch`); a repeat clear pays 6 Stones (campaign.json `stones`).
+  (`SweepStonesSwitch`, `SummonCostCurveSwitch`); a repeat clear pays 1 Stone in chapter 1 and 6 from chapter 2
+  (campaign.json `stones`), so sweeping 12 stages three times a day never pays more than 1.5 times
+  what the Labyrinth pays that player at the same frontier.
 
 Pity stays at three uniform unowned pulls. No premium currency, no paid pulls.
 

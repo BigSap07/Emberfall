@@ -1971,6 +1971,8 @@ namespace Emberfall.EditorTools
         //                                and never draws it on this view, so the capture hands the screen a repeat clear
         //                                that paid the floor (WaveResultScreen.PrepareClearedForCapture), with no fight,
         //                                no squad and nothing to wait for.
+        //   Screen:StoneSweep=hidden     PG2: the stage cleared view after a real repeat sweep of 1-1 (its tiles and rows as
+        //                                the clear paid them), with the toast of a second real sweep over it.
         //
         // THE SCRATCH PROFILE OUTLIVES A TARGET, and an ad grant is written into it (RequestSave), once a reward day. A
         // run of targets in one editor therefore saw every placement already used after the first granted one, and drew
@@ -1992,7 +1994,7 @@ namespace Emberfall.EditorTools
 
         private static bool IsR28bTarget(string name)
         {
-            return name == "GuildLadder" || name == "AdClaim" || name == "AdProving" || name == "AdStage";
+            return name == "GuildLadder" || name == "AdClaim" || name == "AdProving" || name == "AdStage" || name == "StoneSweep";
         }
 
         /// <summary>Puts every switch and override the R28b targets set back as the run found it.</summary>
@@ -3393,7 +3395,18 @@ namespace Emberfall.EditorTools
                 session.Profile.Ads.ClockDay = 0;
                 List<StageDef> stages = session.Content.AllStages;
                 for (int i = 0; i < stages.Count && i < 16; i++) session.GrantBattleResult(stages[i], true, now);
-                if (name == "AdStage")
+                if (name == "StoneSweep")
+                {
+                    StageDef stage = session.Content.GetStage("ch1_1");
+                    if (stage == null) { Debug.LogError("PlayModeScreenshot: no stage ch1_1 for StoneSweep. Skipping."); SessionState.SetInt(StageKey, slot + 1); return; }
+                    session.Profile.StageClearsToday.Remove(stage.Id);
+                    BattleRewards rewards = session.SweepClearedStage(stage, 1, now);
+                    Debug.Log("PlayModeScreenshot: StoneSweep paid " + rewards.Stones + " Stones, " + rewards.Shards + " Lilies, victory " + rewards.Victory);
+                    app.Router.WaveResult.PrepareClearedForCapture(stage, rewards);
+                    app.Router.Show(ScreenId.WaveResult, false);
+                    app.RefreshHud();
+                }
+                else if (name == "AdStage")
                 {
                     // A repeat clear that paid the floor: the stage's paid repeats are used up today, and the screen is
                     // handed the clear itself.
@@ -3451,6 +3464,8 @@ namespace Emberfall.EditorTools
 
             int at = ShowAt + (name == "AdClaim" ? 30 : 20);      // the frame the screen is ready for the tap
             if (t == at && block != null && state != "ready" && state != "hidden") block.Watch();
+            // The toast is the sweep's own: CampaignFlow.Sweep, raised late enough to still be up in the shot.
+            if (name == "StoneSweep" && t == at + 30) CampaignFlow.Sweep(app, app.Session.Content.GetStage("ch1_1"));
             if (t == at + 40) Canvas.ForceUpdateCanvases();
             // The claim's toast ("Collected ... gold") fades 2 seconds after it appears; the shot waits for that.
             bool toastGone = name != "AdClaim" || Time.realtimeSinceStartup - _r28bClaimedAt > 3.5f;
