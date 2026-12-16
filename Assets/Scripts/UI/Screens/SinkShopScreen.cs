@@ -31,6 +31,13 @@ namespace Emberfall.UI.Screens
         protected abstract string PurseLabel { get; }
         protected abstract Sprite PurseIcon { get; }
         protected abstract Color PurseTint { get; }
+
+        /// <summary>
+        /// N1: the IconsPick key of a painted mark that stands in for PurseIcon on the purse counter and the price pills, or
+        /// null (the default) to draw PurseIcon in PurseTint as before. A2Icons draws the old glyph whenever the key, the
+        /// painted icons switch, the kit or the file is missing.
+        /// </summary>
+        protected virtual string PurseKey { get { return null; } }
         protected abstract string EarnedFrom { get; }
 
         /// <summary>This screen carries its own CurrencyStrip and purse plate, so the shared top bar
@@ -108,7 +115,7 @@ namespace Emberfall.UI.Screens
             Image bg = EmberforgeUI.SunkenOn(plate);
             bg.raycastTarget = false;
 
-            Image icon = UIBuilder.Img("Icon", plate, PurseIcon, PurseTint);
+            Image icon = A2Icons.Img("Icon", plate, PurseKey, PurseIcon, PurseTint);
             UIBuilder.Box(icon.rectTransform, UITheme.Space16, 0f, 32f, 32f, new Vector2(0f, 0.5f));
             icon.raycastTarget = false;
 
@@ -289,7 +296,7 @@ namespace Emberfall.UI.Screens
             UIBuilder.Box(cost, 0f, 62f, CardWidth - UITheme.Space24, 32f, new Vector2(0.5f, 0f));
             Image costPlate = EmberforgeUI.SunkenOn(cost);
             costPlate.raycastTarget = false;
-            Image costIcon = UIBuilder.Img("Icon", cost, PurseIcon, PurseTint);
+            Image costIcon = A2Icons.Img("Icon", cost, PurseKey, PurseIcon, PurseTint);
             UIBuilder.Box(costIcon.rectTransform, UITheme.Space8, 0f, 24f, 24f, new Vector2(0f, 0.5f));
             Text costText = EmberforgeUI.Label("Value", cost, HudTopBar.Format(v.Price), UITheme.FontTiny,
                                                poor ? UITheme.Danger : Emberforge.TextGold, TextAnchor.MiddleLeft);
