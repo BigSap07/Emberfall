@@ -158,8 +158,8 @@ about reasoning.
     ceremonies and grid dragging.
   - **Six talent decisions wait** (Isolde II, Velis I, Zella II, Mireth I, Rheia I, Kael III), in the
     R66 run's `PINOY-TALENTS.md`.
-  - **Most talent effect icons are code drawn placeholder glyphs** (`A2Glyph`), until the painted
-    set has them. Flagged for Pinoy to paint.
+  - **The talent effect icons are painted** (ART-IMPORT, under **The UI kit (R20)**). The code
+    drawn `A2Glyph` shapes remain as the kit-off fallback.
   - **63 mannequin heroes and 16 pending enemies** (above).
   - **Friends and Guild are hidden offline**, which the playtest builds are, so the social side
     cannot be played in them.
@@ -1781,6 +1781,24 @@ corner block at 34 units. **Explicit BC7 (Windows) and ASTC 4x4 (Android) on eve
 ships whether the switch is on or off. `Tools/texture-import-policy.py` carries three UI kit groups and reports 0 files
 to write.
 
+**ART-IMPORT: the approved art rows.** `Tools/art-import.py` copies every row with status `approved`
+in the art request sheet (`ui-gen/REQUESTS.csv`, outside the repo) from its picked batch to its target
+and writes the `.meta` beside it: a replaced piece keeps the meta it had, a new one gets a meta with a
+path derived guid. The sheet marks a merged row `imported`.
+- **Replaced, no code:** the Wishing Lilies, Recollection Stones and Arena Coins purse icons, the Tide,
+  Gale and Lumen set marks, and `road_summon` (mapped, nothing draws it).
+- **Gear:** 24 icons, `items/gear_<slot>_<temper>`, six slots by four tempers. `ItemTile.ForSlot` asks
+  `UiKitMap.GearIconName` first and draws the painting untinted at `GearIconFraction`; without it the
+  tile keeps the slot mark, which the empty slot and the slot filter rail always use.
+- **New marks, kit on only:** the ten talent effect marks in `A2Glyph`; a floor condition mark beside
+  "THIS CYCLE" on the guild floor and in the Labyrinth band panel; the Recollection mark beside the hint
+  on the A2 Hero Detail page. The pre-A2 Hero Detail skin and the boards screen keep text only.
+- **Battle backdrops:** `proving`, `deep`, `tidal` and `coast`, in `Resources/Backgrounds`, not behind
+  the kit switch.
+- **The check:** `CheckArtImport` (`Tools/DevHarness/ArtImportChecks.cs`) resolves all 24 gear names,
+  the new keys and their files, and proves every one answers null with the kit off. The `ForgeCombined`
+  capture target combines three pieces through the real buttons.
+
 **Capture targets.** Any `Screen:<Name>` target takes `+kit` (switch forced on for the capture only) or `+plain` (forced
 off; the before shot and the rollback proof), before any `=param` and `@WxH`, for example
 `Screen:MainMenu+kit@2400x1080`. The menu `Emberfall/Capture/R20 kit/` lists Hub, Hub with the Store door, Battle, Battle
@@ -1797,8 +1815,9 @@ reads the metas with line endings normalised, because a fresh checkout lands CRL
 not fit one without a layout change; the five frames and their open versions are imported and mapped). Kit bars on
 unit plates (10 units tall, no room for a sliced trough). The title ribbon (the kit banner needs about 100 units of
 height and the ribbon is 56). A Unity sprite atlas asset (the abilities are already one texture, the other pieces are
-single sprites). Kit art on screens not named above (Guild, Talents, Fusion, Forge and the rest keep their look
-except where they build panels, buttons and tabs through the shared components, which the kit also skins).
+single sprites). Kit art on screens not named above or under **ART-IMPORT** (Guild, Talents, Fusion, Forge and the
+rest keep their look except where they build panels, buttons and tabs through the shared components, which the
+kit also skins, and where they draw the pieces ART-IMPORT added).
 
 ### The first session, and the unlock table
 
@@ -2394,6 +2413,8 @@ enemies without sheets). **Every chapter has a painted battle background since R
 ashen, ember and hollow, and `crossing`, `city`, `old_kingdom`, `divided_realm` and `sanctuary` for
 chapters 2 to 6, each with an `<id>_boss` painting that stage 12 of its chapter names in
 `campaign.json`'s `environment` field. `BattleAssets` loads them from `Resources/Backgrounds`.
+The Proving (`proving`), the guild dungeon (`deep`) and the Recital ids `tidal` and `coast` are
+painted too (ART-IMPORT).
 
 ## In progress
 
@@ -2439,7 +2460,7 @@ In order.
    row. Art still owed: the Summon idle screen draws two flat rings (the rift portal exists only on
    the summon sequence), the Slag, `check` and `echo_pip` marks are the weakest drawings, five road
    icons (gold, energy, summon, chest, relic) are mapped in `UiKitMap` and no reward kind uses them,
-   the hub rank bar has no `xp_gem`, and the painted talent effect icons do not exist yet.
+   and the hub rank bar has no `xp_gem`.
 4. **The dormancy tripwires that will now stay dormant.** Eleven are guarded as dormant because
    nothing reaches them: `EvasionUp`, `Interrupt`, `LedgerMitigates`, `maxHpCap`,
    `ShieldBrokenByCaster`, `ScaleByLastMoved`, and the link family `LinkedUnit` (as a target),
