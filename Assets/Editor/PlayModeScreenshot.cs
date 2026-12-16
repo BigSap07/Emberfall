@@ -3397,14 +3397,7 @@ namespace Emberfall.EditorTools
                 for (int i = 0; i < stages.Count && i < 16; i++) session.GrantBattleResult(stages[i], true, now);
                 if (name == "StoneSweep")
                 {
-                    StageDef stage = session.Content.GetStage("ch1_1");
-                    if (stage == null) { Debug.LogError("PlayModeScreenshot: no stage ch1_1 for StoneSweep. Skipping."); SessionState.SetInt(StageKey, slot + 1); return; }
-                    session.Profile.StageClearsToday.Remove(stage.Id);
-                    BattleRewards rewards = session.SweepClearedStage(stage, 1, now);
-                    Debug.Log("PlayModeScreenshot: StoneSweep paid " + rewards.Stones + " Stones, " + rewards.Shards + " Lilies, victory " + rewards.Victory);
-                    app.Router.WaveResult.PrepareClearedForCapture(stage, rewards);
-                    app.Router.Show(ScreenId.WaveResult, false);
-                    app.RefreshHud();
+                    if (!ShowStoneSweep(app, session, now)) { SessionState.SetInt(StageKey, slot + 1); return; }
                 }
                 else if (name == "AdStage")
                 {
@@ -3464,8 +3457,7 @@ namespace Emberfall.EditorTools
 
             int at = ShowAt + (name == "AdClaim" ? 30 : 20);      // the frame the screen is ready for the tap
             if (t == at && block != null && state != "ready" && state != "hidden") block.Watch();
-            // The toast is the sweep's own: CampaignFlow.Sweep, raised late enough to still be up in the shot.
-            if (name == "StoneSweep" && t == at + 30) CampaignFlow.Sweep(app, app.Session.Content.GetStage("ch1_1"));
+            if (name == "StoneSweep" && t == at + 30) RaiseStoneSweepToast(app);
             if (t == at + 40) Canvas.ForceUpdateCanvases();
             // The claim's toast ("Collected ... gold") fades 2 seconds after it appears; the shot waits for that.
             bool toastGone = name != "AdClaim" || Time.realtimeSinceStartup - _r28bClaimedAt > 3.5f;
@@ -3560,6 +3552,27 @@ namespace Emberfall.EditorTools
         public static void CaptureAdStageRefused() { Begin("Screen:AdStage=refused"); }
 
         // ================================================================== end of R28 screens (builder b)
+
+        // PG2's capture (Screen:StoneSweep=hidden) rides the R28b pump but lives outside that block: it sweeps for real,
+        // which the ad targets must never do.
+        private static bool ShowStoneSweep(GameApp app, GameSession session, long now)
+        {
+            StageDef stage = session.Content.GetStage("ch1_1");
+            if (stage == null) { Debug.LogError("PlayModeScreenshot: no stage ch1_1 for StoneSweep. Skipping."); return false; }
+            session.Profile.StageClearsToday.Remove(stage.Id);
+            BattleRewards rewards = session.SweepClearedStage(stage, 1, now);
+            Debug.Log("PlayModeScreenshot: StoneSweep paid " + rewards.Stones + " Stones, " + rewards.Shards + " Lilies, victory " + rewards.Victory);
+            app.Router.WaveResult.PrepareClearedForCapture(stage, rewards);
+            app.Router.Show(ScreenId.WaveResult, false);
+            app.RefreshHud();
+            return true;
+        }
+
+        /// <summary>The toast is the sweep's own, from a second real sweep, raised late enough to still be up in the shot.</summary>
+        private static void RaiseStoneSweepToast(GameApp app)
+        {
+            CampaignFlow.Sweep(app, app.Session.Content.GetStage("ch1_1"));
+        }
 
         private static string OutputPath(string fileName)
         {
