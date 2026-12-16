@@ -52,17 +52,18 @@ namespace Emberfall.UI.Screens
     /// aborted or interrupted by leaving the screen without anything being lost. See
     /// DESIGN-SUMMON-PRESENTATION for the beats, the timings and the skip rules.
     /// </summary>
-    public sealed class SummonScreen : UIScreen
+    public sealed partial class SummonScreen : UIScreen
     {
         public override ScreenId Id { get { return ScreenId.Summon; } }
 
         /// <summary>
-        /// This screen carries its own CurrencyStrip, so the shared top bar's pills would state
+        /// The pre N1 half carries its own CurrencyStrip, so the shared top bar's pills would state
         /// the same numbers a few pixels above it. One readout, not two. Same mechanism
         /// BattleScreen already uses, and ScreenRouter re-applies it on every Show, so the bar
-        /// returns intact on any screen that does not opt out.
+        /// returns intact on any screen that does not opt out. The A2 half has no strip of its own and
+        /// keeps the shared bar, slimmed to Gold and Lilies (SlimTopBar), so it does not hide it.
         /// </summary>
-        public override bool HidesTopBar { get { return true; } }
+        public override bool HidesTopBar { get { return !_a2; } }
 
         private const float StageWidth = 1500f;
         private const float PullWidth = 640f;
@@ -126,6 +127,8 @@ namespace Emberfall.UI.Screens
 
         protected override void Build()
         {
+            if (SummonA2Switch.Enabled) { BuildA2(); return; }
+
             EmberforgeUI.Ground(Root);
 
             ScreenChrome.ForgedHeader(Root, "THE RIFT", Router, out _headerSubtitle);
@@ -361,6 +364,8 @@ namespace Emberfall.UI.Screens
                 float pulse = 1f + Mathf.Sin(_spin * 2.2f) * 0.06f;
                 _portalCore.rectTransform.localScale = new Vector3(pulse, pulse, 1f);
             }
+
+            UpdateA2();
         }
 
         private void Refresh()
@@ -373,6 +378,7 @@ namespace Emberfall.UI.Screens
 
             RefreshPullButton(_pullOne, unit, shards);
             RefreshPullButton(_pullTen, unit * 10L, shards);
+            if (_a2) DressPullButtonsA2(SummonPick.State(unit, shards));
             RefreshPity();
             RefreshStage();
         }
@@ -418,6 +424,8 @@ namespace Emberfall.UI.Screens
         /// </summary>
         private void RefreshPity()
         {
+            if (_a2) { RefreshPityA2(); return; }
+
             int cap = GameSession.PityGuaranteedSummons;
             int used = Mathf.Min(App.Session.Profile.TotalSummons, cap);
             int left = Mathf.Max(0, cap - App.Session.Profile.TotalSummons);
